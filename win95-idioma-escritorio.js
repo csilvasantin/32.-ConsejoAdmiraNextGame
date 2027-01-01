@@ -1,6 +1,53 @@
 /* Win95 bilingüe: diccionario del escritorio. Se suma al sistema de admira-idioma.js. */
 (function () {
   var D = {
+    "estado de los equipos sin leer": "computer status unread",
+    "Por defecto las misiones van al MacStudio (Trinity y Neo) y al MacMini (Oráculo y Morfeo), entregadas por CLI. Los portátiles solo se usan si los activas. Cada DeepAgent se puede encender o apagar en cada ordenador, y elegir si la misión se entrega por CLI o en la app de escritorio. El temporizador reparte la misión automática de cada hora: Trinity a las :00, Neo a las :15, Oráculo a las :30 y Morfeo a las :45 (minutos editables; se puede apagar).": "By default, missions go to MacStudio (Trinity and Neo) and MacMini (Oráculo and Morfeo), delivered through the CLI. Laptops are only used if you enable them. Each DeepAgent can be turned on or off on each computer, and you can choose whether the mission is delivered through the CLI or in the desktop app. The timer distributes the automatic mission each hour: Trinity at :00, Neo at :15, Oráculo at :30 and Morfeo at :45 (minutes are editable; it can be turned off).",
+    "El mensaje llega a su bandeja de admira.live, da igual qué cuenta de Grok Bot esté abierta en este Mac. Se anota el ordenador desde el que lo envías. Puedes pegar o arrastrar hasta 4 imágenes.": "The message arrives in its admira.live inbox, regardless of which Grok Bot account is open on this Mac. The computer you send it from is recorded. You can paste or drop up to 4 images.",
+    "Ver ficha": "View card",
+    "Poner todo en marcha": "Start everything",
+    "Un clic aquí abre el panel Sincro Philips07 y Xtore. Para quitar el selector de pestaña de Puerta Cam, arranca el kiosko dedicado en un AdmiraNeXT (no uses el monitor 1 del 02 o del 04).": "One click here opens the Sincro Philips07 and Xtore panel. To remove the Puerta Cam tab selector, start the dedicated kiosk on an AdmiraNeXT (do not use monitor 1 of 02 or 04).",
+    "visor 3D": "3D viewer",
+    "Poner todo en su sitio ahora": "Put everything in place now",
+    "Datos reales del puente del Stream Deck XL de AdmiraNeXT01 (admira.store), cada 2 s. Mando de la flota: filas 1-2 eligen equipo, filas 3-4 mandan la acción por el relay de admira.live/control (órdenes reales). Franjas grises: arrastra para ajustar los paneles. Doble clic en la barra de título: maximiza o restaura. Tecla H: oculta o muestra las opciones.": "Real data from the Stream Deck XL bridge of AdmiraNeXT01 (admira.store), every 2 s. Fleet remote: rows 1-2 choose a computer, rows 3-4 send the action through the admira.live/control relay (real commands). Grey strips: drag to adjust the panels. Double-click the title bar: maximise or restore. H key: hide or show the options.",
+    "Seleccionar todos (AdmiraNeXT)": "Select all (AdmiraNeXT)",
+    "Modo kiosko (selec.)": "Kiosk mode (selected)",
+    "Modo trabajo (selec.)": "Work mode (selected)",
+    "Kiosko todos": "Kiosk mode for all",
+    "Trabajo todos": "Work mode for all",
+    "Modo desarrollo (selec.)": "Development mode (selected)",
+    "Desarrollo todos": "Development mode for all",
+    "Modo screensaver (selec.)": "Screen saver mode (selected)",
+    "Screensaver todos": "Screen saver for all",
+    "Nueva playlist": "New playlist",
+    "Misiones que el Arquitecto envía a los DeepAgents y las peticiones que les hace en su app de escritorio. Pulsa para desplegar una carpeta por DeepAgent. Arrastra para reordenar las carpetas.": "Missions that el Arquitecto sends to the DeepAgents and the requests he makes to them in their desktop app. Click to expand one folder per DeepAgent. Drag to reorder the folders.",
+    "Equipo donde se ejecuta": "Computer where it runs",
+    "Modo: CLI o Desktop App": "Mode: CLI or Desktop App",
+    "Modo Windowshade: sigue sonando": "Windowshade mode: still playing",
+    "Skin Win95 clásico (la de siempre)": "Classic Win95 skin (the usual one)",
+    "Skin Genérico (app de Admira, sin marca)": "Generic skin (Admira app, unbranded)",
+    "Skin NeXTSTEP (Dock vertical, menú flotante, ventanas negras)": "NeXTSTEP skin (vertical Dock, floating menu, black windows)",
+    "Skin Omarchy (tiling oscuro, barra superior, todo en monoespaciada)": "Omarchy skin (dark tiling, top bar, all monospace)",
+    "Skin XpaceOS (la misma, con su nombre)": "XpaceOS skin (the same one, with its name)",
+    "Skin Xero (barra superior, dock flotante, ventanas translúcidas)": "Xero skin (top bar, floating dock, translucent windows)",
+    "PortAventuraNeXT × Netflix (skin de cliente)": "PortAventuraNeXT × Netflix (client skin)",
+    "PortAventuraNeXT × Sony (skin de cliente)": "PortAventuraNeXT × Sony (client skin)",
+    "PortAventuraNeXT × Universal (skin de cliente)": "PortAventuraNeXT × Universal (client skin)",
+    "PortAventuraNeXT × Skydance (skin de cliente)": "PortAventuraNeXT × Skydance (client skin)",
+    "Good · Solo texto (sin voz)": "Good · Text only (no voice)",
+    "El consejero aprende: primero lo del Stock con #consejero<Nombre> o #consejero<Apellido> (#consejeroJobs, #consejeroWalt…), después lo que ya era suyo y, si falta, los últimos vídeos del Stock. Cada minuto mira si hay nuevos con su hashtag y los pone en lugar de uno que no lo lleva": "The councillor learns: first Stock items tagged #consejero<Nombre> or #consejero<Apellido> (#consejeroJobs, #consejeroWalt…), then what was already theirs and, if needed, the latest Stock videos. Every minute it checks for new items with their hashtag and replaces one that does not have it",
+    "Ojos remotos: webcam del equipo mirando los ventiladores": "Remote eyes: computer webcam looking at the fans",
+    "Pantalla del equipo elegido": "Screen of the chosen computer",
+    "Modo Teatro": "Theatre mode",
+    "Responde al entorno: dice y baila lo que suena (con Escucha), comenta la app abierta y, si nadie toca nada, da un consejo cada 5 minutos. Apagado: consejo con doble clic en el globo": "Responds to the environment: says and dances to what is playing (with Listening), comments on the open app and, if nobody touches anything, gives advice every 5 minutes. Off: double-click the speech bubble for advice",
+    "Modo escucha: Winamp, Admira Media Player y, por el MCP de admira.tv (now_playing), la pantalla elegida. Ejecutar → «admirito escucha <pantalla>» o «admirito musica». No es la escucha de voz «Hola Admira» (🎙)": "Listening mode: Winamp, Admira Media Player and, through the admira.tv MCP (now_playing), the chosen screen. Run → “admirito escucha <pantalla>” or “admirito musica”. This is not the “Hola Admira” voice listening (🎙)",
+    "skin; el de verdad:": "skin; the real one:",
+    "skin; el de verdad": "skin; the real one",
+    "Conexión de red": "Network connection",
+    "Conectado a AdmiraNeXT Online": "Connected to AdmiraNeXT Online",
+    "Conectado a AdmiraNeXT Online a 28.800 bps": "Connected to AdmiraNeXT Online at 28,800 bps",
+    "Conexión con admira.live": "Connection to admira.live",
+    "sin enlace": "offline",
     "Miscelánea": "Miscellaneous",
     "Papelera de reciclaje": "Recycle Bin",
     "Bandeja de entrada": "Inbox",
@@ -532,7 +579,11 @@
 
   };
   var R = [
-    [/^Ordenar por (.+) \(clic: ascendente, otro clic: descendente\)$/, function (m) {
+    [/^[Ss]e abrirá la CLI de (.+?) \((.+?)\) en tmux (.+?), visible en Terminal si lleva 2 minutos sin actividad y está desbloqueado; si no, en segundo plano, sin duplicar sesiones en (.+)$/, "Will open $1 CLI ($2) in tmux $3, visible in Terminal if it has been inactive for 2 minutes and the computer is unlocked; otherwise, in the background, without duplicating sessions on $4"],
+        [/^Todos \((\d+)\)$/, "All ($1)"],
+    [/^Enlace con admira\.live: (\d+ ms|ok)(.*)$/, function (m) { return "Link with admira.live: " + m[1] + m[2].replace(/ · lento$/, " · slow"); }],
+    [/^Enlace con admira\.live: sin conexión \(los datos en vivo no se actualizan\)$/, "Link with admira.live: offline (live data is not updated)"],
+        [/^Ordenar por (.+) \(clic: ascendente, otro clic: descendente\)$/, function (m) {
       var col = D[m[1]] || m[1];
       return "Sort by " + col + " (click: ascending, click again: descending)";
     }],
@@ -551,7 +602,7 @@
     [/^C:\\WINDOWS\\Escritorio\\(.+)$/, function (m) { return "C:\\WINDOWS\\Desktop\\" + (D[m[1]] || m[1]); }]
   ];
   function registrar() {
-    if (window.AdmiraIdioma && typeof window.AdmiraIdioma.extra === "function") window.AdmiraIdioma.extra(D, R);
+    if (window.AdmiraIdioma && typeof window.AdmiraIdioma.extra === "function") window.AdmiraIdioma.extra(D, R, true);
     else (window.AdmiraIdiomaExtra = window.AdmiraIdiomaExtra || []).push([D, R]);
   }
   registrar();
@@ -625,10 +676,10 @@
       var t = window.AdmiraIdioma.traducirTexto(v);
       if (t && t !== v) { orig.set(n, v); n.nodeValue = t; }
     }
-    document.querySelectorAll("[title],[placeholder],[aria-label]").forEach(function (el) {
+    document.querySelectorAll("[title],[placeholder],[aria-label],[alt]").forEach(function (el) {
       if (el.closest("[data-no-traducir]")) return;
       var mapa = attrOrig.get(el) || {};
-      ["title", "placeholder", "aria-label"].forEach(function (a) {
+      ["title", "placeholder", "aria-label", "alt"].forEach(function (a) {
         if (!el.hasAttribute(a)) return;
         var v = el.getAttribute(a);
         var saved = mapa[a];

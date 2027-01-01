@@ -270,16 +270,40 @@
     var off = E.ok === false || (root.navigator && root.navigator.onLine === false);
     return off ? "off" : (E.ms !== null && E.ms > 900 ? "lento" : "ok");
   }
-  var SEP = " \u2016 ", obsNet = null;
-  function titulo() { // el título base lo pone la propia página (módem simulado); aquí solo se añade el estado real del enlace
+  var SEP = " \u2016 ", obsNet = null, baseRed = null;
+  function titulo() { // Las fuentes guardan el castellano; el tooltip final se pinta con el idioma activo.
     var net = doc.getElementById("trayNet"); if (!net) return;
-    var st = estadoTxt(), cur = net.getAttribute("title") || "", base = cur.split(SEP)[0];
+    var st = estadoTxt(), cur = net.getAttribute("title") || "";
+    if (baseRed == null) baseRed = cur.split(SEP)[0];
     var extra = st === "off" ? "Enlace con admira.live: sin conexión (los datos en vivo no se actualizan)"
       : "Enlace con admira.live: " + (E.ms !== null ? E.ms + " ms" : "ok") + (E.rel ? " · " + E.rel : "") + (st === "lento" ? " · lento" : "");
-    var full = (base ? base + SEP : "") + extra;
-    net.setAttribute("data-estado", st);
+    var full = (baseRed ? baseRed + SEP : "") + extra;
+    var I = root.AdmiraIdioma;
+    if (I && I.lang && I.lang() === "en" && typeof I.traducirTexto === "function") {
+      var traducida = (baseRed ? I.traducirTexto(baseRed) + SEP : "") + I.traducirTexto(extra);
+      full = traducida;
+    }
+    if (net.getAttribute("data-estado") !== st) net.setAttribute("data-estado", st);
     if (cur !== full) net.setAttribute("title", full);
   }
+  function red(base) {
+    baseRed = base;
+    var net = doc.getElementById("trayNet"); if (!net) return;
+    // Antes de la primera medición se conserva solo la base, como antes.
+    if (E.ok === null) {
+      var I = root.AdmiraIdioma;
+      var t = I && I.lang && I.lang() === "en" && I.traducirTexto ? I.traducirTexto(base) : base;
+      if (net.getAttribute("title") !== t) net.setAttribute("title", t);
+      return;
+    }
+    titulo();
+  }
+  root.addEventListener("admira:languagechange", function () {
+    setTimeout(function () {
+      if (baseRed != null) red(baseRed);
+      else if (E.ok !== null) titulo();
+    }, 0);
+  });
   function publicar() {
     root.__xpEstado = E;
     titulo();
@@ -342,6 +366,6 @@
   root.XpaceOSOS = {
     COMANDOS: COMANDOS, sugerencias: sugerencias, parseRun: parseRun, run: enhanceRun, atajos: TEXTO_ATAJOS, mod: MOD,
     ventanas: { activa: activa, mitad: mitad, arriba: arriba, abajo: abajo, ciclar: ciclar, escritorio: escritorio },
-    estado: E, refresh: medir
+    estado: E, refresh: medir, red: red
   };
 })(window);

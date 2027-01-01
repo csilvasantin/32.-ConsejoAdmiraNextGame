@@ -20221,6 +20221,7 @@ function ctjIniciarTimer(){
     ctjRender();
   },500);
 }
+function ctjSet(el,v){ v=String(v==null?'':v); if(el&&el._ctjTexto!==v){el._ctjTexto=v;el.textContent=v;} }
 function ctjRender(){
   var w=qs('#ctprog');
   var t=CTJ.visible&&CTJ.items[CTJ.visible];
@@ -20232,25 +20233,25 @@ function ctjRender(){
     w.setAttribute('data-paso',paso); w.setAttribute('data-estado',t.estado||'');
     var titulo=(CTJ_NOMBRES[t.op]||t.tituloPanel||'Contenidos')+(t.origenNum?' · #'+t.origenNum:'');
     var tt=qs(':scope > .tb .t',w)||qs('.tb .t',w); if(tt) tt.textContent=titulo;
-    qs('[data-ct-prog]',w).textContent=t.estado==='error'?'No se pudo terminar':ctjNombrePaso(t,paso);
-    qs('[data-ctj-origen]',w).textContent=t.origenTitulo||'' ;
+    ctjSet(qs('[data-ct-prog]',w),t.estado==='error'?'No se pudo terminar':ctjNombrePaso(t,paso));
+    ctjSet(qs('[data-ctj-origen]',w),t.origenTitulo||'' );
     var trabajador=t.procesador|| (t.op==='transformar'?'Mac Studio':'Pixer');
     if(t.consejero&&trabajador.indexOf(t.consejero)<0) trabajador=t.consejero+' · '+trabajador;
-    qs('[data-ctj-trabajador]',w).textContent='Realizado por: '+trabajador;
+    ctjSet(qs('[data-ctj-trabajador]',w),'Realizado por: '+trabajador);
     var inicio=Date.parse(t.creado||'')||Date.now();
     var fin=(!ctjActivo(t)&&Date.parse(t.terminado||''))||Date.now();
     var trans=Math.max(0,(fin-inicio)/1000);
-    qs('[data-ctj-tiempo]',w).textContent='Tiempo transcurrido: '+ctjTiempo(trans);
+    ctjSet(qs('[data-ctj-tiempo]',w),'Tiempo transcurrido: '+ctjTiempo(trans));
     var estimado=Number(t.estimadoSegundos)||({transformar:30,version:60,animacion:120}[t.op]||60);
     var restante='';
     if(t.estado==='hecha') restante='Finalizado'+(t.num?' · #'+t.num:'')+(t.ancho&&t.alto?' · '+t.ancho+'×'+t.alto:'');
     else if(t.estado==='error') restante='Puedes volver a intentarlo.';
     else if(trans<estimado) restante='Tiempo restante estimado: unos '+ctjTiempo(estimado-trans);
     else restante='Está tardando más de lo habitual. El trabajo continúa.';
-    qs('[data-ctj-restante]',w).textContent=restante;
+    ctjSet(qs('[data-ctj-restante]',w),restante);
     qs('.ct-barra i',w).style.width=pct+'%';
     qs('.ct-barra',w).setAttribute('aria-valuenow',String(pct));
-    qs('[data-ctj-pct]',w).textContent=pct+' %';
+    ctjSet(qs('[data-ctj-pct]',w),pct+' %');
 
     var lista=qs('.ctj-pasos',w);
     var firma=t.op+'|'+paso+'|'+t.estado+'|'+(t.estiloNombre||'')+'|'+t.sinIdea+'|'+(t.idea||'');
@@ -20283,8 +20284,8 @@ function ctjRender(){
     retry.hidden=!(t.estado==='error'||estancado);
     retry.disabled=!!t.reintentando;
     qs('[data-ctj-abrir]',w).hidden=!(t.estado==='hecha'&&(t.elemento||t.resultado)&&!t.privado);
-    qs('[data-ctj-cerrar]',w).textContent=ctjActivo(t)?'Continuar en segundo plano':'Cerrar';
-    qs('[data-ctj-nota]',w).textContent=ctjActivo(t)?'Puedes cerrar esta ventana; el trabajo seguirá.':'';
+    ctjSet(qs('[data-ctj-cerrar]',w),ctjActivo(t)?'Continuar en segundo plano':'Cerrar');
+    ctjSet(qs('[data-ctj-nota]',w),ctjActivo(t)?'Puedes cerrar esta ventana; el trabajo seguirá.':'');
     var selector=qs('[data-ctj-selector]',w), sel=qs('select',selector);
     var opciones=Object.keys(CTJ.items).filter(function(k){return ctjActivo(CTJ.items[k])||!CTJ.items[k].visto||k===CTJ.visible;});
     selector.hidden=opciones.length<2;

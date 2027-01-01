@@ -82,7 +82,7 @@ export async function onRequestPost({ request, env, sesionImpl, superImpl }) {
     }
     const job = 'fmt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     const doc = { job, op, pieza: id, formato, modo, estado: 'pendiente', creado: new Date().toISOString() };
-    await store.put('contenidos-acciones:job:' + job, JSON.stringify(doc));
+    await store.put('contenidos-acciones:job:' + job, JSON.stringify(doc), { metadata: { estado: doc.estado, op: doc.op } });
     await store.put('contenidos-acciones:clave:' + clave, JSON.stringify({ job }));
     return resp({ ok: true, job, estado: 'pendiente' });
   }
@@ -94,7 +94,7 @@ export async function onRequestPost({ request, env, sesionImpl, superImpl }) {
     }
     const job = 'ver-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     const doc = { job, op, pieza: id, another: true, estado: 'pendiente', creado: new Date().toISOString() };
-    await store.put('contenidos-acciones:job:' + job, JSON.stringify(doc));
+    await store.put('contenidos-acciones:job:' + job, JSON.stringify(doc), { metadata: { estado: doc.estado, op: doc.op } });
     await store.put(clave, JSON.stringify({ job, estado: 'pendiente' }));
     return resp({ ok: true, job, estado: 'pendiente' });
   }

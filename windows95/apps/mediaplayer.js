@@ -1662,6 +1662,7 @@ document.addEventListener('admira-mp-lista',function(e){
   var vv=mpVid();
   d.actualId=actual&&MP.mode==='video'?mpIdStock(actual):'';
   d.tiempo=vv&&isFinite(vv.currentTime)?vv.currentTime:NaN;
+  d.reproduciendo=!!(MP.open&&MP.playing&&!MP.paused&&d.actualId);
 });
 document.addEventListener('admira-mp-segmento',function(e){
   var d=e.detail;if(!d)return;

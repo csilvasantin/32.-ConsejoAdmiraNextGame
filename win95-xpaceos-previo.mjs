@@ -264,6 +264,18 @@ export const CSS_PREVIO = [
 /* ---- Segmentos en la lista acoplada ---- */
 let listaObservada = null, obs = null, intervalo = null, contextoSeg = null, pintando = false;
 const abiertos = new Set();
+// Desplegar solo el vídeo largo que suena (Carlos, 1-ene-2027). Si la persona lo pliega, se respeta para ese vídeo.
+const CLAVE_PLEGADOS = "win95.amp.segmentos.plegados.v1";
+const plegadosManual = new Set();
+try {
+  const g = JSON.parse(localStorage.getItem(CLAVE_PLEGADOS) || "[]");
+  if (Array.isArray(g)) for (const x of g) if (typeof x === "string") plegadosManual.add(x);
+} catch {}
+const autoDesplegados = new Set();
+function recordarPlegado(id, plegado) {
+  if (plegado) plegadosManual.add(id); else plegadosManual.delete(id);
+  try { localStorage.setItem(CLAVE_PLEGADOS, JSON.stringify([...plegadosManual].slice(-200))); } catch {}
+}
 let seleccion = [], ancla = null;
 const cola = [];
 let activos = 0;
@@ -407,12 +419,18 @@ function pintarSegmentos() {
       } catch {}
       let b = row.querySelector(":scope > .mp-seg-toggle");
       if (segs.length < 2) { b?.remove(); continue; }
+      // Solo mientras reproduce: se despliega una vez; si la persona lo plegó, no se vuelve a abrir.
+      if (d.reproduciendo && d.actualId === id && !abiertos.has(id) && !plegadosManual.has(id) && !autoDesplegados.has(id)) {
+        abiertos.add(id);
+        autoDesplegados.add(id);
+      }
       if (!b) {
         b = el("span", "", "mp-seg-toggle");
         b.setAttribute("role", "button"); b.tabIndex = 0;
         const alternar = (e) => {
           e.preventDefault(); e.stopPropagation();
-          if (abiertos.has(id)) abiertos.delete(id); else abiertos.add(id);
+          if (abiertos.has(id)) { abiertos.delete(id); recordarPlegado(id, true); }
+          else { abiertos.add(id); recordarPlegado(id, false); }
           pintarSegmentos();
           row.querySelector(".mp-seg-toggle")?.focus({ preventScroll: true });
         };

@@ -18,6 +18,7 @@ import { capitulosDeContenido } from "../musicologo/indice.js";
 import { PREFIJO_KV as PREFIJO_INDICE, normalizarIndice as normalizarIndiceSegmentos } from "../../../win95-musicologo-indice-lib.mjs";
 import { idYoutubeDe } from "../../../win95-musicologo-capitulos-lib.mjs";
 import { kvAsignacion } from "../../_win95-asignacion.js";
+import { paresDe, segmentosDePar, ajustarSegmentosPar, duracionMetaSeg, recorteDe } from "../../../win95-segmentos-par-lib.mjs";
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { leerSuperusers } from "./protector-hashtags.js";
@@ -433,16 +434,27 @@ async function estadoSegmentos(env, f, url, ahora) {
         fin: x.finSeg != null && !x.finEstimado && Number(x.finSeg) > Number(x.inicioSeg) ? Math.round(Number(x.finSeg) * 100) / 100 : null,
       }));
     datos = { at: ahora, segmentos: segmentos.length >= 2 ? segmentos : [], fuente };
+    // Copia de otro formato sin capítulos propios: los del original enlazado por par-<id>.
+    if (datos.segmentos.length < 2 && meta && ["video", "animation"].includes(String(meta.type)) && paresDe(meta, id).length) {
+      const par = await segmentosDePar({ id, meta, store, f, traer, capitulosDeContenido });
+      if (par && par.segmentos.length >= 2) {
+        par.duracionCopia = duracionMetaSeg(meta);
+        par.recorte = recorteDe(meta);
+        delete par.tags;
+        datos = { at: ahora, segmentos: par.segmentos, fuente: par.fuente, par };
+      }
+    }
     if (segmentosCache.size > 300) segmentosCache.delete(segmentosCache.keys().next().value);
     segmentosCache.set(id, datos);
   }
-  const lista = datos.segmentos.filter((x) => !duracion || x.inicio < duracion).map((x, i, l) => {
+  const base = datos.par ? ajustarSegmentosPar(datos.par, duracion || datos.par.duracionCopia) : datos.segmentos;
+  const lista = base.filter((x) => !duracion || x.inicio < duracion).map((x, i, l) => {
     let fin = x.fin;
     if (fin == null) fin = i + 1 < l.length ? l[i + 1].inicio : duracion > x.inicio ? duracion : null;
     if (duracion && fin != null) fin = Math.min(fin, duracion);
     return { ...x, fin };
   });
-  return json({ ok: true, id, fuente: datos.fuente, segmentos: lista.length >= 2 ? lista : [] });
+  return json({ ok: true, id, fuente: datos.fuente, ...(datos.par ? { origen: datos.par.origen } : {}), segmentos: lista.length >= 2 ? lista : [] });
 }
 
 export async function onRequestGet({ request, env, fetchImpl = fetch, ahora = Date.now() }) {

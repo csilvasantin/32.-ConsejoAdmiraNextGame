@@ -1,7 +1,7 @@
 /** Admira Media Player → pantallas reales de XpaceOS Planeta (Carlos, 30-dic-2026, 11:28 CET). */
 import { canalPlayer, CANALES_PLANETA, nombreCorto } from "./win95-xpaceos-emision-lib.mjs?v=20261230-pl1";
-import { vistaPrevia, grupoPrevios, duracionPrevio, cargarPrevio, tiempoPrevio, CSS_PREVIO, montarSegmentos, segmentosArrastrados, limpiarSeleccionSegmentos } from "./win95-xpaceos-previo.mjs?v=20270101-segmentador-v3";
-import { pintarEnvios, destellar, CSS_ENVIO } from "./win95-xpaceos-envio-ui.mjs?v=20270101-segmentador-v3";
+import { vistaPrevia, grupoPrevios, duracionPrevio, cargarPrevio, tiempoPrevio, CSS_PREVIO, montarSegmentos, segmentosArrastrados, limpiarSeleccionSegmentos } from "./win95-xpaceos-previo.mjs?v=20270101-amp-en";
+import { pintarEnvios, destellar, CSS_ENVIO } from "./win95-xpaceos-envio-ui.mjs?v=20270101-amp-en";
 
 const API = "/api/win95/xpaceos-emision";
 let raiz = null, contexto = null;
@@ -88,6 +88,7 @@ let avisoEl = null, avisoTimer = null;
 function aviso(titulo, lineas = [], cerrarMs = 0) {
   if (!avisoEl || !avisoEl.isConnected) {
     avisoEl = nodo("div", null, "win xo-arrastre-aviso");
+    avisoEl.setAttribute("data-no-traducir","");
     avisoEl.setAttribute("role","status"); avisoEl.setAttribute("aria-live","polite");
     document.body.appendChild(avisoEl);
   }
@@ -97,7 +98,8 @@ function aviso(titulo, lineas = [], cerrarMs = 0) {
   const c = nodo("button", "×"); c.type="button"; c.setAttribute("aria-label","Cerrar");
   c.onclick=()=>{avisoEl?.remove();avisoEl=null;};
   h.append(c);
-  const b=nodo("div",null,"cont"); b.append(nodo("div",titulo));
+  const b=nodo("div",null,"cont"), encabezado=nodo("div",titulo);
+  b.append(encabezado);
   for(const l of lineas){const x=nodo("div",l.texto,"fila");x.dataset.estado=l.estado;b.append(x);}
   avisoEl.append(h,b);
   if(cerrarMs)avisoTimer=setTimeout(()=>{avisoEl?.remove();avisoEl=null;},cerrarMs);
@@ -190,6 +192,12 @@ function pintarOrden(o) {
   }));
   const sigue=Object.values(o.acuses).some(a=>pendientes(a.estado));
   aviso(o.texto+(o.grupo?" · "+(o.grupo==="extendido"?"Extendido":"Clonado"):""),lineas,sigue?0:15000);
+  const cab=avisoEl?.querySelector(".cont > div");
+  if(cab){
+    cab.setAttribute("data-mp-titulo",String(o.texto??""));
+    const pz=o.pieza;
+    if(pz&&(pz.toda||pz.lista||(pz.segmentos&&pz.segmentos.length>1)))cab.setAttribute("data-mp-generado","");
+  }
   pintarDescargas();
 }
 
@@ -207,7 +215,10 @@ export async function enviarArrastre(id, pieza, opciones={}) {
     destellar(raiz,dest);
     pintarDescargas();seguirEnvios();
   }
-  aviso("Enviando «"+(pieza.titulo||"contenido")+"» a "+dest.map(nombreCorto).join(", ")+"…");
+  const enviado=(pieza.titulo||"contenido");
+  aviso("Enviando «"+enviado+"» a "+dest.map(nombreCorto).join(", ")+"…");
+  const cab=avisoEl?.querySelector(".cont > div");
+  if(cab&&(pieza.toda||pieza.lista||(pieza.segmentos&&pieza.segmentos.length>1)))cab.setAttribute("data-mp-generado","");
   const em=contexto?.emision || null;
   const seleccion=retry?[]:seleccionActual();
   const lista=Array.isArray(pieza.segmentos)&&pieza.segmentos.length?{segmentos:pieza.segmentos}:
@@ -321,6 +332,7 @@ function actualizarArrastre(x,y){
     const texto=ids.length>1?"Soltar en "+ids.length+" pantallas":"Soltar en "+nombreCorto(d.id);
     arrastre.dest.textContent="→ "+texto+(ids.length>1&&modo?" · "+modo:"");
     etiquetaDestino=nodo("div",texto,"xo-drop-etiqueta");
+    etiquetaDestino.setAttribute("data-no-traducir","");
     document.body.appendChild(etiquetaDestino);
     const r=d.el.getBoundingClientRect();
     etiquetaDestino.style.left=Math.max(0,Math.min(innerWidth-(etiquetaDestino.offsetWidth||120),r.left+3))+"px";
@@ -367,6 +379,7 @@ function instalar(){
       arrastre.activo=true;
       document.body.classList.add("xo-arrastrando");
       const f=nodo("div",null,"xo-arrastre-fantasma"),txt=nodo("span",null,"txt");
+      f.setAttribute("data-no-traducir","");
       arrastre.dest=nodo("div","Suelta sobre una pantalla de XpaceOS","dest");
       const pz=arrastre.pieza;
       const vs=Array.isArray(pz.previos)?pz.previos:[];
@@ -391,7 +404,10 @@ function instalar(){
       pintarDur();
       vs.slice(0,100).forEach(v=>{if(!duracionPrevio(v)&&!v.segmento)cargarPrevio(v,()=>{if(f.isConnected)pintarDur();});});
       const titulo=pz.toda?String(pz.nombre||"Playlist"):pz.titulo;
-      txt.append(nodo("div",titulo,"tit"),dur,arrastre.dest);
+      const tit=nodo("div",titulo,"tit");
+      if(!pz.toda&&(pz.lista||(pz.segmentos&&pz.segmentos.length>1)))tit.setAttribute("data-mp-generado","");
+      if(pz.toda&&/^Selección/.test(titulo)&&pz.nombre==="Selección")tit.setAttribute("data-mp-generado","");
+      txt.append(tit,dur,arrastre.dest);
       f.append(vs.length?grupoPrevios(pz):nodo("span","▶","ico"),txt);document.body.append(f);arrastre.fantasma=f;
       try{arrastre.zona.setPointerCapture?.(e.pointerId);}catch{}
       try{window.getSelection()?.removeAllRanges();}catch{}

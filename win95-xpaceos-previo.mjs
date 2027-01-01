@@ -82,6 +82,14 @@ export function datosPrevios(v) {
 }
 
 const ESPERAS_REINTENTO = [1000, 2000, 4000];
+// Tras agotar los reintentos rápidos: 60 s, 120 s, 240 s y 300 s (tope). Cuatro intentos como máximo.
+export const ESPERAS_DIFERIDAS = [60000, 120000, 240000, 300000];
+const metasDiferidas = new Map();
+function temporizadorDiferido(fn, ms) {
+  const t = setTimeout(fn, ms);
+  t?.unref?.();
+  return t;
+}
 const esperarReintento = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const estadoTransitorio = (status) => status === 408 || status === 425 || status === 429 || status >= 500;
 function errorCarga(mensaje, temporal) {
@@ -90,37 +98,92 @@ function errorCarga(mensaje, temporal) {
   return e;
 }
 
+async function pedirMetadatos(v, diferido = false) {
+  const intentos = diferido ? 1 : ESPERAS_REINTENTO.length + 1;
+  for (let intento = 0; intento < intentos; intento++) {
+    let temporal = false;
+    try {
+      const r = await fetch("https://stock.admira.store/stock/" + encodeURIComponent(v.id) + "/meta.json", { credentials: "omit", signal: AbortSignal.timeout(8000) });
+      if (r.ok) {
+        const m = await r.json();
+        if (!m || typeof m !== "object") return { datos: null, temporal: false };
+        const limpio = { thumbnail: m.thumbnail, poster: m.poster, prompt: m.prompt, externalRef: m.externalRef, type: m.type, url: m.url,
+          durationSeconds: Number(m.durationSeconds) || 0, size: Number(m.size) || 0 };
+        if (metas.size > 500) metas.delete(metas.keys().next().value);
+        metas.set(v.id, limpio);
+        return { datos: limpio, temporal: false };
+      }
+      temporal = estadoTransitorio(r.status);
+    } catch { temporal = true; }
+    if (!temporal || intento === intentos - 1) return { datos: null, temporal };
+    await esperarReintento(ESPERAS_REINTENTO[intento]);
+  }
+  return { datos: null, temporal: false };
+}
+
+function avisarMeta(fn, m) {
+  try { fn(m); } catch { /* una vista cerrada no impide avisar a las demás */ }
+}
+function programarMetaDiferida(id) {
+  const d = metasDiferidas.get(id);
+  if (!d || d.timer != null) return;
+  if (d.n >= ESPERAS_DIFERIDAS.length) { d.final = true; d.avisos.clear(); return; }
+  const espera = ESPERAS_DIFERIDAS[d.n++];
+  d.timer = temporizadorDiferido(async () => {
+    d.timer = null;
+    let r;
+    try { r = await pedirMetadatos(d.v, true); }
+    catch { r = { datos: null, temporal: true }; }
+    if (metasDiferidas.get(id) !== d) return;
+    if (r.datos) {
+      metasDiferidas.delete(id);
+      for (const fn of d.avisos) avisarMeta(fn, r.datos);
+      d.avisos.clear();
+    } else if (r.temporal) programarMetaDiferida(id);
+    else { d.n = ESPERAS_DIFERIDAS.length; d.final = true; d.avisos.clear(); }
+  }, espera);
+}
+
 export function cargarPrevio(v, alLlegar) {
   if (!v || !v.id) return Promise.resolve(null);
   if (metas.has(v.id)) { if (alLlegar) alLlegar(metas.get(v.id)); return Promise.resolve(metas.get(v.id)); }
   let p = cargando.get(v.id);
+  const diferido = metasDiferidas.get(v.id);
+  if (!p && diferido) {
+    if (alLlegar && !diferido.final) {
+      diferido.avisos.add(alLlegar);
+      if (diferido.avisos.size > 30) diferido.avisos.delete(diferido.avisos.values().next().value);
+    }
+    return Promise.resolve(null);
+  }
   if (!p) {
     p = (async () => {
       try {
-        for (let intento = 0; intento <= ESPERAS_REINTENTO.length; intento++) {
-          let temporal = false;
-          try {
-            const r = await fetch("https://stock.admira.store/stock/" + encodeURIComponent(v.id) + "/meta.json", { credentials: "omit", signal: AbortSignal.timeout(8000) });
-            if (r.ok) {
-              const m = await r.json();
-              if (!m || typeof m !== "object") return null;
-              const limpio = { thumbnail: m.thumbnail, poster: m.poster, prompt: m.prompt, externalRef: m.externalRef, type: m.type, url: m.url,
-                durationSeconds: Number(m.durationSeconds) || 0, size: Number(m.size) || 0 };
-              if (metas.size > 500) metas.delete(metas.keys().next().value);
-              metas.set(v.id, limpio);
-              return limpio;
+        const r = await pedirMetadatos(v);
+        if (!r.datos && r.temporal) {
+          if (metasDiferidas.size >= 500) {
+            for (const [k, d] of metasDiferidas) {
+              if (d.timer == null) { metasDiferidas.delete(k); break; }
             }
-            temporal = estadoTransitorio(r.status);
-          } catch { temporal = true; }
-          if (!temporal || intento === ESPERAS_REINTENTO.length) return null;
-          await esperarReintento(ESPERAS_REINTENTO[intento]);
+          }
+          metasDiferidas.set(v.id, { v, n: 0, timer: null, avisos: new Set() });
+          programarMetaDiferida(v.id);
         }
-        return null;
+        return r.datos;
       } finally { cargando.delete(v.id); }
     })();
     cargando.set(v.id, p);
   }
-  if (alLlegar) p.then((m) => { if (m) alLlegar(m); });
+  if (alLlegar) p.then((m) => {
+    if (m) alLlegar(m);
+    else {
+      const d = metasDiferidas.get(v.id);
+      if (d && (d.timer != null || !metas.has(v.id) && d.n <= ESPERAS_DIFERIDAS.length)) {
+        d.avisos.add(alLlegar);
+        if (d.avisos.size > 30) d.avisos.delete(d.avisos.values().next().value);
+      } else if (metas.has(v.id)) alLlegar(metas.get(v.id));
+    }
+  });
   return p;
 }
 
@@ -351,15 +414,35 @@ export function segmentosArrastrados(zona) {
   };
 }
 
-function encolar(id, p) {
+const segmentosDiferidos = new Map(); // id -> número de reintentos diferidos programados
+const temporizadoresSegmentos = new Map(); // id -> temporizador pendiente
+function programarSegmentoDiferido(id, p) {
+  if (sinAcceso.valor || temporizadoresSegmentos.has(id)) return;
+  const n = segmentosDiferidos.get(id) || 0;
+  if (n >= ESPERAS_DIFERIDAS.length) return;
+  segmentosDiferidos.set(id, n + 1);
+  temporizadoresSegmentos.set(id, temporizadorDiferido(() => {
+    temporizadoresSegmentos.delete(id);
+    if (sinAcceso.valor) return;
+    const actual = segmentos.get(id);
+    if (actual && actual.estado !== "error") return;
+    segmentos.delete(id);
+    encolar(id, p, true);
+  }, ESPERAS_DIFERIDAS[n]));
+}
+function cancelarSegmentosDiferidos() {
+  for (const t of temporizadoresSegmentos.values()) clearTimeout(t);
+  temporizadoresSegmentos.clear();
+}
+function encolar(id, p, tardio = false) {
   if (segmentos.has(id)) return;
   segmentos.set(id, { estado: "cargando" });
-  cola.push({ id, p });
+  cola.push({ id, p, tardio });
   procesar();
 }
 function procesar() {
   while (activos < 2 && cola.length && !sinAcceso.valor) {
-    const { id, p } = cola.shift();
+    const { id, p, tardio } = cola.shift();
     activos++;
     (async () => {
       try {
@@ -375,12 +458,14 @@ function procesar() {
         if (dur) q.set("duracion", String(Math.round(dur * 100) / 100));
         if (!largo) { segmentos.set(id, { estado: "corto", lista: [] }); return; }
         const f = contextoSeg?.fetch || fetch;
-        for (let intento = 0; intento <= ESPERAS_REINTENTO.length; intento++) {
+        const ultimo = tardio ? 0 : ESPERAS_REINTENTO.length;
+        for (let intento = 0; intento <= ultimo; intento++) {
           try {
             if (sinAcceso.valor) return;
             const r = await f("/api/win95/xpaceos-emision?" + q, { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
             if (r.status === 401 || r.status === 403) {
               sinAcceso.valor = true; cola.length = 0;
+              cancelarSegmentosDiferidos();
               segmentos.clear();
               limpiarLista();
               return;
@@ -400,12 +485,20 @@ function procesar() {
             throw errorCarga("segmentos " + r.status, temporal);
           } catch (e) {
             const temporal = e && typeof e.temporal === "boolean" ? e.temporal : true;
-            if (!temporal || intento === ESPERAS_REINTENTO.length || sinAcceso.valor) throw e;
+            if (!temporal || intento === ultimo || sinAcceso.valor) throw e;
             await esperarReintento(ESPERAS_REINTENTO[intento]);
           }
         }
-      } catch { segmentos.set(id, { estado: "error", lista: [], at: Date.now() }); }
-      finally { activos--; procesar(); programar(); }
+      } catch (e) {
+        segmentos.set(id, { estado: "error", lista: [], at: Date.now() });
+        const temporal = e && typeof e.temporal === "boolean" ? e.temporal : true;
+        if (temporal) programarSegmentoDiferido(id, p);
+      }
+      finally {
+        const fin = segmentos.get(id);
+        if (fin && (fin.estado === "ok" || fin.estado === "corto")) segmentosDiferidos.delete(id);
+        activos--; procesar(); programar();
+      }
     })();
   }
 }
@@ -447,7 +540,7 @@ function pintarSegmentos() {
       let info = segmentos.get(id);
       const dur = Number((d.durs || [])[i]) || Number(p.duracion || p.duracionSeg) || 0;
       if (info && info.estado === "corto" && dur >= 120) { segmentos.delete(id); info = null; }
-      // Los reintentos automáticos terminan tras los intentos limitados de procesar(); no se reinician al repintar.
+      // Los reintentos rápidos y diferidos son limitados; repintar la lista no los reinicia.
       if (!info) { encolar(id, p); info = segmentos.get(id); }
       const segs = info && info.lista || [];
       // Índice para la barra de estado del Admira Media Player (segmento que suena), esté plegado o no.

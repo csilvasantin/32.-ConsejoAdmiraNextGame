@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Contenidos · por mes y día · Demo</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#121822;--borde:#263245;--txt:#e8eef7;--muted:#8fa1b8;--verde:#7fe28d}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+  header{background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:12px 16px}
+  h1{font-size:19px;margin:0}
+  .sub{color:var(--muted);font-size:12px}
+  .card{background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:12px 16px}
+  h2{font-size:15px;margin:0 0 8px;color:var(--verde)}
+  .menu{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;font:12px "MS Sans Serif",Tahoma,sans-serif}
+  .col{background:#c0c0c0;color:#000;border:2px solid;border-color:#fff #808080 #808080 #fff;padding:2px;min-width:170px;max-height:300px;overflow:auto}
+  .col div{padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px;cursor:default}
+  .col div.sel,.col div:hover{background:#000080;color:#fff}
+  .col .cab{color:#404040;font-style:italic}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--borde);padding:5px 8px;text-align:left}
+  th{color:var(--muted);font-weight:600;cursor:pointer;position:relative;user-select:none}
+  th .grip{position:absolute;right:0;top:0;width:6px;height:100%;cursor:col-resize}
+  code{color:#b9f4ce}
+  .note{color:var(--muted);font-size:12px}
+  a{color:var(--verde)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Contenidos · por mes y día</h1>
+    <div class="sub">Inicio › Documentos › Contenidos (Carlos, 1-ene-2027). Todas las adaptaciones y los contenidos creados por la flota y los consejeros, ordenados por mes y, dentro, por día.</div>
+  </header>
+  <section class="card">
+    <h2>Cómo se usa</h2>
+    <p>Abre <b>Inicio › Documentos › Contenidos</b>, elige el mes (por ejemplo «2027-01 · Enero 2027») y luego el día («01 ene 2027»). Cada pieza se abre en una ventana Win95: imagen, vídeo, audio, PDF o texto, con enlace a su ficha del Stock. «Abrir carpeta del día» muestra el día en vista Detalles, con cabeceras ordenables y columnas de ancho ajustable arrastrando.</p>
+    <div class="menu" id="menu"><div class="col" id="cMes"></div><div class="col" id="cDia"></div><div class="col" id="cPie"></div></div>
+    <p class="note" id="estado">Leyendo /api/win95/contenidos…</p>
+  </section>
+  <section class="card">
+    <h2>Qué entra y qué no</h2>
+    <table><thead><tr><th>Entra</th><th>No entra</th></tr></thead><tbody>
+      <tr><td>Adaptaciones: motor «adaptador» o «pixeria-adaptaciones» (formatos 16:9 / 9:16, recortes, barridos, voz en off).</td><td>Importaciones originales de Telegram, LinkedIn o YouTube (motores yt-dlp, Telegram Import, import…), aunque lleven #ideaIA.</td></tr>
+      <tr><td>Versiones gráficas de #ideaIA #version (motor «ideaia-version» o etiqueta «version-grafica») y las de idea.versiones.</td><td>Enlaces pendientes y piezas sin fichero.</td></tr>
+      <tr><td>Contenidos creados por la flota y los consejeros: generadores de imagen, vídeo, música y voz, cápsulas, composiciones.</td><td>Inventario 3D (muebles, gemelos digitales, NPC) y piezas privadas de correos.</td></tr>
+      <tr><td>Vídeo realista de la adaptación (idea.videoRealista), cuando exista.</td><td></td></tr>
+    </tbody></table>
+    <p class="note">La fecha es la de creación de cada pieza, en hora de Madrid, así que el histórico queda volcado solo.</p>
+  </section>
+  <section class="card">
+    <h2>Piezas por día (diciembre 2026 y enero 2027)</h2>
+    <table id="dias"><colgroup></colgroup><thead><tr><th data-k="dia">Día<span class="grip"></span></th><th data-k="total">Piezas<span class="grip"></span></th><th data-k="adaptacion">Adaptaciones<span class="grip"></span></th><th data-k="version">Versiones gráficas<span class="grip"></span></th><th data-k="creado">Creados<span class="grip"></span></th></tr></thead><tbody></tbody></table>
+  </section>
+</div>
+<script>
+(function(){
+  var datos=null, mesSel=null, diaSel=null, orden={k:'dia',dir:-1};
+  function $(id){ return document.getElementById(id); }
+  function fila(col, txt, sel, fn){ var d=document.createElement('div'); d.textContent=txt; if(sel) d.className='sel'; if(fn){ d.addEventListener('mouseenter',fn); d.addEventListener('click',fn);} col.appendChild(d); }
+  function pintarMenu(){
+    var cM=$('cMes'), cD=$('cDia'), cP=$('cPie'); cM.innerHTML=''; cD.innerHTML=''; cP.innerHTML='';
+    if(!datos){ fila(cM,'(sin datos)'); return; }
+    datos.meses.forEach(function(m){ fila(cM, m.etiqueta+' ('+m.total+')', m.mes===mesSel, function(){ mesSel=m.mes; diaSel=null; pintarMenu(); }); });
+    var m=datos.meses.filter(function(x){ return x.mes===mesSel; })[0];
+    if(m) m.dias.forEach(function(d){ fila(cD, d.etiqueta+' ('+d.total+')', d.dia===diaSel, function(){ diaSel=d.dia; pintarMenu(); }); });
+    var d=m && m.dias.filter(function(x){ return x.dia===diaSel; })[0];
+    if(d) d.elementos.slice(0,200).forEach(function(e){ fila(cP, (e.num?'#'+e.num+' · ':'')+e.titulo, false, function(){ if(e.stock) window.open(e.stock,'_blank','noopener'); }); });
+  }
+  function pintarDias(){
+    var tb=$('dias').querySelector('tbody'); tb.innerHTML='';
+    if(!datos) return;
+    var filas=[];
+    datos.meses.forEach(function(m){ if(m.mes<'2026-12') return; m.dias.forEach(function(d){ var c={adaptacion:0,version:0,creado:0}; d.elementos.forEach(function(e){ c[e.clase]=(c[e.clase]||0)+1; }); filas.push({dia:d.dia, etiqueta:d.etiqueta, total:d.total, adaptacion:c.adaptacion, version:c.version, creado:c.creado}); }); });
+    filas.sort(function(a,b){ var r=orden.k==='dia'?a.dia.localeCompare(b.dia):a[orden.k]-b[orden.k]; return r*orden.dir; });
+    filas.forEach(function(f){ var tr=document.createElement('tr'); [f.etiqueta,f.total,f.adaptacion,f.version,f.creado].forEach(function(v){ var td=document.createElement('td'); td.textContent=v; tr.appendChild(td); }); tb.appendChild(tr); });
+  }
+  $('dias').querySelectorAll('th').forEach(function(th){ th.addEventListener('click',function(e){ if(e.target.classList.contains('grip')) return; var k=th.getAttribute('data-k'); if(orden.k===k) orden.dir=-orden.dir; else { orden.k=k; orden.dir=-1; } pintarDias(); }); });
+  fetch('/api/win95/contenidos',{credentials:'same-origin',cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){
+    datos=d; mesSel=d.meses[0]&&d.meses[0].mes; var m=d.meses[0]; diaSel=m&&m.dias[0]&&m.dias[0].dia;
+    $('estado').textContent=d.total+' piezas · '+d.meses.length+' meses · '+d.porClase.adaptacion+' adaptaciones · '+d.porClase.version+' versiones gráficas · '+d.porClase.creado+' contenidos creados.';
+    pintarMenu(); pintarDias();
+  }).catch(function(e){ $('estado').textContent='No se han podido leer los contenidos ('+e.message+').'; pintarMenu(); });
+})();
+</script>
+</body>
+</html>

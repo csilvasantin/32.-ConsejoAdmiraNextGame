@@ -244,6 +244,8 @@ export const DEMOS = Object.freeze([
     url: 'https://admira.tv/demo/gemelos-verticales/',
     ico: 'demoAdmira',
   }),
+  // Contenidos (Carlos, 1-ene-2027, pt1459u): Inicio › Documentos › Contenidos, por mes y día. Demo explicativa de solo lectura.
+  Object.freeze({id:'contenidos-documentos',label:'Contenidos · por mes y día',labelEn:'Contents · by month and day',url:'/windows95/demo-contenidos.html',action:'demo-contenidos',ico:'folder'}),
 ]);
 
 /**

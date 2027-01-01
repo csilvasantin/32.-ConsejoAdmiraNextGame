@@ -608,9 +608,58 @@ function pintarSegmentos() {
       if (!p || idDe(p) !== id || !abiertos.has(id)) sub.remove();
     }
     marcar();
+    pintarAvisoReintentos();
   } finally { pintando = false; }
 }
 
+function idiomaEn() {
+  try { return !!(window.AdmiraIdioma && window.AdmiraIdioma.lang && window.AdmiraIdioma.lang() === "en"); } catch { return false; }
+}
+function segmentosAgotados() {
+  const ids = [];
+  for (const [id, info] of segmentos) {
+    if (!info || info.estado !== "error") continue;
+    if (temporizadoresSegmentos.has(id)) continue;
+    const n = segmentosDiferidos.get(id) || 0;
+    if (n >= ESPERAS_DIFERIDAS.length || n === 0) ids.push(id);
+  }
+  return ids;
+}
+function pintarAvisoReintentos() {
+  const box = document.getElementById("mpList");
+  if (!box) return;
+  const ids = segmentosAgotados();
+  let aviso = document.getElementById("mpSegAgotado");
+  if (!ids.length) { aviso?.remove(); return; }
+  if (!aviso) {
+    aviso = el("div", "", "mp-seg-agotado");
+    aviso.id = "mpSegAgotado";
+    aviso.setAttribute("role", "alert");
+    aviso.style.cssText = "display:flex;gap:6px;align-items:center;padding:4px 6px;margin:2px;border:1px solid #808080;background:#ffffe1;font:11px MS Sans Serif,Tahoma,sans-serif";
+    const txt = el("span", "", "mp-seg-agotado-txt");
+    const btn = el("button", "", "btn");
+    btn.type = "button";
+    btn.id = "mpSegReintentar";
+    btn.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      for (const id of segmentosAgotados()) {
+        segmentosDiferidos.delete(id);
+        const t = temporizadoresSegmentos.get(id);
+        if (t) clearTimeout(t);
+        temporizadoresSegmentos.delete(id);
+        segmentos.delete(id);
+      }
+      pintarSegmentos();
+    });
+    aviso.append(txt, btn);
+  }
+  const en = idiomaEn();
+  const txt = aviso.querySelector(".mp-seg-agotado-txt");
+  const btn = aviso.querySelector("#mpSegReintentar");
+  if (txt) txt.textContent = en ? "Could not load the segments after the retries." : "No se pudieron cargar los segmentos tras los reintentos.";
+  if (btn) btn.textContent = en ? "Retry" : "Reintentar";
+  if (aviso.parentNode !== box.parentNode) box.parentNode.insertBefore(aviso, box);
+}
 let programado = false;
 function programar() {
   if (programado) return;

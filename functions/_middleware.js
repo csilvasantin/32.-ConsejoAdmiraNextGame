@@ -45,6 +45,8 @@ const RUTAS_FUNCION = [/^\/hackeo\/?$/, /^\/13rue\/api\/hablar\/?$/, /^\/hub(?:\
 async function existeRuta(env, url) {
   const ruta = url.pathname;
   if (RUTAS_FUNCION.some((re) => re.test(ruta))) return true;
+  // /win95/ es el mismo escritorio que /windows95/ (alias). ASSETS puede devolver 404 en la barra final.
+  if (esAliasWin95(ruta)) return true;
   const assets = env && env.ASSETS;
   if (!assets || typeof assets.fetch !== 'function') return true; // sin ASSETS no se puede saber: se mantiene la verja
   try {
@@ -127,8 +129,11 @@ function esPaginaWin95(pathname, request) {
   if (!/^(GET|HEAD)$/.test(request.method)) return false;
   let p = String(pathname || '/');
   try { p = decodeURIComponent(p); } catch (_) { return true; }
-  if (!/^\/windows95(?:\/|$)/.test(p)) return false;
+  if (!/^\/(?:windows95|win95)(?:\/|$)/.test(p)) return false;
   return quierePagina(request, p);
+}
+function esAliasWin95(pathname) {
+  return /^\/win95\/?$/.test(String(pathname || ''));
 }
 
 function quierePagina(request, pathname) {
@@ -391,7 +396,14 @@ export async function onRequest(context) {
       headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CABECERAS_SUPERPROTEGIDA },
     });
   }
-  const base = await context.next();
+  let base;
+  if (esAliasWin95(url.pathname) && /^(GET|HEAD)$/.test(request.method) && env && env.ASSETS) {
+    const destino = new URL(request.url);
+    destino.pathname = '/windows95/';
+    base = await env.ASSETS.fetch(new Request(destino.toString(), request));
+  } else {
+    base = await context.next();
+  }
   // WebSocket ya aceptado (101, p. ej. /api/win95/omarchy): se devuelve tal cual; reenvolverlo podría perder el socket.
   if (base.status === 101) return base;
   if (/^(GET|HEAD)$/.test(request.method) && (base.status === 404 || await esFallbackPortada(base, url.pathname))) return noEncontrado(request);

@@ -1,5 +1,5 @@
 /** Confirmación y transferencia visibles en cada pantalla de XpaceOS (30-dic-2026, 12:51 CET). */
-import { grupoPrevios } from "./win95-xpaceos-previo.mjs?v=20270101-amp-en";
+import { grupoPrevios } from "./win95-xpaceos-previo.mjs?v=20270101-bilingue";
 
 export const ESPERA_ENTREGA_MS = 15000;
 

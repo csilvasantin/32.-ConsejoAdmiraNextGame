@@ -37,7 +37,7 @@ export const EQUIPOS = [
   { id: "mbarosa", etiqueta: "MBARosa", grupo: 3, alias: ["macbookairrosa", "mbarosa"] },
   { id: "mbacrema", etiqueta: "MBACrema", grupo: 3, alias: ["macbookaircrema", "mbacrema"] },
   // MacBookAir16plata: el registro la llama «MacBook Air 16 (DG)» con fqdn macbookair16plata y «MacBookAirPlata» aparte.
-  { id: "mbaplata", etiqueta: "MBAPlata", grupo: 3, alias: ["macbookairplata", "macbookair16plata", "mbaplata", "mabplata"] },
+  { id: "mbaplata", etiqueta: "MBAPlata", grupo: 3, alias: ["macbookairplata", "macbookair16plata", "macbookair16", "mbaplata", "mabplata"] },
   { id: "mbaazul", etiqueta: "MBAAzul", grupo: 3, alias: ["macbookairazul", "mbaazul"] },
 ];
 

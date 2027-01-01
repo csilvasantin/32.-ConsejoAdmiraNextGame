@@ -163,3 +163,27 @@ test("t1423u: /control con ?rc= — espera al censo, casa por id/nombre sin admi
   assert.match(ctl, /try\{ if\(new URLSearchParams\(location\.search\)\.get\('rc'\)\)\{ _capArranqueHecho=true; return; \} \}catch\(e\)\{\}/, "con ?rc= no hay ráfaga de capturas de arranque");
   assert.match(ctl, /rcAviso\(\(m\.name\|\|m\.id\)\+' está fuera de línea/);
 });
+
+test("MacBookAir16 (nombre de macOS) es MBAPlata: la presencia muestra Morfeo y runtime Claude", async () => {
+  assert.equal(equipoDe("MacBookAir16"), "mbaplata");
+  assert.equal(equipoDe("MacBookAir16.local"), "mbaplata");
+  assert.equal(equipoDe("admira-macbookair16"), "mbaplata");
+  assert.equal(equipoDe("MacBookAirRosa"), "mbarosa");
+  assert.equal(equipoDe("MacBookAir13"), null);
+  const r = await construir({
+    ahoraMs: AHORA * 1000,
+    fetchImpl: async (url) => ({
+      ok: true,
+      json: async () => String(url).includes("/api/presence")
+        ? { presence: [{ persona: "Morfeo", machine: "MacBookAir16", runtime: "Claude", host: "", mode: "pasivo", updated: AHORA - 12 }] }
+        : { machines: [{ id: "admira-macbookair16", name: "MacBook Air 16 (DG)", fqdn: "macbookair16plata", lastSeen: AHORA - 18 }] },
+    }),
+  });
+  assert.equal(r.total, 13);
+  const e = r.equipos.find((x) => x.id === "mbaplata");
+  assert.equal(e.estado, "en-linea");
+  assert.deepEqual(e.agentes, ["Morfeo"]);
+  assert.deepEqual(e.runtimes, [{ runtime: "Claude", superficie: "", haceS: 12 }]);
+  assert.deepEqual([...e.fuentes].sort(), ["latido de presencia", "registro de la flota"]);
+  assert.deepEqual(e.control, { id: "admira-macbookair16", disponible: true, motivo: "" });
+});

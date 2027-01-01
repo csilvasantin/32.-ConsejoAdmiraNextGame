@@ -1,0 +1,43 @@
+Control bilingüe de Win95 antes de cada despliegue
+
+Uso normal:
+  ./deploy.sh
+
+Antes de publicar, deploy.sh comprueba el contenido del commit actual (HEAD).
+Los cambios sin commit no se publican. Abre todas las ventanas y aplicaciones de
+Win95 en /win95 (español) y /windows95 (inglés), y cambia de idioma con Ejecutar
+en ambos sentidos. Revisa texto visible y oculto, títulos, title, aria-label,
+placeholder y alt. Si encuentra textos sin traducir, bloquea el despliegue y muestra
+cada texto, el idioma, la ruta y el elemento donde aparece.
+
+Prueba manual (Mac Studio, Linux o Windows con Node 22+ y Chrome, Chromium o Edge):
+  node tools/win95-bilingue-check.mjs
+  node tools/win95-bilingue-check.mjs --root /ruta/a/una/copia --report /tmp/bilingue.json
+
+CHROME=/ruta/al/navegador permite elegir otro navegador. La prueba arranca Chrome
+headless y un servidor local en un puerto aleatorio, con datos simulados. No necesita
+sesión iniciada, equipos de la flota ni paquetes de npm. Límite: 110 segundos.
+
+Corregir un fallo:
+  Añadir la traducción en win95-idioma-escritorio.js o win95-idioma-ampliado.js,
+  hacer commit y volver a ejecutar ./deploy.sh.
+
+Excepciones explícitas: tools/win95-bilingue-allowlist.json.
+  text: texto completo (una cadena equivale a text).
+  phrase: fragmento permitido dentro de otros textos, como un nombre propio.
+  regex: expresión regular.
+  lang: "es" o "en", opcional; limita el idioma.
+  where: expresión regular sobre la ubicación del elemento, opcional.
+Los hashtags y las URL se conservan automáticamente. No usar esta lista para ocultar
+textos de interfaz pendientes de traducción. El protector de pantalla pertenece a
+Mira; sus excepciones están en screensaver_mira.
+
+Bypass solo para emergencias:
+  ./deploy.sh --skip-bilingual-check
+
+Omite únicamente el control bilingüe de ese despliegue, muestra un aviso y registra
+bilingualCheck.status = "bypassed" en /version.json. Corregir las traducciones y
+volver a publicar sin el indicador en cuanto sea posible.
+
+Ayuda:
+  ./deploy.sh --help

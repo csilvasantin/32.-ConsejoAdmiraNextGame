@@ -2,12 +2,40 @@
 # Despliega www.admira.live a Cloudflare Pages (proyecto: admira-live).
 # Deploys casi instantáneos (vs 6-20 min de GitHub Pages).
 # Uso:  ./deploy.sh
+#       ./deploy.sh --skip-bilingual-check   (solo emergencias: omite el control ES/EN)
+# Antes de publicar se comprueba Win95 en /win95 (español) y /windows95 (inglés).
+# Documentación: docs/win95-control-bilingue.txt
 set -euo pipefail
 cd "$(dirname "$0")"
 
 # Windows (Git Bash en AdmiraNeXT05, 16-dic-2026): el Python de Windows escribe en cp1252 cuando la salida va a un fichero
 # o a una tubería y se paraba al imprimir «✓» (UnicodeEncodeError) antes de publicar. En UTF-8 siempre; en Mac no cambia nada.
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+
+# Control bilingüe obligatorio. El único bypass es explícito y queda visible en el registro.
+SKIP_BILINGUAL_CHECK=0
+for arg in "$@"; do
+  case "$arg" in
+    --skip-bilingual-check) SKIP_BILINGUAL_CHECK=1 ;;
+    --help|-h)
+      echo "Uso: ./deploy.sh [--skip-bilingual-check]"
+      echo "  --skip-bilingual-check  Solo emergencias: publica sin comprobar Win95 en español e inglés."
+      echo "  Prueba local: node tools/win95-bilingue-check.mjs"
+      exit 0 ;;
+    *)
+      echo "✗ Argumento desconocido para deploy.sh: $arg" >&2
+      echo "Uso: ./deploy.sh [--skip-bilingual-check]" >&2
+      exit 2 ;;
+  esac
+done
+
+if [ "$SKIP_BILINGUAL_CHECK" = "1" ]; then
+  BILINGUAL_CHECK='{"status":"bypassed","flag":"--skip-bilingual-check"}'
+else
+  BILINGUAL_CHECK='{"status":"passed"}'
+fi
+export SKIP_BILINGUAL_CHECK BILINGUAL_CHECK
+
 
 # Auth de Cloudflare (compatible Mac y Windows):
 # wrangler pages deploy usa CLOUDFLARE_API_TOKEN solo si está definido y no vacío.
@@ -42,6 +70,31 @@ unset -f _admira_cf_auth
 TMP="$(mktemp -d)"
 # Solo el contenido versionado de HEAD (sin .git ni basura del working tree)
 git archive --format=tar HEAD | tar -x -C "$TMP"
+
+# Comprobar exactamente el contenido confirmado que se va a publicar, antes de
+# generar el sello o publicar. Servidor local aislado; no necesita sesión ni flota.
+if [ "$SKIP_BILINGUAL_CHECK" = "1" ]; then
+  echo "⚠ AVISO: se omite el control bilingüe de Win95 por emergencia (--skip-bilingual-check)." >&2
+else
+  BILINGUAL_TOOLS="$(mktemp -d)"
+  if ! git archive --format=tar HEAD tools/win95-bilingue-check.mjs tools/win95-bilingue-allowlist.json | tar -x -C "$BILINGUAL_TOOLS"; then
+    rm -rf "$BILINGUAL_TOOLS" "$TMP"
+    echo "✗ Despliegue bloqueado: no se pudo leer el control bilingüe del commit." >&2
+    exit 1
+  fi
+  BILINGUAL_STATUS=0
+  node "$BILINGUAL_TOOLS/tools/win95-bilingue-check.mjs" --root "$TMP" || BILINGUAL_STATUS=$?
+  rm -rf "$BILINGUAL_TOOLS"
+  if [ "$BILINGUAL_STATUS" -ne 0 ]; then
+    rm -rf "$TMP"
+    echo "✗ Despliegue bloqueado por el control bilingüe de Win95. No se ha publicado nada." >&2
+    echo "  Corrige los textos indicados y vuelve a hacer commit." >&2
+    echo "  Solo para emergencias: ./deploy.sh --skip-bilingual-check" >&2
+    exit "$BILINGUAL_STATUS"
+  fi
+fi
+rm -f "$TMP/tools/win95-bilingue-check.mjs" "$TMP/tools/win95-bilingue-allowlist.json" "$TMP/docs/win95-control-bilingue.txt"
+
 
 # SEGURIDAD (09-11-2026, auditoría PortAventuraNeXT, aprobado por Carlos): fuera de lo publicado el
 # censo con IP/MAC/SSH (se publica saneado más abajo), las tareas internas, el código
@@ -161,6 +214,8 @@ jq -n --arg v "$SELLO" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
    --arg g "$GIT" --argjson d "$SUCIO" --argjson n "$NOVEDADES_JSON" \
    '{version:$v,deployedAt:$t,deployer:$a,machine:$m,signature:($a+" · "+$m),git:$g,gitShort:($g[0:7]),gitFull:$g,dirty:$d,novedades:$n}' \
    > "$TMP/version.json"
+jq --argjson check "$BILINGUAL_CHECK" '. + {bilingualCheck:$check}' "$TMP/version.json" > "$TMP/version.bilingue.json"
+mv "$TMP/version.bilingue.json" "$TMP/version.json"
 echo "  ✓ $SELLO · $ADMIRA_RELEASE_AGENT · $ADMIRA_RELEASE_MACHINE"
 if [ "$NOVEDADES_JSON" != "[]" ]; then echo "  ✓ novedades: $NOVEDADES_JSON"; fi
 

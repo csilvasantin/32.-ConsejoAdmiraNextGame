@@ -1,0 +1,574 @@
+{
+  "_documentacion": "Excepciones del control bilingüe. text: texto completo; phrase: fragmento permitido dentro de otros textos; regex: expresión regular. where limita la ubicación. La interfaz debe traducirse; no añadir aquí textos de interfaz pendientes.",
+  "nombres_propios": [
+    {
+      "phrase": "Oráculo"
+    },
+    {
+      "phrase": "El Arquitecto"
+    },
+    {
+      "phrase": "el Arquitecto"
+    },
+    {
+      "phrase": "El Creativo"
+    },
+    {
+      "phrase": "El Comercial"
+    },
+    {
+      "phrase": "El Supervisor"
+    },
+    {
+      "phrase": "El Musicólogo"
+    },
+    {
+      "phrase": "Mi primo del 56K"
+    },
+    {
+      "phrase": "El de los disquetes"
+    },
+    {
+      "phrase": "Plaza del Callao"
+    },
+    {
+      "phrase": "El Corte Inglés"
+    },
+    {
+      "phrase": "Palacio de la Prensa"
+    },
+    {
+      "phrase": "Puerta Cam"
+    },
+    {
+      "phrase": "Flota Terminator"
+    },
+    {
+      "phrase": "Importador Stock"
+    },
+    {
+      "phrase": "AdmiraNeXT Home"
+    },
+    {
+      "phrase": "Desktop App"
+    },
+    {
+      "phrase": "MacBook Air Rosa"
+    },
+    {
+      "phrase": "MacBook Air Crema"
+    },
+    {
+      "phrase": "MacBook Air Plata"
+    },
+    {
+      "phrase": "MacBook Air Azul"
+    },
+    {
+      "phrase": "Windows 95",
+      "lang": "es"
+    },
+    {
+      "phrase": "Windows",
+      "lang": "es"
+    },
+    {
+      "phrase": "C:\\WINDOWS",
+      "lang": "es"
+    },
+    {
+      "phrase": "Home",
+      "lang": "es",
+      "nota": "Nombre de la ubicación Home de Carlos"
+    },
+    {
+      "text": "Codex · Oráculo · https://chatgpt.com/codex",
+      "lang": "en"
+    },
+    {
+      "text": "Oráculo",
+      "lang": "en"
+    },
+    {
+      "text": "Mi primo del 56K",
+      "lang": "en"
+    },
+    {
+      "text": "El de los disquetes",
+      "lang": "en"
+    },
+    {
+      "text": "Oráculo · MacMini",
+      "lang": "en"
+    },
+    {
+      "text": "3. El Corte Inglés",
+      "lang": "en"
+    },
+    {
+      "text": "5. Palacio de la Prensa",
+      "lang": "en"
+    },
+    {
+      "text": "Plaza del Callao",
+      "lang": "en"
+    },
+    {
+      "text": "Palacio de la Prensa",
+      "lang": "en"
+    },
+    {
+      "text": "Palacio de la Prensa (05V)",
+      "lang": "en"
+    },
+    {
+      "text": "El Comercial",
+      "lang": "en"
+    },
+    {
+      "text": "El Supervisor",
+      "lang": "en"
+    },
+    {
+      "text": "El Musicólogo",
+      "lang": "en"
+    },
+    {
+      "text": "Neo, Morfeo, Smith, Trinity, Oráculo, Niobe, Link, Cypher, Switch, Perséfone, Seraph, Arquitecto, Merovingio."
+    },
+    {
+      "phrase": "Claude Desktop"
+    },
+    {
+      "phrase": "el Musicólogo"
+    },
+    {
+      "phrase": "el Comercial"
+    },
+    {
+      "phrase": "el Supervisor"
+    },
+    {
+      "phrase": "Cursor"
+    }
+  ],
+  "titulos_de_contenido": [
+    {
+      "phrase": "Léeme.txt"
+    },
+    {
+      "phrase": "Música de los 80"
+    },
+    {
+      "text": "Admira Media Player - Iconic 80s Teen Movie Soundtracks with Videos · Stock"
+    },
+    "Neo - #7621 Screen sync AdmiraNeXT01–05",
+    "Neo - #7621 Screen sync AdmiraNeXT01–05 · Screen sync AdmiraNeXT01–05",
+    "C:\\WINDOWS\\Escritorio\\Misiones\\Neo - #7621 Screen sync AdmiraNeXT01–05",
+    "C:\\WINDOWS\\Escritorio\\Misiones\\Trinity - #7736 Webhook Huang y espejo #7536",
+    "C:\\WINDOWS\\Escritorio\\Misiones\\Morfeo - #7706 Vuelta al 95, partir de main",
+    "C:\\WINDOWS\\Escritorio\\Misiones\\Oráculo - #7739 Hackeo desde el gemelo de StreamDeck (Terminator)",
+    "Morfeo - #7706 Vuelta al 95, partir de main",
+    "Oráculo - #7739 Hackeo desde el gemelo de StreamDeck (Terminator)",
+    "Cómo funciona Win95 Xperience.txt",
+    "Encargos y misiones abiertas.txt",
+    "Normas del Consejo para nuevos consejeros.txt",
+    "Para las Leyendas.txt",
+    "C:\\WINDOWS\\Desktop\\Misiones\\Neo - #7621 Screen sync AdmiraNeXT01–05",
+    "Misión del día.txt",
+    "C:\\WINDOWS\\Desktop\\Misiones\\Trinity - #7736 Webhook Huang y espejo #7536",
+    "Morfeo - #7706 Vuelta al 95, partir de main · Vuelta al 95, partir de main",
+    "C:\\WINDOWS\\Desktop\\Misiones\\Morfeo - #7706 Vuelta al 95, partir de main",
+    "Oráculo - #7739 Hackeo desde el gemelo de StreamDeck (Terminator) · Hackeo desde el gemelo de StreamDeck (Terminator)",
+    "C:\\WINDOWS\\Desktop\\Misiones\\Oráculo - #7739 Hackeo desde el gemelo de StreamDeck (Terminator)",
+    "Léeme.txt",
+    {
+      "text": "Vuelta al 95 · AdmiraNeXT",
+      "lang": "en"
+    },
+    {
+      "text": "Apertura · la visión AdmiraNeXT",
+      "lang": "en"
+    },
+    {
+      "text": "9:00–9:05 · Apertura · la visión AdmiraNeXT · Elon Musk",
+      "lang": "en"
+    },
+    {
+      "text": "9:44–9:50 · digitalavatar.ai · los Admiritos · George Lucas",
+      "lang": "en"
+    },
+    {
+      "text": "PortAventuraNeXT · el Consejo presenta en tres tiempos",
+      "lang": "en"
+    },
+    {
+      "text": "Léeme.txt",
+      "lang": "en"
+    },
+    {
+      "phrase": "Música de los 80",
+      "lang": "es"
+    },
+    {
+      "phrase": "¿Sabías que…?",
+      "lang": "es"
+    },
+    {
+      "phrase": "Know-it-all",
+      "lang": "es"
+    },
+    {
+      "phrase": "Vuelta al 95, partir de main"
+    },
+    {
+      "phrase": "Hackeo desde el gemelo de StreamDeck (Terminator)"
+    },
+    {
+      "phrase": "¿Sabías que…?",
+      "lang": "en",
+      "nota": "Título original del contenido; no se traduce."
+    },
+    {
+      "phrase": "Léeme",
+      "nota": "Título original del documento Léeme."
+    },
+    {
+      "phrase": "Morfeo - #7706 Vuelta al 95, partir de main · Vuelta al 95,",
+      "nota": "Título original abreviado en el mensaje del asistente."
+    }
+  ],
+  "hashtags_y_comandos_literales": [
+    {
+      "phrase": "?modo=interactivo"
+    },
+    {
+      "regex": "^/[A-Za-z0-9_./-]+$",
+      "nota": "Rutas y comandos literales"
+    },
+    {
+      "phrase": "admira.tv/?intro=0&lang=es"
+    },
+    {
+      "phrase": "admirito escucha <pantalla>"
+    },
+    {
+      "phrase": "Hola Admira",
+      "nota": "Frase literal de activación por voz"
+    },
+    {
+      "phrase": "--auto-select-tab-capture-source-by-title"
+    },
+    {
+      "text": "admira.tv · admira.tv/?intro=0&lang=es ↗",
+      "lang": "en"
+    },
+    {
+      "text": "PortAventuraNeXT · 3D viewer · ?modo=interactivo",
+      "lang": "en"
+    },
+    {
+      "text": "asistente cerrar",
+      "lang": "en"
+    },
+    {
+      "phrase": "Ventiladores ON",
+      "lang": "es",
+      "nota": "Nombre literal de una acción."
+    },
+    {
+      "phrase": "Ventiladores OFF",
+      "lang": "es",
+      "nota": "Nombre literal de una acción."
+    },
+    {
+      "phrase": "signage/now"
+    },
+    {
+      "phrase": "fondos-off"
+    },
+    {
+      "phrase": "could not create image from display",
+      "nota": "Mensaje literal del sistema citado en el registro de cambios."
+    },
+    {
+      "phrase": "admiranext.com/demo/PortAventuraNeXT/show/"
+    },
+    {
+      "phrase": "yokup.com/misiones"
+    },
+    {
+      "phrase": "«atajos»",
+      "nota": "Comando literal del diálogo Ejecutar."
+    }
+  ],
+  "codigo_y_datos_de_contenido": [
+    {
+      "regex": "[\\s\\S]*",
+      "where": "^iframe /windows95/hackeo-control\\.html .*pre\\.cod$",
+      "nota": "Código fuente original mostrado por Hackeo; no se traduce el código."
+    },
+    {
+      "regex": "[\\s\\S]*",
+      "where": "(^|\\s)code([.#][^ ]*)?$",
+      "nota": "Código y comandos literales"
+    },
+    {
+      "regex": "[\\s\\S]*",
+      "where": "^#convw textarea",
+      "nota": "Guion editable de la conversación: contenido del usuario."
+    },
+    {
+      "regex": "[\\s\\S]*",
+      "where": "#presw span\\.pr-pal",
+      "nota": "Guion original de la presentación, separado en palabras."
+    },
+    {
+      "text": "Era Windows 95, pero nuestro: Admira 95. Arranca con las nubes de Admira, abre Netscape, el módem marca seis segundos y entra en la página de 1997: «¡Bienvenidos a Admira!», con su contador de visitas y el perro de la dinamita. No es un decorado: todo lo que veréis hoy se lanza desde ahí.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Lo que dice en la reunión",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Empezamos. Hoy el Consejo presenta PortAventuraNeXT en tres tiempos: el sistema operativo que acabáis de ver, este equipo de presentación y una propuesta para la tienda. Woz, el primer tiempo es tuyo: ¿qué era esa pantalla con nubes?",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Y fijaos en lo que no hay: ni un menú de más. Un escritorio, Documentos y una caja que dice «escribe aquí». Menos, pero mejor. Walt, el segundo tiempo.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Segundo tiempo: nosotros. Somos el equipo de presentación más potente del mundo, y no por los nombres: porque cada uno habla con su voz y su subtítulo en la mesa, y el guion se escribe en Win95, en Correo, en Conversaciones. Lo que decimos hoy se cambia mañana sin tocar código. George, ¿y fuera de la pantalla?",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "También salimos de ella. Con Demo Ventiladores, las Leyendas giramos en los ventiladores del superordenador del 01 y los Coetáneos en los del 05. El Consejo se ve, se oye y se toca. Elon, el tercer tiempo lo abrís vosotros.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Tercer tiempo, la propuesta: convertir la tienda de PortAventura en Stranger Things con Physical AI. No una tienda temática: una tienda que sabe quién entra, qué coge y qué está pasando en el parque. Jensen, explica Physical AI con algo que ya tenemos.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "El gemelo digital del Stream Deck. En Demo StreamDeck veis el objeto físico y su gemelo con la telemetría en vivo: pulsas un botón de verdad y el digital lo sabe al instante, y al revés. Eso es Physical AI: lo físico y lo digital con el mismo reloj. Mira, llévalo a la tienda.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "En la tienda el objeto físico es el producto. El visitante coge una camiseta de Hawkins y el escaparate reacciona: se da la vuelta al Upside Down. Nadie pulsa nada detrás de un mostrador: lo mueve lo que hace la gente.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Y ya existe en prototipo: Hawkins Supply Co., el gemelo digital de la tienda de NetflixVentura. Un recorrido en primera persona por la ropa, los coleccionables, el arcade y, al fondo, el portal. Lo que diseñamos en el gemelo es lo que se construye en la tienda.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Y el visitante no se lleva una camiseta: se lleva el capítulo que acaba de vivir. La tienda es el último acto de la atracción, no el pasillo de salida.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "A mí me vale con un dato: cada escaparate sabe cuánta gente tiene delante y qué producto se cogió. Si se mide, se vende. Y el gemelo nos lo cuenta antes de poner un solo ladrillo.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Tres tiempos, una sola historia: el sistema es nuestro, el equipo somos nosotros y la tienda es Hawkins. Carlos, cuando quieras.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Gracias, Consejo. Volvemos a Win95, Documentos, «Tienda Virtual Stranger Things», y entramos en Hawkins Supply Co. El control de la demo queda abierto en esta pestaña.",
+      "nota": "Guion original de la presentación o conversación; se conserva su contenido."
+    },
+    {
+      "text": "Empezamos. Hoy el Consejo presenta PortAventuraNeXT en tres tiempos: el sistema operativo que acabáis de ver, este equipo de presentación y una propuesta para la tienda. Woz, el primer tiempo es tuyo: ¿qué era esa pantalla con nubes?",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "Era Windows 95, pero nuestro: Admira 95. Arranca con las nubes de Admira, abre Netscape, el módem marca seis segundos y entra en la página de 1997: «¡Bienvenidos a Admira!», con su contador de visitas y el perro de la dinamita. No es un decorado: todo lo que veréis hoy se lanza desde ahí.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "Y fijaos en lo que no hay: ni un menú de más. Un escritorio, Documentos y una caja que dice «escribe aquí». Menos, pero mejor. Walt, el segundo tiempo.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "Segundo tiempo: nosotros. Somos el equipo de presentación más potente del mundo, y no por los nombres: porque cada uno habla con su voz y su subtítulo en la mesa, y el guion se escribe en Win95, en Correo, en Conversaciones. Lo que decimos hoy se cambia mañana sin tocar código. George, ¿y fuera de la pantalla?",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "También salimos de ella. Con Demo Ventiladores, las Leyendas giramos en los ventiladores del superordenador del 01 y los Coetáneos en los del 05. El Consejo se ve, se oye y se toca. Elon, el tercer tiempo lo abrís vosotros.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "Tercer tiempo, la propuesta: convertir la tienda de PortAventura en Stranger Things con Physical AI. No una tienda temática: una tienda que sabe quién entra, qué coge y qué está pasando en el parque. Jensen, explica Physical AI con algo que ya tenemos.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "El gemelo digital del Stream Deck. En Demo StreamDeck veis el objeto físico y su gemelo con la telemetría en vivo: pulsas un botón de verdad y el digital lo sabe al instante, y al revés. Eso es Physical AI: lo físico y lo digital con el mismo reloj. Mira, llévalo a la tienda.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "En la tienda el objeto físico es el producto. El visitante coge una camiseta de Hawkins y el escaparate reacciona: se da la vuelta al Upside Down. Nadie pulsa nada detrás de un mostrador: lo mueve lo que hace la gente.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "Y ya existe en prototipo: Hawkins Supply Co., el gemelo digital de la tienda de NetflixVentura. Un recorrido en primera persona por la ropa, los coleccionables, el arcade y, al fondo, el portal. Lo que diseñamos en el gemelo es lo que se construye en la tienda.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "Y el visitante no se lleva una camiseta: se lleva el capítulo que acaba de vivir. La tienda es el último acto de la atracción, no el pasillo de salida.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "A mí me vale con un dato: cada escaparate sabe cuánta gente tiene delante y qué producto se cogió. Si se mide, se vende. Y el gemelo nos lo cuenta antes de poner un solo ladrillo.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "Tres tiempos, una sola historia: el sistema es nuestro, el equipo somos nosotros y la tienda es Hawkins. Carlos, cuando quieras.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "text": "Gracias, Consejo. Volvemos a Win95, Documentos, «Tienda Virtual Stranger Things», y entramos en Hawkins Supply Co. El control de la demo queda abierto en esta pestaña.",
+      "nota": "Guion original de la presentación; se conserva su contenido."
+    },
+    {
+      "regex": "^(claude mcp add|bash ~/Claude/admira-vault/)",
+      "nota": "Comandos literales de la documentación."
+    }
+  ],
+  "terminos_comunes": [
+    {
+      "text": "Communications of Oráculo (both directions)",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "Missions that el Arquitecto sends to the DeepAgents and the requests he makes to them in their desktop app. Click to expand one folder per DeepAgent. Drag to reorder the folders.",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "By default, missions go to MacStudio (Trinity and Neo) and MacMini (Oráculo and Morfeo), delivered through the CLI. Laptops are only used if you enable them. Each DeepAgent can be turned on or off on each computer, and you can choose whether the mission is delivered through the CLI or in the desktop app. The timer distributes the automatic mission each hour: Trinity at :00, Neo at :15, Oráculo at :30 and Morfeo at :45 (minutes are editable; it can be turned off).",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "El Musicólogo: listen to Winamp and say which song is playing",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "El Musicólogo · Admira assistant",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "Listening mode: Winamp, Admira Media Player and, through the admira.tv MCP (now_playing), the chosen screen. Run → “admirito escucha <pantalla>” or “admirito musica”. This is not the “Hola Admira” voice listening (🎙)",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "Know-it-all: the typical “Did you know…?” in Spanish about the song playing, in a looping 30-second video, in a separate window to the right of El Musicólogo",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "— El Arquitecto, creates and reshapes Xpacios",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "— El Creativo, ideas and pieces for the demos",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "— El Comercial, closes the conversation with the client",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "— El Supervisor, watches and opens incidents",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "text": "— El Musicólogo, listens to Winamp and says which song is playing",
+      "lang": "en",
+      "nota": "Texto en inglés que contiene nombres propios o literales."
+    },
+    {
+      "phrase": "playlist",
+      "lang": "es",
+      "nota": "Término habitual también en castellano, usado por Admira."
+    },
+    {
+      "phrase": "Playlist",
+      "lang": "es",
+      "nota": "Término habitual también en castellano, usado por Admira."
+    },
+    {
+      "phrase": "playlists",
+      "lang": "es",
+      "nota": "Término habitual también en castellano, usado por Admira."
+    },
+    {
+      "phrase": "Playlists",
+      "lang": "es",
+      "nota": "Término habitual también en castellano, usado por Admira."
+    },
+    {
+      "phrase": "en off",
+      "lang": "es"
+    },
+    {
+      "phrase": "COMANDO / COMMAND",
+      "nota": "Cabecera compartida de la ayuda bilingüe."
+    },
+    "ES",
+    "EN",
+    {
+      "text": "v.15.11.2026 · t559u · /help · /mcp"
+    },
+    {
+      "text": "ES/EN guide · CLI/MCP tutorial",
+      "lang": "en"
+    },
+    {
+      "text": "COMANDO / COMMAND",
+      "nota": "Cabecera compartida de la ayuda bilingüe."
+    }
+  ],
+  "screensaver_mira": [
+    {
+      "text": "Preparando playlist…",
+      "nota": "Pertenece al protector de pantalla de Mira; no se modifican sus archivos.",
+      "where": "#ss(aver|Ley|Tv|Playlist|Pl)|iframe .*screensaver"
+    },
+    {
+      "text": "Descargando primer contenido…",
+      "nota": "Pertenece al protector de pantalla de Mira; no se modifican sus archivos.",
+      "where": "#ss(aver|Ley|Tv|Playlist|Pl)|iframe .*screensaver"
+    },
+    {
+      "text": "Esc salir · H barra",
+      "nota": "Pertenece al protector de pantalla de Mira; no se modifican sus archivos.",
+      "where": "#ss(aver|Ley|Tv|Playlist|Pl)|iframe .*screensaver"
+    },
+    {
+      "regex": "[\\s\\S]*",
+      "where": "#ss(aver|Ley|Tv|Playlist|Pl)|iframe .*screensaver",
+      "nota": "Protector de pantalla de Mira."
+    },
+    {
+      "text": "Descargando primer contenido…",
+      "where": "#ss(aver|Ley|Tv|Playlist|Pl)",
+      "nota": "Protector de pantalla de Mira."
+    },
+    {
+      "text": "Esc salir · H barra",
+      "where": "#ss(aver|Ley|Tv|Playlist|Pl)",
+      "nota": "Protector de pantalla de Mira."
+    }
+  ]
+}

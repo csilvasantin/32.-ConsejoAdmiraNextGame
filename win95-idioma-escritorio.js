@@ -23,6 +23,11 @@
     "Descargar PDF": "Download PDF",
     "(Hoy todavía no hay presentaciones)": "(No presentations yet today)",
     "Abrir presentaciones de hoy": "Open today's presentations",
+    "Cuñao · ¿Sabías que…? · vídeo de 30 segundos en bucle": "Know-it-all · ¿Sabías que…? · looping 30-second video",
+    "Cuñao · ¿Sabías que…?": "Know-it-all · ¿Sabías que…?",
+    "Cuñao · Música de los 80": "Know-it-all · Música de los 80",
+    "Leyendo trabajos sin publicar…": "Reading unpublished work…",
+    "vídeo de 30 segundos en bucle": "looping 30-second video",
     "Crear vídeo": "Create video",
     "Montando vídeo de 15 s": "Editing 15-second video",
     "Generando vídeo de 15 s": "Generating 15-second video",
@@ -632,7 +637,8 @@
     [/^Enlace con admira\.live: (\d+ ms|ok)(.*)$/, function (m) { return "Link with admira.live: " + m[1] + m[2].replace(/ · lento$/, " · slow"); }],
     [/^Enlace con admira\.live: sin conexión \(los datos en vivo no se actualizan\)$/, "Link with admira.live: offline (live data is not updated)"],
         [/^Ordenar por (.+) \(clic: ascendente, otro clic: descendente\)$/, function (m) {
-      var col = D[m[1]] || m[1];
+      var columnas = {"Acción":"Action","Equipos":"Computers","Modo":"Mode","Quién":"Who","Métrica":"Metric","Hora":"Time","Previo":"Previous","Última orden":"Last command"};
+      var col = D[m[1]] || columnas[m[1]] || m[1];
       return "Sort by " + col + " (click: ascending, click again: descending)";
     }],
     [/^En línea \((\d+)\)$/, "Online ($1)"],
@@ -647,7 +653,10 @@
     [/^⚠ (.+) no confirma$/, "⚠ $1 does not confirm"],
     [/^El player no ha confirmado la recepción en (\d+) s$/, "The player has not confirmed receipt in $1 s"],
     [/^(.+) — estado sin leer$/, "$1 — status unread"],
-    [/^C:\\WINDOWS\\Escritorio\\(.+)$/, function (m) { return "C:\\WINDOWS\\Desktop\\" + (D[m[1]] || m[1]); }]
+    [/^C:\\WINDOWS\\Escritorio\\(.+)$/,function (m) {
+      var carpetas = {"Misiones":"Missions","Descargas":"Downloads","Miscelánea":"Miscellaneous","Papelera de reciclaje":"Recycle Bin","Mi PC":"My Computer"};
+      return "C:\\WINDOWS\\Desktop\\" + m[1].split("\\").map(function(x){return Object.prototype.hasOwnProperty.call(carpetas,x)?carpetas[x]:x;}).join("\\");
+    }]
   ];
   function registrar() {
     if (window.AdmiraIdioma && typeof window.AdmiraIdioma.extra === "function") window.AdmiraIdioma.extra(D, R, true);

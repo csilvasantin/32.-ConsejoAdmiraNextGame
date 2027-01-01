@@ -1,8 +1,9 @@
-import { MemoryStorage, WebCryptoProvider, WebSocketTransport, TelegramClient, BaseTelegramClient } from '@mtcute/web';
+import { MemoryStorage, WebCryptoProvider, WebSocketTransport, TelegramClient, BaseTelegramClient, User, Chat, getMarkedPeerId } from '@mtcute/web';
 import { WebSocketConnection } from '@fuman/net';
 import Long from 'long';
 import cryptoModule from '@mtcute/wasm/mtcute.wasm';
 import { withDeadline } from './deadline.js';
+import { describirChat, coincideChat, normalizarBusqueda, ordenarChats } from './chats.js';
 
 // Only transport/runtime adapters live here. MTProto and all cryptography are
 // provided by the pinned mtcute packages, including their precompiled Wasm.
@@ -58,7 +59,19 @@ export function createTelegram({ apiId, apiHash }) {
   };
   base.onError.add(() => {});
   const tg = new TelegramClient({ client: base, disableUpdates: true });
-  const peers = new Map();
+  const peers = new Map(), found = new Map();
+  let extraCache = null;
+  const abrirEncontrado = (peer, entry) => {
+    const id = String(peer.id);
+    let input = peers.get(id);
+    if (!input) {
+      try { input = peer.isSelf ? { _: 'inputPeerSelf' } : peer.inputPeer; } catch (_) { return; }
+    }
+    if (!input || String(input._ || '').includes('Min')) return;
+    found.delete(id); found.set(id, input);
+    peers.set(id, input);
+    while (found.size > 200) found.delete(found.keys().next().value);
+  };
   return {
     get destroyed() { return base.destroyed; },
     setSignal(value) { signal = value; },
@@ -84,9 +97,63 @@ export function createTelegram({ apiId, apiHash }) {
         const peer = dialog.peer;
         const id = String(peer.id);
         peers.set(id, peer.inputPeer);
-        rows.push({ id, title: peer.displayName || 'Telegram', unread: dialog.unreadCount || 0 });
+        rows.push(describirChat(peer, dialog));
       }
-      return rows;
+      // Los chats encontrados con el buscador siguen disponibles al actualizar la lista.
+      for (const [id, input] of found) if (!peers.has(id)) peers.set(id, input);
+      return ordenarChats(rows);
+    },
+    async search(query) {
+      const term = normalizarBusqueda(query).replace(/^@+/, '').trim();
+      const results = new Map();
+      let successes = 0, failure = null;
+      const attempt = async fn => {
+        try { await fn(); successes++; }
+        catch (error) {
+          if (/^(AUTH_KEY_|SESSION_REVOKED|SESSION_EXPIRED|USER_DEACTIVATED|FLOOD_)/.test(String(error?.text || '')) || signal?.aborted || base.destroyed) throw error;
+          failure = error;
+        }
+      };
+      const add = (peer, entry) => {
+        try {
+          const row = entry || describirChat(peer);
+          if (results.has(row.id) || results.size >= 40 || !coincideChat(row, term)) return;
+          abrirEncontrado(peer, row);
+          if (peers.has(row.id)) results.set(row.id, row);
+        } catch (_) { /* Peer incompleto o no disponible. */ }
+      };
+      // Conversaciones antiguas, archivadas y contactos: filtrado sin distinguir acentos.
+      await attempt(async () => {
+        if (!extraCache || Date.now() - extraCache.at > 120000) {
+          const cached = { at: Date.now(), dialogs: [], contacts: [] };
+          for await (const dialog of tg.iterDialogs({ limit: 300, archived: 'keep', abortSignal: signal })) {
+            cached.dialogs.push({ peer: dialog.peer, entry: describirChat(dialog.peer, dialog) });
+          }
+          cached.contacts = await tg.getContacts();
+          extraCache = cached;
+        }
+        for (const item of extraCache.dialogs) add(item.peer, item.entry);
+        for (const contact of extraCache.contacts) add(contact);
+      });
+      await attempt(async () => {
+        const res = await base.call({ _: 'contacts.search', q: String(query).trim().replace(/^@+/, '').trim(), limit: 30 });
+        const index = new Map();
+        for (const raw of res.users || []) {
+          if (raw._ === 'user') { const u = new User(raw); index.set(String(u.id), u); }
+        }
+        for (const raw of res.chats || []) {
+          if (['chat', 'channel', 'chatForbidden', 'channelForbidden'].includes(raw._)) {
+            const c = new Chat(raw); index.set(String(c.id), c);
+          }
+        }
+        const listed = [...(res.myResults || []), ...(res.results || [])];
+        for (const raw of listed) {
+          const peer = index.get(String(getMarkedPeerId(raw)));
+          if (peer) add(peer);
+        }
+      });
+      if (!successes && failure) throw failure;
+      return ordenarChats([...results.values()]);
     },
     async messages(chatId) {
       const peer = peers.get(chatId);
@@ -138,7 +205,7 @@ export function createTelegram({ apiId, apiHash }) {
       return sent.id;
     },
     async logout() { await tg.logOut(); },
-    async destroy() { peers.clear(); await tg.destroy(); },
+    async destroy() { peers.clear(); found.clear(); extraCache = null; await tg.destroy(); },
   };
 }
 

@@ -8,7 +8,7 @@ export const RESPONSE_HEADERS = {
 export const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: RESPONSE_HEADERS });
 const OWNER = /^[a-f0-9]{64}$/;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-const METHODS = { status: 'GET', login: 'POST', dialogs: 'GET', messages: 'GET', send: 'POST', logout: 'POST', media: 'GET', upload: 'POST' };
+const METHODS = { status: 'GET', login: 'POST', dialogs: 'GET', search: 'POST', messages: 'GET', send: 'POST', logout: 'POST', media: 'GET', upload: 'POST' };
 const MAX_MEDIA = 20 * 1024 * 1024;
 const LOGIN_MS = 10 * 60_000;
 const IDLE_MS = 2 * 60_000;
@@ -95,6 +95,7 @@ export class LiveService {
   }
   async release() {
     const client = this.client; this.client = null; this.me = null;
+    this.searched = new Set();
     this.pending = null; this.visible.clear(); this.peers.clear();
     if (client) await client.destroy().catch(() => {});
   }
@@ -326,7 +327,20 @@ export class LiveService {
       if (action === 'logout') return json(await this.logout(request));
       const client = await this.authorized(request);
       if (action === 'dialogs') {
-        const dialogs = await client.dialogs(); this.peers = new Set(dialogs.map(row => row.id));
+        const dialogs = await client.dialogs(); this.peers = new Set([...dialogs.map(row => row.id), ...(this.searched || [])]);
+        return json({ ok: true, dialogs, search: true });
+      }
+      if (action === 'search') {
+        if (Object.keys(body).length !== 1 || typeof body.q !== 'string') fail('bad_request');
+        const q = body.q.trim();
+        if (q.replace(/^@+/, '').trim().length < 2 || q.length > 64 || [...q].some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)) fail('bad_request');
+        await this.rateLimit('search', 40, 60_000);
+        const dialogs = await client.search(q);
+        if (!this.searched) this.searched = new Set();
+        for (const row of dialogs) {
+          this.searched.delete(row.id); this.searched.add(row.id); this.peers.add(row.id);
+        }
+        while (this.searched.size > 200) this.searched.delete(this.searched.values().next().value);
         return json({ ok: true, dialogs });
       }
       if (action === 'messages') {

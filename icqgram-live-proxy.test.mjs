@@ -181,3 +181,35 @@ test('fallos y cabeceras del upstream no exponen secretos, redirecciones ni cook
   assert.equal(missing.status, 503);
   assert.deepEqual(await missing.json(), { ok: false, cloud: true, configured: false, authorized: false, error: 'cloud_unavailable' });
 });
+
+test('Live búsqueda: solo sesión personal, consulta limitada y metadatos filtrados', async () => {
+  const payload = { ok: true, search: true, dialogs: [{
+    id: '123', title: 'Mónica', unread: 0, username: 'monica_lab', usernames: ['monica_lab', 'otra'],
+    date: '2027-01-01T13:00:00Z', self: true, accessHash: 'privado', session: 'privado',
+  }] };
+  for (const type of ['agente', 'kiosco', 'dispositivo', 'invitado']) {
+    const b = binding(payload);
+    const res = await proxy({ request: request('search', { method: 'POST', cookie: await COOKIE_PERSONA('a@example.com', type), body: { q: 'monica' } }), env: env(b) });
+    assert.equal(res.status, 403, type);
+    assert.equal(b.calls.length, 0);
+  }
+  const cookie = await COOKIE_PERSONA();
+  const b = binding(payload);
+  const res = await proxy({ request: request('search', { method: 'POST', cookie, body: { q: ' @monica ' } }), env: env(b) });
+  assert.equal(res.status, 200); privacy(res);
+  assert.deepEqual(await b.calls[0].json(), { q: '@monica' });
+  assert.equal(b.calls[0].url, 'https://icqgram-live.internal/search');
+  const expected = { id: '123', title: 'Mónica', unread: 0, username: 'monica_lab', usernames: ['monica_lab', 'otra'], date: '2027-01-01T13:00:00.000Z', self: true };
+  assert.deepEqual((await res.json()).dialogs, [expected]);
+  const list = await proxy({ request: request('dialogs', { cookie }), env: env(binding(payload)) });
+  const data = await list.json();
+  assert.equal(data.search, true); assert.deepEqual(data.dialogs, [expected]);
+  for (const body of [{ q: 'a' }, { q: '@' }, { q: 'x'.repeat(65) }, { q: 'ab', owner: 'otro' }, { q: 12 }]) {
+    const bad = binding(payload);
+    assert.equal((await proxy({ request: request('search', { method: 'POST', cookie, body }), env: env(bad) })).status, 400);
+    assert.equal(bad.calls.length, 0);
+  }
+  const cross = binding(payload);
+  assert.equal((await proxy({ request: request('search', { method: 'POST', cookie, headers: { Origin: 'https://example.org' }, body: { q: 'ab' } }), env: env(cross) })).status, 403);
+  assert.equal(cross.calls.length, 0);
+});

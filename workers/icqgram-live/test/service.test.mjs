@@ -232,3 +232,30 @@ test('a destroyed connection restores its cloud session on the next request with
   assert.notEqual(f.service.client, first);
   assert.equal(f.stats().secretWrites.length, 0);
 });
+
+test('search requires authorization and allows opening only discovered chats after dialog refresh', async () => {
+  const base = fixture({ saved: true });
+  let client;
+  const create = () => {
+    client = base.create();
+    client.search = async q => [{ id: '999', title: 'Encontrado ' + q, unread: 0 }];
+    return client;
+  };
+  const anonymous = new LiveService(base.state, {}, create, { writeSecret: base.writeSecret });
+  assert.equal((await anonymous.fetch(base.req('search', { q: 'hola' }))).status, 401);
+  const service = new LiveService(base.state, base.env, create, { writeSecret: base.writeSecret });
+  const call = async (action, body) => {
+    const r = await service.fetch(base.req(action, body));
+    return { status: r.status, body: await r.json() };
+  };
+  assert.equal((await call('messages?chatId=999')).status, 404);
+  assert.equal((await call('search', { q: 'x' })).status, 400);
+  assert.equal((await call('search', { q: 'hola', owner: 'otro' })).status, 400);
+  const found = await call('search', { q: 'hola' });
+  assert.equal(found.status, 200);
+  assert.equal(found.body.dialogs[0].id, '999');
+  assert.equal((await call('messages?chatId=999')).status, 200);
+  assert.equal((await call('dialogs')).body.search, true);
+  assert.equal((await call('messages?chatId=999')).status, 200);
+  assert.equal((await call('messages?chatId=888')).status, 404);
+});

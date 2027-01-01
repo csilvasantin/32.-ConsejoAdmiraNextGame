@@ -3,6 +3,26 @@
 <head>
   <script src="/admira-bar.js?v=20260918-r38"></script>
   <meta charset="utf-8">
+<script>
+(function(){
+ try{
+   if(window.parent!==window && /^\/(win95|windows95)\/?$/.test(window.parent.location.pathname)){
+     var padre=window.parent;
+     var sincronizar=function(){
+       var l=padre.document.documentElement.lang==='en'?'en':'es';
+       document.documentElement.lang=l;
+       document.querySelectorAll('.lang-switch [data-lang]').forEach(function(b){
+         b.setAttribute('aria-pressed',b.getAttribute('data-lang')===l?'true':'false');
+       });
+     };
+     window.__ayudaWin95=sincronizar;
+     sincronizar();
+     padre.addEventListener('admira:languagechange',sincronizar);
+   }
+ }catch(e){}
+})();
+</script>
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="admiranext-version" content="AdmiraNeXT v.14.09.2026.r1.17:44">
   <title>Ayuda · admira.live · comandos del experto y qué pueden hacer los consejeros</title>
@@ -246,6 +266,7 @@ bash ~/Claude/admira-vault/mcp-conectar.sh Trinity    # o dilo tú</pre>
     else start = localStorage.getItem('admira.live.help.lang') || (document.documentElement.lang || 'es');
   } catch(e) {}
   setLang(start);
+  if(window.__ayudaWin95)window.__ayudaWin95();
   document.querySelectorAll('.lang-switch [data-lang]').forEach(function(b){
     b.addEventListener('click', function(){ setLang(b.getAttribute('data-lang')); });
   });

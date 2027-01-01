@@ -68,6 +68,7 @@ export function _reiniciarCache() { memoria.at = 0; memoria.catalogo = null; mem
 export async function onRequestGet({ request, env, fetchImpl, sesionImpl, ahora, stockImpl }) {
   const s = await (sesionImpl || sesionReal)(request, env, fetchImpl || fetch, { escritura: false });
   if (!s || !s.ok) return resp({ ok: false, error: 'inicia sesión en admira.live' }, (s && s.status) || 401);
+  if (new URL(request.url).searchParams.get('actualizar') === '1' && Date.now() - memoria.at > 3000) memoria.at = 0;
   let c;
   try { c = await catalogo(env || {}, fetchImpl || fetch, ahora, stockImpl); }
   catch (e) { return resp({ ok: false, error: 'no se ha podido leer el Stock ahora' }, 503); }

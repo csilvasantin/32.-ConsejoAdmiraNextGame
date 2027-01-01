@@ -269,6 +269,15 @@ const cola = [];
 let activos = 0;
 const sinAcceso = { valor: false };
 
+// ES/EN (norma AdmiraNeXT): los textos del segmentador siguen el idioma de la página.
+function enSeg() {
+  try {
+    if (window.AdmiraIdioma && typeof window.AdmiraIdioma.lang === "function") return String(window.AdmiraIdioma.lang()).slice(0, 2) === "en";
+    return String(localStorage.getItem("admiranext_expert_lang") || localStorage.getItem("xtanco_lang") || document.documentElement.lang || "es").slice(0, 2) === "en";
+  } catch { return false; }
+}
+const tSeg = (es, en) => (enSeg() ? en : es);
+
 export function limpiarSeleccionSegmentos() {
   if (!seleccion.length) return;
   seleccion = []; ancla = null;
@@ -364,7 +373,13 @@ function marcar() {
     const on = seleccion.includes(s.dataset.seg);
     s.classList.toggle("elegida", on);
     s.setAttribute("aria-selected", on ? "true" : "false");
-    s.classList.toggle("sonando", !!d.sonando && d.sonando === s.dataset.seg);
+    // Igual que Winamp: se resalta el segmento donde está ahora la reproducción del vídeo que suena.
+    let on2 = !!d.sonando && d.sonando === s.dataset.seg;
+    if (!d.sonando && d.actualId && d.actualId === s.dataset.seg.slice(0, s.dataset.seg.lastIndexOf("@")) && Number.isFinite(Number(d.tiempo))) {
+      const ini = Number(s.dataset.inicio), fin = s.dataset.fin === "" ? Infinity : Number(s.dataset.fin), t = Number(d.tiempo);
+      on2 = t + 0.25 >= ini && t < fin;
+    }
+    s.classList.toggle("sonando", on2);
   }
 }
 
@@ -385,6 +400,11 @@ function pintarSegmentos() {
       if (info && info.estado === "error" && Date.now() - info.at > 60000) { segmentos.delete(id); info = null; }
       if (!info) { encolar(id, p); info = segmentos.get(id); }
       const segs = info && info.lista || [];
+      // Índice para la barra de estado del Admira Media Player (segmento que suena), esté plegado o no.
+      try {
+        const pub = (window.AdmiraMpIndices = window.AdmiraMpIndices || {});
+        if (segs.length >= 2) pub[id] = segs.map((x, j) => ({ inicio: x.inicio, fin: x.fin, titulo: x.titulo, clave: claveSeg(id, j) }));
+      } catch {}
       let b = row.querySelector(":scope > .mp-seg-toggle");
       if (segs.length < 2) { b?.remove(); continue; }
       if (!b) {
@@ -406,7 +426,9 @@ function pintarSegmentos() {
       const texto = (abierto ? "▾ " : "▸ ") + segs.length;
       if (b.textContent !== texto) b.textContent = texto;
       b.setAttribute("aria-expanded", String(abierto));
-      b.setAttribute("aria-label", (abierto ? "Plegar" : "Desplegar") + " los " + segs.length + " segmentos de " + (p.titulo || "este vídeo"));
+      b.setAttribute("aria-label", enSeg()
+        ? (abierto ? "Collapse" : "Expand") + " the " + segs.length + " segments of " + (p.titulo || "this video")
+        : (abierto ? "Plegar" : "Desplegar") + " los " + segs.length + " segmentos de " + (p.titulo || "este vídeo"));
       b.title = b.getAttribute("aria-label");
       const firma = abierto ? id + ":" + i + ":" + dur + ":" + segs.length : "";
       if ((row._mpSegFirma || "") === firma) continue;
@@ -418,10 +440,12 @@ function pintarSegmentos() {
         const fin = s.fin != null ? s.fin : dur > s.inicio ? dur : 0;
         const sub = el("div", null, "mp-seg");
         sub.dataset.seg = claveSeg(id, k);
+        sub.dataset.inicio = String(s.inicio);
+        sub.dataset.fin = fin ? String(fin) : "";
         sub.setAttribute("role", "option"); sub.tabIndex = -1;
         const rango = tiempoPrevio(s.inicio) + "–" + (fin ? tiempoPrevio(fin) : "final");
         sub.append(el("span", (i + 1) + "." + (k + 1), "num"), el("span", s.titulo, "t"), el("span", rango, "rango"), el("span", fin ? tiempoPrevio(fin - s.inicio) : "--:--", "dur"));
-        sub.title = s.titulo + " · " + rango + " · Doble clic para reproducir el segmento · Ctrl o Mayús para elegir varios · Arrastra a una pantalla de XpaceOS";
+        sub.title = s.titulo + " · " + rango + " · " + tSeg("desde ", "from ") + tiempoPrevio(s.inicio) + tSeg(" · clic para reproducir", " · click to play") + tSeg(" · Ctrl o Mayús para elegir varios · Arrastra a una pantalla de XpaceOS", " · Ctrl or Shift to select several · Drag to an XpaceOS screen");
         frag.appendChild(sub);
       });
       row.after(frag);
@@ -456,6 +480,7 @@ function observar(box) {
 }
 
 let instalado = false;
+let idiomaEscuchado = false;
 function elegir(sub, e) {
   const key = sub.dataset.seg;
   if (e.shiftKey && ancla) {
@@ -470,6 +495,16 @@ function elegir(sub, e) {
   document.dispatchEvent(new CustomEvent("admira-mp-segmento", { detail: { accion: "seleccionar" } }));
   marcar();
 }
+// Clic simple: salta a ese segmento y sigue reproduciendo el vídeo entero (como Winamp).
+function saltarComoWinamp(sub) {
+  const key = sub.dataset.seg, cut = key.lastIndexOf("@"), id = key.slice(0, cut), k = Number(key.slice(cut + 1));
+  const segs = segmentos.get(id)?.lista || [], s = segs[k];
+  if (!s) return;
+  const lista = segs.map((x, j) => ({ inicio: x.inicio, fin: x.fin, titulo: x.titulo, clave: claveSeg(id, j) }));
+  document.dispatchEvent(new CustomEvent("admira-mp-segmento", { detail: { accion: "saltar", id, indice: k, segmentos: lista } }));
+  setTimeout(marcar, 100);
+}
+
 function reproducir(sub) {
   const key = sub.dataset.seg, cut = key.lastIndexOf("@"), id = key.slice(0, cut), k = Number(key.slice(cut + 1));
   const segs = segmentos.get(id)?.lista || [], s = segs[k];
@@ -495,7 +530,13 @@ export function montarSegmentos(ctx) {
     instalado = true;
     document.addEventListener("click", (e) => {
       const sub = e.target?.closest?.("#mpList .mp-seg");
-      if (sub) { e.preventDefault(); e.stopImmediatePropagation(); if (e.detail <= 1) elegir(sub, e); return; }
+      if (sub) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.detail > 1) return;
+        elegir(sub, e);
+        if (!(e.ctrlKey || e.metaKey || e.shiftKey)) saltarComoWinamp(sub);
+        return;
+      }
       if (e.target?.closest?.("#mpList .it,#mpListAll")) limpiarSeleccionSegmentos();
     }, true);
     document.addEventListener("dblclick", (e) => {
@@ -508,6 +549,16 @@ export function montarSegmentos(ctx) {
     }, true);
   }
   pintarSegmentos();
+  if (!idiomaEscuchado) {
+    idiomaEscuchado = true;
+    window.addEventListener("admira:languagechange", () => {
+      for (const row of document.querySelectorAll("#mpList .it")) {
+        row._mpSegFirma = "";
+        while (row.nextElementSibling && row.nextElementSibling.classList.contains("mp-seg")) row.nextElementSibling.remove();
+      }
+      programar();
+    });
+  }
   if (!intervalo) {
     intervalo = setInterval(() => {
       if (document.hidden) return;

@@ -8,7 +8,7 @@ import { CABECERAS_SUPERPROTEGIDA } from '../../../_zona-superprotegida.js';
 
 const MAX_BODY = 32768;
 const MAX_RESPONSE = 2 * 1024 * 1024;
-const METHODS = Object.freeze({ status: 'GET', dialogs: 'GET', messages: 'GET', login: 'POST', send: 'POST', logout: 'POST', media: 'GET', upload: 'POST' });
+const METHODS = Object.freeze({ status: 'GET', dialogs: 'GET', search: 'POST', messages: 'GET', login: 'POST', send: 'POST', logout: 'POST', media: 'GET', upload: 'POST' });
 const MAX_MEDIA = 20 * 1024 * 1024;
 const ERRORS = new Set([
   'cloud_unavailable', 'configuration_required', 'credentials_missing', 'secret_store_unavailable',
@@ -97,12 +97,18 @@ function publicBody(action, data) {
     if (['code', 'password', 'ready'].includes(data.stage)) out.stage = data.stage;
     if (data.me) out.me = person(data.me);
   }
-  if (action === 'dialogs') {
+  if (action === 'dialogs' || action === 'search') {
+    if (action === 'dialogs' && data.search === true) out.search = true;
     if (!Array.isArray(data.dialogs)) return null;
-    out.dialogs = data.dialogs.slice(0, 100).filter((d) => d && typeof d === 'object').map((d) => {
+    out.dialogs = data.dialogs.slice(0, action === 'search' ? 40 : 100).filter((d) => d && typeof d === 'object').map((d) => {
       const dialog = { id: id(d.id), title: text(d.title, 512), unread: Number.isSafeInteger(d.unread) && d.unread > 0 ? d.unread : 0 };
       if (typeof d.lastMessage === 'string') dialog.lastMessage = text(d.lastMessage, 16384);
       else if (d.lastMessage) dialog.lastMessage = message(d.lastMessage);
+      if (typeof d.date === 'string' && Number.isFinite(Date.parse(d.date))) dialog.date = new Date(d.date).toISOString();
+      else if (Number.isFinite(d.date)) dialog.date = d.date;
+      if (typeof d.username === 'string' && d.username) dialog.username = text(d.username, 256);
+      if (Array.isArray(d.usernames)) dialog.usernames = d.usernames.filter(u => typeof u === 'string' && u).slice(0, 10).map(u => text(u, 256));
+      if (d.self === true) dialog.self = true;
       return dialog;
     });
   }
@@ -123,6 +129,11 @@ function input(action, data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const keys = Object.keys(data);
   if (action === 'logout') return keys.length === 0 ? {} : null;
+  if (action === 'search') {
+    if (keys.length !== 1 || typeof data.q !== 'string') return null;
+    const q = data.q.trim();
+    return q.replace(/^@+/, '').trim().length >= 2 && q.length <= 64 && ![...q].some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ? { q } : null;
+  }
   if (action === 'login') {
     if (keys.length !== 1 || !['phone', 'code', 'password'].includes(keys[0])) return null;
     const field = keys[0], value = data[field];

@@ -69,7 +69,218 @@
     q('#loginLabel').textContent = S.stage === 'phone' ? text('Teléfono con prefijo internacional', 'Phone number with country code') : S.stage === 'code' ? text('Código recibido en Telegram', 'Code received in Telegram') : text('Contraseña de verificación en dos pasos', 'Two-step verification password');
     q('#loginReset').hidden = S.stage === 'phone';
   }
+  const searchBox = q('#chatSearch'), searchInput = q('#chatSearchInput'), searchClear = q('#chatSearchClear');
+  let searchEnglish = en;
+  const searchText = (es, english) => searchEnglish ? english : es;
+  let chats = [], inList = false, remoteSearch = false, remoteTerm = '', remoteRows = [], remoteState = '';
+  let searchTimer = null, searchRequest = null, searchGeneration = 0;
+  const knownDates = new Map();
+  const normal = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  function timeOf(value) {
+    if (value == null || value === '') return -Infinity;
+    const t = typeof value === 'number' && value < 1e12 ? value * 1000 : new Date(value).getTime();
+    return Number.isFinite(t) ? t : -Infinity;
+  }
+  function chatTime(row) {
+    return Math.max(timeOf(row.date), timeOf(row.lastMessage && typeof row.lastMessage === 'object' ? row.lastMessage.date : null),
+      knownDates.has(String(row.id)) ? knownDates.get(String(row.id)) : -Infinity);
+  }
+  function sortedChats(rows) {
+    return rows.map((row, index) => ({ row, index })).sort((a, b) => {
+      const x = chatTime(a.row), y = chatTime(b.row);
+      return x === y ? a.index - b.index : x > y ? -1 : 1;
+    }).map(item => item.row);
+  }
+  function matchesChat(row, query) {
+    const term = normal(query).replace(/^@+/, '').trim();
+    if (!term) return true;
+    const fields = [row.title, row.name, row.username, ...(Array.isArray(row.usernames) ? row.usernames : []),
+      ...(row.self ? ['Mensajes guardados', 'Saved Messages'] : [])].filter(Boolean).map(normal);
+    return term.split(/\s+/).every(word => {
+      const w = word.replace(/^@+/, '') || word;
+      return fields.some(field => field.includes(w));
+    });
+  }
+  function cancelSearch() {
+    clearTimeout(searchTimer); searchTimer = null;
+    searchRequest?.abort(); searchRequest = null; searchGeneration++;
+  }
+  function translateSearch() {
+    const label = searchText('Buscar por nombre o usuario', 'Search by name or username');
+    searchInput.placeholder = label; searchInput.setAttribute('aria-label', label);
+    const clear = searchText('Limpiar búsqueda', 'Clear search');
+    searchClear.title = clear; searchClear.setAttribute('aria-label', clear);
+  }
+  function setSearchLanguage(lang) {
+    const next = lang === 'en';
+    if (next === searchEnglish) return;
+    searchEnglish = next; translateSearch();
+    if (inList && S.authorized) renderChats();
+  }
+  function rememberMessages(chat, messages) {
+    let latest = -Infinity;
+    for (const m of messages) latest = Math.max(latest, timeOf(m.date));
+    if (Number.isFinite(latest)) {
+      const id = String(chat.id);
+      knownDates.set(id, Math.max(latest, knownDates.has(id) ? knownDates.get(id) : -Infinity));
+    }
+    return latest;
+  }
+  function chatButton(row) {
+    const button = make('button', (row.title || row.name || text('Sin nombre', 'Unnamed')) + (row.unread ? ' (' + row.unread + ')' : ''));
+    if (row.username) button.append(make('span', ' @' + row.username));
+    if (row.username) button.lastChild.className = 'chat-user';
+    const t = chatTime(row);
+    if (Number.isFinite(t)) {
+      const date = new Date(t);
+      button.title = searchText('Último mensaje: ', 'Last message: ') + date.toLocaleString(searchEnglish ? 'en-GB' : 'es-ES', { dateStyle: 'short', timeStyle: 'short' });
+      button.dataset.date = date.toISOString();
+    }
+    button.type = 'button'; button.className = 'chat'; button.dataset.chatId = String(row.id);
+    button.onclick = () => load(row);
+    return button;
+  }
+  let renderedList = '';
+  function renderChats(force = false) {
+    if (!inList || !S.authorized || S.disposed) return;
+    const raw = searchInput.value.trim(), query = normal(raw).replace(/^@+/, '').trim();
+    searchBox.hidden = false;
+    searchClear.disabled = !searchInput.value;
+    const local = sortedChats(chats.filter(row => matchesChat(row, query)));
+    const ids = new Set(chats.map(row => String(row.id)));
+    const extra = query && remoteTerm === raw ? sortedChats(remoteRows.filter(row => {
+      const id = String(row.id);
+      if (ids.has(id) || !matchesChat(row, query)) return false;
+      ids.add(id); return true;
+    })) : [];
+    const signature = JSON.stringify([local.map(row => [row, chatTime(row) === -Infinity ? null : chatTime(row)]),
+      extra.map(row => [row, chatTime(row) === -Infinity ? null : chatTime(row)]), query, remoteState, searchEnglish, chats.length]);
+    if (!force && signature === renderedList) return;
+    renderedList = signature;
+    const focused = items.contains(document.activeElement) ? document.activeElement.dataset?.chatId : null;
+    const scroll = items.scrollTop;
+    const nodes = local.map(chatButton);
+    if (extra.length) {
+      const label = make('div', searchText('Otros usuarios y chats', 'Other users and chats'));
+      label.className = 'chat-section'; nodes.push(label, ...extra.map(chatButton));
+    }
+    let note = '';
+    if (query) {
+      if (remoteState === 'searching' && !local.length && !extra.length) note = searchText('Buscando…', 'Searching…');
+      else if (!local.length && !extra.length) note = searchText('No se han encontrado usuarios ni chats', 'No users or chats found');
+      if (remoteState === 'unavailable') note += (note ? ' · ' : '') + searchText('Solo se ha buscado en los chats cargados', 'Only loaded chats were searched');
+    }
+    if (note) { const n = make('div', note); n.className = 'chat-empty'; n.setAttribute('role', 'status'); nodes.push(n); }
+    items.replaceChildren(...nodes);
+    items.scrollTop = scroll;
+    if (focused != null) {
+      const again = [...items.querySelectorAll('.chat')].find(n => n.dataset.chatId === focused);
+      again?.focus({ preventScroll: true });
+    }
+  }
+  async function runRemoteSearch(force = false) {
+    cancelSearch();
+    const raw = searchInput.value.trim();
+    const term = normal(raw).replace(/^@+/, '').trim();
+    if (!inList || !S.authorized || S.disposed || !remoteSearch || term.length < 2) {
+      remoteState = ''; renderChats(); return;
+    }
+    if (!force && remoteTerm === raw && remoteState === 'done') return;
+    const gen = searchGeneration, controller = new AbortController();
+    searchRequest = controller;
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    if (remoteTerm !== raw) { remoteRows = []; remoteTerm = raw; }
+    remoteState = 'searching'; renderChats();
+    try {
+      const result = await call('search', { q: raw }, controller.signal);
+      if (gen !== searchGeneration || S.disposed || !S.authorized) return;
+      if (!Array.isArray(result.dialogs)) throw { code: 'unavailable' };
+      remoteRows = result.dialogs; remoteState = 'done';
+    } catch (error) {
+      if (gen !== searchGeneration || S.disposed) return;
+      if (['session', 'forbidden', 'login_required', 'not_authorized', 'session_expired', 'AUTH_KEY_UNREGISTERED'].includes(error.code)) {
+        showLogin(); stage('phone'); status(errorText(error), true); return;
+      }
+      remoteState = 'unavailable';
+    } finally { clearTimeout(timeout); }
+    if (gen === searchGeneration && inList) renderChats();
+  }
+  // Compatibilidad con el Worker anterior: obtiene las fechas mediante la lectura
+  // de conversaciones ya autorizada. Solo conserva las fechas, en memoria.
+  let fallbackRequest = null, fallbackFinished = 0;
+  function stopFallback() {
+    fallbackRequest?.abort(); fallbackRequest = null;
+  }
+  async function startFallback(force) {
+    stopFallback();
+    clearTimeout(S.timer);
+    const interval = Math.max(45000, chats.length * 1000);
+    const elapsed = Date.now() - fallbackFinished;
+    if (!force && fallbackFinished && elapsed < interval) {
+      S.timer = setTimeout(() => load(null, true), interval - elapsed);
+      return;
+    }
+    const controller = fallbackRequest = new AbortController();
+    const snapshot = chats.slice();
+    let paused = false;
+    for (const row of snapshot) {
+      if (controller.signal.aborted || !inList || !S.authorized || S.disposed) return;
+      try {
+        const timeout = setTimeout(() => controller.abort(), 30000);
+        let result;
+        try { result = await call('messages?chatId=' + encodeURIComponent(row.id), undefined, controller.signal); }
+        finally { clearTimeout(timeout); }
+        if (controller.signal.aborted || !inList || !S.authorized || S.disposed) return;
+        if (Array.isArray(result.messages)) rememberMessages(row, result.messages);
+        renderChats();
+      } catch (_) {
+        // The current controller may have timed out; stop and retry on the next cycle.
+        paused = true;
+        break;
+      }
+    }
+    if (fallbackRequest !== controller || !inList || !S.authorized || S.disposed) return;
+    fallbackRequest = null;
+    fallbackFinished = Date.now();
+    S.timer = setTimeout(() => load(null, true), paused ? Math.max(interval, 120000) : interval);
+  }
+  function hideSearch() {
+    stopFallback();
+    cancelSearch(); inList = false; searchBox.hidden = true; renderedList = '';
+  }
+  translateSearch();
+  searchInput.addEventListener('input', () => {
+    cancelSearch(); remoteRows = []; remoteTerm = ''; remoteState = '';
+    items.scrollTop = 0;
+    renderChats();
+    if (normal(searchInput.value).replace(/^@+/, '').trim().length >= 2 && remoteSearch) {
+      searchTimer = setTimeout(() => runRemoteSearch(), 350);
+    }
+  });
+  function clearSearch() {
+    cancelSearch(); searchInput.value = ''; remoteRows = []; remoteTerm = ''; remoteState = '';
+    items.scrollTop = 0; renderChats(); searchInput.focus();
+  }
+  searchClear.onclick = clearSearch;
+  searchInput.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && searchInput.value) { event.preventDefault(); event.stopPropagation(); clearSearch(); }
+    else if (event.key === 'Enter') {
+      event.preventDefault();
+      const first = items.querySelector('.chat');
+      if (first) first.click();
+    } else if (event.key === 'ArrowDown') {
+      const first = items.querySelector('.chat');
+      if (first) { event.preventDefault(); first.focus(); }
+    }
+  });
+  window.addEventListener('message', event => {
+    if (parent === window || event.origin !== location.origin || event.source !== parent) return;
+    if (event.data?.type === 'icqgram-live:language' && ['es', 'en'].includes(event.data.lang)) setSearchLanguage(event.data.lang);
+  });
+
   function showLogin() {
+    hideSearch(); fallbackFinished = 0; chats = []; remoteRows = []; remoteTerm = ''; remoteState = ''; remoteSearch = false;
+    knownDates.clear(); searchInput.value = '';
     S.authorized = false; S.chat = null; clearTimeout(S.timer); S.request?.abort(); clearDraft(); items.replaceChildren();
     q('#login').hidden = false; q('#composer').hidden = true; q('#logout').hidden = true; q('#back').hidden = true; q('#heading').textContent = 'ICQGram Live';
   }
@@ -94,10 +305,17 @@
     clearTimeout(S.timer); S.request?.abort();
     const controller = S.request = new AbortController(), generation = ++S.generation;
     const timeout = setTimeout(() => controller.abort(), 30000);
+    const wasList = inList;
     S.chat = target;
+    stopFallback();
+    if (target) hideSearch();
     if (target) document.body.dataset.chatId = String(target.id); else delete document.body.dataset.chatId;
     document.body.dataset.replyTo = '';
-    if (!auto) { items.replaceChildren(); status(text('Cargando…', 'Loading…')); }
+    const preserveList = !target && wasList;
+    if (!auto) {
+      if (!preserveList) items.replaceChildren();
+      status(text('Cargando…', 'Loading…'));
+    }
     try {
       const result = await call(target ? 'messages?chatId=' + encodeURIComponent(target.id) : 'dialogs', undefined, controller.signal);
       if (generation !== S.generation || controller.signal.aborted || S.disposed) return;
@@ -107,11 +325,21 @@
       q('#heading').textContent = target ? target.title || target.name || 'Telegram' : 'ICQGram Live';
       status(rows.length ? '' : target ? text('Sin mensajes', 'No messages') : text('Sin conversaciones', 'No conversations'));
       const follow = target && (!auto || items.scrollHeight - items.scrollTop - items.clientHeight < 18);
-      const nodes = rows.map(row => {
-        if (!target) {
-          const button = make('button', (row.title || row.name || text('Sin nombre', 'Unnamed')) + (row.unread ? ' (' + row.unread + ')' : ''));
-          button.type = 'button'; button.className = 'chat'; button.onclick = () => load(row); return button;
+      if (!target) {
+        const firstList = !inList;
+        chats = rows; inList = true; remoteSearch = result.search === true;
+        renderChats(firstList || !preserveList && !auto);
+        if ((!auto || firstList) && searchInput.value.trim()) runRemoteSearch(true);
+        else if (remoteTerm && remoteState === '' && searchInput.value.trim() && !searchTimer) runRemoteSearch();
+        if (!remoteSearch && chats.length && !chats.some(row => row.date != null || row.lastMessage && typeof row.lastMessage === 'object' && row.lastMessage.date != null)) {
+          startFallback(!auto && wasList);
+        } else {
+          S.timer = setTimeout(() => load(null, true), 15000);
         }
+        return;
+      }
+      rememberMessages(target, rows);
+      const nodes = rows.map(row => {
         const article = make('article', String(row.text ?? '')); article.classList.toggle('out', !!row.out);
         article.dataset.mid = String(row.id); if (row.replyTo != null) article.dataset.replyTo = String(row.replyTo);
         try { const fd = new Date(typeof row.date === 'number' && row.date < 1e12 ? row.date * 1000 : row.date); if (Number.isFinite(fd.getTime())) article.dataset.fecha = fd.toISOString(); } catch (_) {}
@@ -191,7 +419,7 @@
     }
   };
   modal.addEventListener('cancel', () => { S.confirmation = null; });
-  window.addEventListener('pagehide', () => { S.disposed = true; S.generation++; clearTimeout(S.timer); S.request?.abort(); credential.value = ''; clearDraft(); items.replaceChildren(); });
+  window.addEventListener('pagehide', () => { stopFallback(); cancelSearch(); S.disposed = true; S.generation++; clearTimeout(S.timer); S.request?.abort(); credential.value = ''; clearDraft(); items.replaceChildren(); });
   window.IcqgramLiveEstado = { recargar: () => { if (S.chat && !S.sending) load(S.chat, true); }, limpiarRespuesta: () => { S.reply = null; document.body.dataset.replyTo = ''; q('#quote').hidden = true; q('#quote').textContent = ''; } };
   connect();
 })();

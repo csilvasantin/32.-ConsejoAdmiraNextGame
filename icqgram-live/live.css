@@ -8,3 +8,9 @@ article{white-space:pre-wrap;overflow-wrap:anywhere;padding:6px;border-bottom:1p
 footer{border-top:1px solid grey;padding:4px;background:silver}textarea{width:100%;resize:none;box-sizing:border-box}#quote{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #feedback{margin-left:5px;font-size:11px}aside{display:flex;gap:4px;padding:4px}dialog{max-width:85%;max-height:85dvh;box-sizing:border-box;background:silver;border:2px outset #fff;padding:9px;overflow-wrap:anywhere}dialog::backdrop{background:#0005}#preview{max-height:110px;overflow:auto;white-space:pre-wrap}
 p{margin:4px}p:empty{display:none}.error{color:#a00000}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+#chatSearch{display:flex;flex:none;gap:3px;padding:4px;background:#c0c0c0;border-bottom:1px solid #808080}
+#chatSearchInput{flex:1;width:100%;min-width:0;max-width:none;background:#fff;color:#000;border:2px inset #fff;padding:3px 5px}
+#chatSearchClear{flex:none;min-width:26px;padding:1px 6px}
+.chat-user{font-size:11px;color:#444}main>.chat:hover .chat-user,main>.chat:focus .chat-user{color:#fff}
+.chat-section{padding:4px 6px;background:#c0c0c0;color:#000080;font-weight:bold;border-top:1px solid #808080}
+.chat-empty{padding:8px 6px;color:#404040}

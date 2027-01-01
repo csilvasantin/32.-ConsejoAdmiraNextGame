@@ -11115,6 +11115,8 @@ function icqLiveTraducir(){
     icqLiveBack:['Volver a conexión','Back to connection']
   };
   Object.keys(textos).forEach(function(id){ var n=qs('#'+id); if(n) n.textContent=textos[id][en?1:0]; });
+  var frame=qs('#icqLiveView iframe');
+  if(frame&&frame.contentWindow&&typeof frame.contentWindow.postMessage==='function') frame.contentWindow.postMessage({type:'icqgram-live:language',lang:en?'en':'es'},window.location.origin);
 }
 function icqLivePrefiereLegacy(){ try{ return localStorage.getItem(ICQ_LIVE_PREF)==='1'; }catch(e){ return false; } }
 function icqLiveGuardarPref(si){ try{ if(si) localStorage.setItem(ICQ_LIVE_PREF,'1'); else localStorage.removeItem(ICQ_LIVE_PREF); }catch(e){} }
@@ -11152,7 +11154,7 @@ function icqLiveMostrarVisor(gen){
   frame.referrerPolicy='no-referrer'; frame.className='icqLiveOculto';
   frame.onload=function(){
     if(gen!==icqLiveGen) return;
-    confirmado=true; clearTimeout(icqLiveRelojVisor); qs('#icqLiveEstado').hidden=true; frame.className='';
+    confirmado=true; clearTimeout(icqLiveRelojVisor); icqLiveTraducir(); qs('#icqLiveEstado').hidden=true; frame.className='';
   };
   frame.onerror=function(){ if(gen===icqLiveGen) icqLiveSinServicio(); };
   frame.src=ICQ_LIVE_URL+'?lang='+icqLiveIdioma();

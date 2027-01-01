@@ -16,7 +16,7 @@ async function firmar(secret, tiempo, ruta, bytes) {
 export async function central(env, body, archivo = null) {
   if (!centralDisponible(env)) return { ok: false, error: 'servicio inmediato no configurado', _status: 503 };
   try {
-    const ruta = archivo ? '/contenidos-trabajos/archivo?' + new URLSearchParams({ job: archivo.job, procesador: archivo.procesador }).toString() : '/contenidos-trabajos';
+    const ruta = archivo ? (archivo.descargar ? '/contenidos-trabajos/clip?' : '/contenidos-trabajos/archivo?') + new URLSearchParams({ job: archivo.job, procesador: archivo.procesador }).toString() : '/contenidos-trabajos';
     const bytes = archivo ? archivo.bytes : enc.encode(JSON.stringify(body));
     const tiempo = String(Date.now());
     const firma = await firmar(env.PEDIDO_URL_KEY, tiempo, ruta, bytes);
@@ -28,6 +28,7 @@ export async function central(env, body, archivo = null) {
       body: bytes,
       signal: AbortSignal.timeout(archivo ? 60000 : 12000),
     });
+    if (archivo?.descargar && r.ok) return { ok: true, _respuesta: r, _status: r.status };
     const d = await r.json().catch(() => ({ ok: false, error: 'respuesta no válida del servicio de Contenidos' }));
     return { ...d, _status: r.status };
   } catch (e) {

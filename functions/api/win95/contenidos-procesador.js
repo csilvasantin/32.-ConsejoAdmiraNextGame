@@ -41,6 +41,13 @@ export async function onRequestGet({ request, env }) {
   const no = acceso(request, env); if (no) return no;
   const store = kvDe(env);
   const procesador = new URL(request.url).searchParams.get('procesador') || 'MacStudio';
+  const clip = new URL(request.url).searchParams.get('clip');
+  if (clip) {
+    if (!ID.test(clip) || !/^[A-Za-z0-9_-]{1,40}$/.test(procesador)) return resp({ ok: false, error: 'trabajo' }, 400);
+    const d = await central(env, null, { job: clip, procesador, bytes: new Uint8Array(), descargar: true });
+    if (!d.ok || !d._respuesta) return resp({ ok: false, error: d.error || 'clip no disponible' }, d._status || 503);
+    return new Response(d._respuesta.body, { headers: { 'content-type': 'video/mp4', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' } });
+  }
   const jobs = [];
   const centrales = new Set();
   if (centralDisponible(env)) {

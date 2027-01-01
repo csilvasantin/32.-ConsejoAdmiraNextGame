@@ -144,28 +144,98 @@ async function transformar(src, dst, formato, modo, imagen) {
   await ejecutarFfmpeg(args, duracion);
 }
 
+function formatoVideo(w, h) {
+  const ratio = w / h;
+  const estandar = [[1080,1920],[1920,1080],[1080,1080],[1080,1350],[1350,1080],[1080,1440],[1440,1080],[1080,1620],[1620,1080],[3840,1080],[2520,1080],[1080,2520]];
+  for (const [W,H] of estandar) if (Math.abs(Math.log((W/H)/ratio)) < 0.012) return [W,H];
+  const par = n => Math.max(2, Math.round(n/2)*2);
+  return w < h ? [1080, par(1080/ratio)] : [par(1080*ratio),1080];
+}
+
+function salidaVideo(out) {
+  return ['-map','[v]','-frames:v','450','-t','15','-r','30','-c:v','libx264','-preset','veryfast','-crf','20',
+    '-maxrate','8M','-bufsize','16M','-pix_fmt','yuv420p','-an','-video_track_timescale','15360','-movflags','+faststart',out];
+}
+
+function encuadre(input, output, W, H, dim, prefix) {
+  const ratioOk = dim.width && dim.height && Math.abs(Math.log((dim.width/dim.height)/(W/H))) < 0.08;
+  if (ratioOk) return [input + 'scale=' + W + ':' + H + ':force_original_aspect_ratio=increase,crop=' + W + ':' + H + ',setsar=1' + output];
+  return [
+    input + 'split=2[' + prefix + 'b0][' + prefix + 'f0]',
+    '[' + prefix + 'b0]scale=' + W + ':' + H + ':force_original_aspect_ratio=increase,crop=' + W + ':' + H + ',boxblur=24:2[' + prefix + 'bg]',
+    '[' + prefix + 'f0]scale=' + W + ':' + H + ':force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2[' + prefix + 'fg]',
+    '[' + prefix + 'bg][' + prefix + 'fg]overlay=(W-w)/2:(H-h)/2,setsar=1' + output,
+  ];
+}
+
 async function animar(local, out, imagen, work) {
   let imagenLocal = local;
   if (!imagen) {
     imagenLocal = path.join(work, 'fotograma.jpg');
-    execFileSync(FFMPEG, ['-y', '-i', local, '-frames:v', '1', '-q:v', '2', imagenLocal], { stdio: 'pipe', timeout: 60000 });
+    execFileSync(FFMPEG, ['-y','-i',local,'-frames:v','1','-q:v','2',imagenLocal], {stdio:'pipe',timeout:60000});
   }
   const dim = probe(imagenLocal);
   if (!dim.width || !dim.height) throw new Error('no se pudo leer la imagen');
-  const max = 1280;
-  const escala = Math.min(1, max / Math.max(dim.width, dim.height));
-  const W = Math.max(2, Math.round(dim.width * escala / 2) * 2);
-  const H = Math.max(2, Math.round(dim.height * escala / 2) * 2);
-  const fps = 30, n = 8 * fps - 1;
-  const BG = String(W * 2), BH = String(H * 2);
-  const filtro = [
+  const [W,H] = formatoVideo(dim.width,dim.height);
+  const fps=30, n=449;
+  const SW=Math.round(W*1.5/2)*2, SH=Math.round(H*1.5/2)*2;
+  const e='(0.5-0.5*cos(PI*on/'+n+'))';
+  const filtro=[
     '[0:v]split=2[a][b]',
-    '[a]scale=' + BG + ':' + BH + ':force_original_aspect_ratio=increase,crop=' + BG + ':' + BH + ",boxblur=24:2,zoompan=z='1.10':x='(iw-iw/zoom)*on/" + n + "':y='(ih-ih/zoom)/2':d=" + (n + 1) + ':s=' + W + 'x' + H + ':fps=' + fps + '[bg]',
-    '[b]scale=' + BG + ':' + BH + ',zoompan=z=' + "'1+0.12*on/" + n + "':x='(iw-iw/zoom)*(1-on/" + n + ")':y='(ih-ih/zoom)/2':d=" + (n + 1) + ':s=' + W + 'x' + H + ':fps=' + fps + ',scale=' + Math.round(W * 0.94 / 2) * 2 + ':' + Math.round(H * 0.94 / 2) * 2 + '[fg]',
-    '[bg][fg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1,format=yuv420p[v]',
-  ].join(';');
-  await ejecutarFfmpeg(['-y', '-i', imagenLocal, '-filter_complex', filtro, '-map', '[v]', '-frames:v', String(n + 1), '-t', '8', '-r', String(fps), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-an', '-movflags', '+faststart', out], 8);
-  if (imagenLocal !== local) fs.rmSync(imagenLocal, { force: true });
+    // Fondo difuminado que se desplaza en sentido contrario al primer plano.
+    "[a]scale="+SW+":"+SH+":force_original_aspect_ratio=increase,crop="+SW+":"+SH+",boxblur=24:2,zoompan=z='1.16':x='(iw-iw/zoom)*"+e+"':y='(ih-ih/zoom)*(1-"+e+")':d=450:s="+W+"x"+H+":fps="+fps+"[bg]",
+    // Primer plano con acercamiento suave; una máscara difusa deja ver el fondo en los bordes.
+    "[b]scale="+SW+":"+SH+":force_original_aspect_ratio=increase,crop="+SW+":"+SH+",zoompan=z='1.01+0.11*"+e+"':x='(iw-iw/zoom)*(1-"+e+")':y='(ih-ih/zoom)/2':d=450:s="+W+"x"+H+":fps="+fps+",format=rgba[fg0]",
+  ];
+  const mask=path.join(work,'mascara.png');
+  execFileSync(FFMPEG,['-y','-f','lavfi','-i',"color=c=white:s="+W+"x"+H+",format=gray,geq=lum='255*min(1,min(min(X,W-1-X)/(W*0.06),min(Y,H-1-Y)/(H*0.06)))'",'-frames:v','1',mask],{stdio:'pipe',timeout:60000});
+  filtro.push('[1:v]format=gray,loop=loop=-1:size=1:start=0,setpts=N/(30*TB)[mask]');
+  filtro.push('[fg0][mask]alphamerge=shortest=1[fg]');
+  filtro.push('[bg][fg]overlay=0:0:shortest=1,setsar=1,format=yuv420p[v]');
+  try {
+    await ejecutarFfmpeg(['-y','-i',imagenLocal,'-i',mask,'-filter_complex',filtro.join(';'),...salidaVideo(out)],15);
+  } finally {
+    fs.rmSync(mask,{force:true});
+    if(imagenLocal!==local) fs.rmSync(imagenLocal,{force:true});
+  }
+}
+
+async function montarVideoIA(ia, local, out, work) {
+  const src=probe(local), clip=probe(ia);
+  if(!src.width||!src.height) throw new Error('no se pudo leer la imagen original');
+  if(!clip.width||!clip.height||!clip.duration) throw new Error('no se pudo leer el vídeo generado');
+  const [W,H]=formatoVideo(src.width,src.height);
+  const filtros=[...encuadre('[0:v]','[base]',W,H,clip,'e')];
+  const D=clip.duration;
+  if(D>=14.95){
+    filtros.push('[base]fps=30,trim=duration=15,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=1[v]');
+  }else if(D>=6){
+    // Un solo movimiento continuo: se ralentiza suavemente hasta completar 15 segundos.
+    const factor=(15/D).toFixed(6);
+    filtros.push('[base]setpts=(PTS-STARTPTS)*'+factor+',fps=30,tpad=stop_mode=clone:stop_duration=1[v]');
+  }else{
+    // Clips muy cortos: varios segmentos encadenados con fundidos cruzados.
+    const X=Math.min(1,D/3);
+    const count=Math.ceil((15-X)/(D-X));
+    filtros.push('[base]fps=30,setpts=PTS-STARTPTS,split='+count+Array.from({length:count},(_,i)=>'[s'+i+']').join(''));
+    let prev='s0';
+    for(let i=0;i<count;i++) filtros.push('[s'+i+']fps=30,settb=AVTB[n'+i+']');
+    prev='n0';
+    for(let i=1;i<count;i++){
+      const next=i===count-1?'chain':'x'+i;
+      filtros.push('['+prev+'][n'+i+']xfade=transition=fade:duration='+X.toFixed(3)+':offset='+(i*(D-X)).toFixed(3)+'['+next+']');
+      prev=next;
+    }
+    filtros.push('['+prev+']tpad=stop_mode=clone:stop_duration=1[v]');
+  }
+  await ejecutarFfmpeg(['-y','-i',ia,'-filter_complex',filtros.join(';'),...salidaVideo(out)],15);
+}
+
+async function descargarClipIA(job, dest) {
+  const u=API+'?clip='+encodeURIComponent(job.job)+'&procesador='+encodeURIComponent(PROCESADOR);
+  const r=await fetch(u,{headers:{'X-Council-Token':token(),'user-agent':'Admira-Contenidos-MacStudio/1'},signal:AbortSignal.timeout(120000)});
+  if(!r.ok) throw new Error('no se pudo descargar el clip generado: API '+r.status);
+  fs.writeFileSync(dest,Buffer.from(await r.arrayBuffer()));
 }
 
 async function enviarAnimacion(job, out) {
@@ -318,17 +388,35 @@ async function procesarAnimacion(job) {
   const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(120000) });
   if (!r.ok) throw new Error('descarga ' + r.status);
   fs.writeFileSync(local, Buffer.from(await r.arrayBuffer()));
-  await progreso('estilo', { estiloNombre: 'Ken Burns con paralaje · 8 s' });
-  await progreso('generando');
-  await animar(local, out, imagen, work);
-  const dim = probe(out);
-  if (dim.duration < 6 || dim.duration > 10) throw new Error('duración de animación incorrecta');
-  await progreso('subiendo');
-  const t = await enviarAnimacion(job, out);
-  const res = { job: job.job, estado: t.estado || 'hecha', resultado: t.resultado || null, num: t.num || null, ancho: dim.width, alto: dim.height, enviado: true };
-  if (res.estado === 'hecha') guardarDiario(job.job, res);
-  for (const f of [local, out]) fs.rmSync(f, { force: true });
-  return res;
+  const ia = path.join(work, 'clip-ia.mp4');
+  try {
+    if (job.clipIA) {
+      await descargarClipIA(job, ia);
+      await progreso('generando', { progreso: 65, estiloNombre: 'movimiento del contenido · 15 s' });
+      try { await montarVideoIA(ia, local, out, work); }
+      catch (e) {
+        log('fallo al montar el clip de IA; se usa animación alternativa', { job: job.job, error: String(e.message || e).slice(0, 150) });
+        throw e;
+      }
+    } else {
+      await progreso('estilo', { estiloNombre: 'Ken Burns con paralaje · 15 s' });
+      await progreso('generando');
+      await animar(local, out, imagen, work);
+    }
+    const dim = probe(out);
+    const srcDim = imagen ? probe(local) : probe(out);
+    const esperado = formatoVideo(srcDim.width, srcDim.height);
+    if (Math.abs(dim.duration - 15) > 0.05) throw new Error('duración de vídeo incorrecta: ' + dim.duration);
+    if (dim.width !== esperado[0] || dim.height !== esperado[1]) throw new Error('dimensiones de vídeo incorrectas');
+    await progreso('subiendo');
+    const t = await enviarAnimacion(job, out);
+    const res = { job: job.job, estado: t.estado || 'hecha', resultado: t.resultado || null, num: t.num || null, ancho: dim.width, alto: dim.height, enviado: true };
+    if (res.estado === 'hecha') guardarDiario(job.job, res);
+    for (const f of [local, out, ia]) fs.rmSync(f, { force: true });
+    return res;
+  } catch (e) {
+    throw e;
+  }
 }
 
 let parando = false;

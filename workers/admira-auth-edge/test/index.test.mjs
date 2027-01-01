@@ -251,7 +251,7 @@ test('navegador recibe error recuperable sin token, lista ni dependencia de JS',
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   const html = await response.text();
   assert.match(html, /problema temporal del servicio/);
-  assert.match(html, /href="\/"/);
+  assert.ok(html.includes('href=' + String.fromCharCode(34) + '/?acceso=reintentar' + String.fromCharCode(34)));
   assert.doesNotMatch(html, /test-machine-credential|carlos@example.com|<script/);
 });
 

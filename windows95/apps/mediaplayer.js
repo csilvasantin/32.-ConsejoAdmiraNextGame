@@ -56,6 +56,7 @@ function mpKeydown(e){
 /* #8006: atajos disponibles sin modificar el contenido ni la reproducción. */
 function mpKeyboardHelp(){
   msgBox('Atajos · Admira Media Player','Con Admira Media Player activo y el foco fuera de botones, campos, menús y listas:\n\nF: entrar o salir de pantalla completa.\nEsc: salir de pantalla completa.\nEspacio: reproducir o pausar.\nM: silenciar o activar sonido en audio, vídeo e imágenes.\n← / →: retroceder o avanzar 5 segundos en audio y vídeo con duración conocida.\n\nEn la lista: ↑ / ↓, Inicio y Fin para elegir; Intro o Espacio para reproducir; Esc para cerrarla.\n\nLos canales integrados pueden capturar las teclas: usa el botón □ para ampliar y Esc para salir.','info');
+  mpUiDialogo('Atajos · Admira Media Player','atajos');
 }
 function mpName(){ return (CONFIG.names&&CONFIG.names.media)||'Admira Media Player'; }
 /* Encargo #8078 (2-dic-2026): el traductor de etiquetas de admira.studio convertía #AdmiraMediaPlayer en «#admirador»
@@ -300,6 +301,17 @@ function mpPedirDuraciones(){
             if(MP.durs[key]===-1) delete MP.durs[key];
             if(MP.open) mpPintarEstado();
           },1000*Math.pow(2,n));
+        }else if(n<7){
+          /* Cuatro reintentos diferidos como máximo, con espera creciente y tope de cinco minutos. */
+          var diferidas=[60000,120000,240000,300000];
+          MP_DUR_INTENTOS[key]=n+1;
+          MP.durPend[key]=1;
+          var timerDif=setTimeout(function(){
+            delete MP.durPend[key];
+            if(MP.durs[key]===-1) delete MP.durs[key];
+            if(MP.open) mpPintarEstado();
+          },diferidas[n-3]);
+          if(timerDif&&typeof timerDif.unref==='function')timerDif.unref();
         }
       }else delete MP_DUR_INTENTOS[key];
       if(MP.open) mpPintarEstado();
@@ -771,7 +783,7 @@ function mpListMountedPanel(){
   var existe=qs('#mpListPanel');if(existe)return existe;
   var w=qs('#mpw'),el=qs('#mpList');if(!w||!el)return null;
   var panel=document.createElement('section');
-  panel.id='mpListPanel';panel.hidden=true;
+  panel.id='mpListPanel';panel.hidden=true;panel.setAttribute('data-no-traducir','');
   panel.setAttribute('role','region');panel.setAttribute('aria-label','Lista de reproducción');
   panel.innerHTML='<div class="mp-list-title"><span class="mp-list-name">Lista de reproducción</span><button type="button" class="mp-list-close" aria-label="Cerrar lista de reproducción" title="Cerrar">×</button></div><div id="mpListAll" role="button" tabindex="0" title="Arrastra para emitir toda la lista en bucle"></div>';
   w.parentNode.insertBefore(panel,w.nextSibling);
@@ -828,7 +840,7 @@ function mpListActualizar(){
   var list=mpPlaylist();
   Array.prototype.forEach.call(el.querySelectorAll('.it[data-i]'),function(row){
     var p=list[Number(row.getAttribute('data-i'))],d=row.querySelector('.dur');
-    if(p&&d&&row.getAttribute('data-mp-key')===mpPiezaClave(p)){var t=mpListDur(p);if(d.textContent!==t)d.textContent=t;}
+    if(p&&d&&row.getAttribute('data-mp-key')===mpPiezaClave(p)){var t=mpListDur(p);if(mpUiOriginal(d)!==t)d.textContent=t;}
   });
 }
 function mpListMarcar(){
@@ -868,7 +880,7 @@ function mpPaintList(){
   var claves=list.map(mpPiezaClave);
   mpListSel=mpListSel.filter(function(k){return claves.indexOf(k)>=0;});
   var all=panel&&panel.querySelector('#mpListAll');
-  if(all){var etiqueta='⠿ Toda la playlist ('+list.length+')';if(all.textContent!==etiqueta)all.textContent=etiqueta;}
+  if(all){var etiqueta='⠿ Toda la playlist ('+list.length+')';if(mpUiOriginal(all)!==etiqueta)all.textContent=etiqueta;}
   if(panel)panel.querySelector('.mp-list-name').textContent='Lista de reproducción · '+(fuente==='win95'?'Win95':'#'+fuente);
   var datos=list.map(function(p,i){return [mpPiezaClave(p),p&&p.titulo||'',(!MP.localPlaying&&i===MP.piece)||(stockEnLista&&i===mpStockIdx(list)),p&&p.tag||''];});
   var firma=JSON.stringify([fuente,MP.known,!!MP.local,MP.local&&MP.local.titulo,!!MP.localPlaying,stockEnLista,datos]);
@@ -894,11 +906,13 @@ function mpPaintList(){
   }
   if(MP.local&&!stockEnLista){
     row=crear('—',MP.local.titulo||'Archivo local',mpListDur(MP.local),!!MP.localPlaying);
+    if(!MP.local.titulo||MP.local.mpTituloGenerado)row.querySelector('.t').setAttribute('data-mp-generado','');
     row.setAttribute('data-local','1');el.appendChild(row);
   }
   for(i=0;i<list.length;i++){
     p=list[i]||{};
     row=crear((i+1)+'.',p.titulo||('Pieza '+(i+1)),mpListDur(p),datos[i][2]);
+    if(!p.titulo||p.mpTituloGenerado)row.querySelector('.t').setAttribute('data-mp-generado','');
     row.setAttribute('data-i',String(i));
     row.setAttribute('data-mp-key',mpPiezaClave(p));
     row.setAttribute('data-mp-id',String(p.stockId||p.id||p.url||''));
@@ -1122,10 +1136,20 @@ function mpPropertiesText(){
   var link=mpPieceLink();
   return 'Pieza: '+(p&&p.titulo||'Canal de admira.tv')+'\nDuración: '+duration+'\nFormato: '+format+'\nResolución: '+resolution+(link?'\nEnlace público: '+link:'')+'\n\n'+(remote?'El canal integrado no expone sus metadatos.':'Datos disponibles al abrir este cuadro. Si la pieza está cargando, ciérrelo y vuelva a abrirlo.');
 }
+function mpUiDialogo(title,kind){
+ var w=DLGS[title];if(!w)return;
+ w.setAttribute('data-mp-dialog',kind);w.setAttribute('data-no-traducir','');
+ if(kind==='propiedades'){
+   var p=MP.localPlaying?MP.local:(MP.mode!=='none'&&MP.list[MP.piece]);
+   if(p&&p.mpTituloGenerado)w.setAttribute('data-mp-generado',p.titulo);else w.removeAttribute('data-mp-generado');
+ }
+ if(mpUiObs){mpUiRegistrar(w);mpUiArbol(w,mpEnSeg());}
+}
 function mpProperties(){
   var title='Propiedades · Admira Media Player', text=mpPropertiesText(), w=DLGS[title];
   if(w) qs('.msg',w).textContent=text;
   msgBox(title,text,'info');
+  mpUiDialogo(title,'propiedades');
   w=DLGS[title]; if(w){ w.style.width='380px'; var msg=qs('.msg',w); msg.style.overflowWrap='anywhere'; msg.style.userSelect='text'; msg.style.webkitUserSelect='text'; }
 }
 function mpSetFit(fill){
@@ -1145,7 +1169,7 @@ function mpGoTime(){
   var d=mpSeekDuration(); if(!d) return;
   var old=qs('#mpGoTimeDlg'); if(old){ focusWin(old); qs('input',old).focus(); return; }
   var video=mpVid(), src=video.currentSrc||video.getAttribute('src');
-  var w=document.createElement('div'); w.id='mpGoTimeDlg'; w.className='win dlg note-dlg'; w.style.width='320px';
+  var w=document.createElement('div'); w.id='mpGoTimeDlg'; w.className='win dlg note-dlg'; w.setAttribute('data-no-traducir',''); w.style.width='320px';
   w.setAttribute('role','dialog'); w.setAttribute('aria-labelledby','mpGoTimeTitle');
   w.innerHTML='<div class="tb"><span class="t" id="mpGoTimeTitle">Ir a tiempo</span><span class="x gap">×</span></div><div class="body"><label for="mpGoTimeInput">Posición (segundos, mm:ss o h:mm:ss):</label><input id="mpGoTimeInput" type="text" spellcheck="false" maxlength="16" aria-describedby="mpGoTimeHint mpGoTimeError"><div id="mpGoTimeHint"></div><div id="mpGoTimeError" role="alert"></div></div><div class="acts"><button class="btn" data-ok>Ir</button> <button class="btn" data-cancel>Cancelar</button></div>';
   __w95.desk.appendChild(w); w.style.left='150px'; w.style.top='70px';
@@ -1358,7 +1382,7 @@ function mpOpenLocalFile(f){
   if(MP.localUrl) try{ URL.revokeObjectURL(MP.localUrl); }catch(e){}
   MP.localUrl=url;
   var tipo=mpLocalFileKind(f)||'video';
-  MP.local={id:'local-'+Date.now(),titulo:f.name||'Archivo local',tipo:tipo,mime:f.type||'',url:url,tag:'local',local:true};
+  MP.local={mpTituloGenerado:!f.name,id:'local-'+Date.now(),titulo:f.name||'Archivo local',tipo:tipo,mime:f.type||'',url:url,tag:'local',local:true};
   if(!MP.open) openMedia(false);
   mpPlayLocal(MP.local);
 }
@@ -1392,7 +1416,7 @@ function mpStockSituar(id){
   var list=mpPlaylist(), i, k=-1;
   for(i=0;i<list.length;i++) if(mpMismoId(list[i],id)){ k=i; break; }
   if(k<0){
-    MP.stockExtra={id:id,stockId:id,titulo:(MP.local&&MP.local.titulo)||('Pieza del Stock '+id),tipo:'video',duracion:0,url:(MP.local&&MP.local.url)||MP_STOCK+id+'/asset.mp4',tag:'stock'};
+    MP.stockExtra={mpTituloGenerado:!(MP.local&&MP.local.titulo)||!!MP.local.mpTituloGenerado,id:id,stockId:id,titulo:(MP.local&&MP.local.titulo)||('Pieza del Stock '+id),tipo:'video',duracion:0,url:(MP.local&&MP.local.url)||MP_STOCK+id+'/asset.mp4',tag:'stock'};
     list=mpPlaylist();
     for(i=0;i<list.length;i++) if(mpMismoId(list[i],id)){ k=i; break; }
   }
@@ -1420,7 +1444,7 @@ function mpPlayStock(id,info){
   info=info||{};
   mpRevokeLocal();
   var url=/^https:\/\/(api|stock)\.admira\.store\//.test(info.url||'')?info.url:MP_STOCK+id+'/asset.mp4';
-  var rec={id:id,titulo:String(info.titulo||('Pieza del Stock '+id)).slice(0,140),tipo:'video',mime:'video/mp4',url:url,inicio:Number(info.inicio)||0,tag:'stock',etiqueta:'Stock',local:true,stock:true,cargando:'Cargando del Stock de admira.studio · id '+id+'…'};
+  var rec={mpTituloGenerado:!info.titulo,id:id,titulo:String(info.titulo||('Pieza del Stock '+id)).slice(0,140),tipo:'video',mime:'video/mp4',url:url,inicio:Number(info.inicio)||0,tag:'stock',etiqueta:'Stock',local:true,stock:true,cargando:'Cargando del Stock de admira.studio · id '+id+'…'};
   MP.local=rec;
   if(!MP.open) openMedia(false); else focusWin(qs('#mpw'));
   if(PL.state==='play') pause();
@@ -1428,10 +1452,22 @@ function mpPlayStock(id,info){
   MP.stockWant=id;
   mpLoadTags(function(){ mpStockSituar(id); });
   try{
-    mpMetaStockReintento(id,0).then(function(m){
+    var aplicarMeta=function(m){
       if(!m||MP.local!==rec) return;
-      if(m.title){ rec.titulo=String(m.title).slice(0,140); if(MP.stockExtra&&MP.stockExtra.id===id) MP.stockExtra.titulo=rec.titulo; mpTitle(rec.titulo+' · Stock'); if(MP.mode==='video') mpStatus(rec.titulo+' · Stock · id '+id); mpPaintList(); }
-    }).catch(function(){});
+      if(m.title){ rec.titulo=String(m.title).slice(0,140); rec.mpTituloGenerado=false; if(MP.stockExtra&&MP.stockExtra.id===id){ MP.stockExtra.titulo=rec.titulo; MP.stockExtra.mpTituloGenerado=false; } mpTitle(rec.titulo+' · Stock'); if(MP.mode==='video') mpStatus(rec.titulo+' · Stock · id '+id); mpPaintList(); }
+    };
+    mpMetaStockReintento(id,0).then(aplicarMeta).catch(function(){
+      var esperas=[60000,120000,240000,300000];
+      function diferir(n){
+        if(n>=esperas.length||MP.local!==rec)return;
+        var timer=setTimeout(function(){
+          if(MP.local!==rec)return;
+          mpMetaStockReintento(id,3).then(aplicarMeta).catch(function(){diferir(n+1);});
+        },esperas[n]);
+        if(timer&&typeof timer.unref==='function')timer.unref();
+      }
+      diferir(0);
+    });
   }catch(e){}
   return true;
 }
@@ -1846,6 +1882,387 @@ document.addEventListener('admira-mp-segmento',function(e){
   mpStatus('Segmento · '+sg.lista[0].titulo);
   mpToggleIcon();mpPaintList();
 });
+
+/* Idioma de toda la interfaz del Admira Media Player (Carlos, 1-ene-2027).
+   Solo textos de la interfaz: los títulos del contenido y los hashtags se conservan.
+   Al volver a español se repone exactamente el texto original. */
+var MP_UI_EN=Object.assign({},MP_ESTADO_EN,{
+ 'REPRODUCIENDO':'PLAYING','EN DIRECTO':'LIVE','SIN SEÑAL':'NO SIGNAL',
+ 'Lista de reproducción':'Playlist','Cerrar lista de reproducción':'Close playlist',
+ 'Cerrar':'Close','Arrastra para emitir toda la lista en bucle':'Drag to broadcast the entire playlist on a loop',
+ 'Cambiar alto de la lista de reproducción':'Resize playlist height','Arrastra para cambiar el alto':'Drag to change the height',
+ 'Playlist · flechas para navegar, Intro para reproducir, Escape para cerrar':'Playlist · arrow keys to navigate, Enter to play, Escape to close',
+ 'No hay contenidos (0/0)':'No content (0/0)','Imagen':'Image','Ocultar lista':'Hide playlist',
+ 'Pausa':'Pause','Reproducir':'Play','Detener':'Stop','Anterior':'Previous','Siguiente':'Next',
+ 'Mudo':'Muted','Sonido':'Sound','Activar sonido':'Unmute','Silenciar':'Mute','Volumen':'Volume',
+ 'Pantalla completa':'Full screen','Pantalla completa (F · Esc para salir)':'Full screen (F · Esc to exit)',
+ 'Arrastra aquí un vídeo, audio o imagen local para abrirlo':'Drag a local video, audio file or image here to open it',
+ 'F: pantalla completa · Esc: salir · Espacio: reproducir/pausar · ←/→: 5 segundos · M: silenciar':'F: full screen · Esc: exit · Space: play/pause · ←/→: 5 seconds · M: mute',
+ 'Posición: ←/→ 5 s, Inicio y Fin':'Position: ←/→ 5 s, Home and End',
+ 'Posición de reproducción':'Playback position','Posición no disponible':'Position unavailable',
+ 'Tiempo transcurrido y duración':'Elapsed time and duration',
+ 'Redimensionar':'Resize','Minimizar':'Minimize','Maximizar':'Maximize','Restaurar':'Restore',
+ 'Esperando contenidos de admira.studio…':'Waiting for content from admira.studio…',
+ 'Cargando…':'Loading…','No se pudo cargar el vídeo':'Could not load the video',
+ 'Sintonizando el canal…':'Tuning to the channel…','Abriendo archivo local…':'Opening local file…',
+ 'Abrir...':'Open...','Importar...':'Import...','Propiedades':'Properties','Salir':'Exit',
+ 'Ir a tiempo...':'Go to time...','Repetir vídeo':'Repeat video','Copiar enlace de la pieza':'Copy item link',
+ 'Solo vídeos con enlace público; no archivos locales ni canales':'Only videos with a public link; not local files or channels',
+ 'Ajustar (pieza completa)':'Fit (entire item)','Llenar (recorta bordes)':'Fill (crops edges)',
+ 'Doble (200 %)':'Double (200 %)','El canal controla su escala':'The channel controls its own scale',
+ 'AdmiraNeXT05 · Todos (los 7 a la vez)':'AdmiraNeXT05 · All (7 at once)',
+ 'Solo vídeo o imagen del Stock que esté sonando':'Only a Stock video or image that is currently playing',
+ 'Atajos de teclado...':'Keyboard shortcuts...','Acerca de Admira Media Player...':'About Admira Media Player...',
+ 'Propiedades · Admira Media Player':'Properties · Admira Media Player',
+ 'Atajos · Admira Media Player':'Shortcuts · Admira Media Player',
+ 'Aceptar':'OK','Cancelar':'Cancel','Ir':'Go','Ir a tiempo':'Go to time',
+ 'Posición (segundos, mm:ss o h:mm:ss):':'Position (seconds, mm:ss or h:mm:ss):',
+ 'La pieza cambió. Cierra y vuelve a abrir Ir a tiempo.':'The item changed. Close and reopen Go to time.',
+ 'No hay ninguna pieza abierta.':'No item is open.',
+ 'Abra un archivo o reproduzca una pieza de la lista.':'Open a file or play an item from the playlist.',
+ 'No disponible':'Not available','No aplica (imagen fija)':'Not applicable (still image)',
+ 'En directo (sin duración fija)':'Live (no fixed duration)','No aplica (audio)':'Not applicable (audio)',
+ 'El canal integrado no expone sus metadatos.':'The embedded channel does not expose its metadata.',
+ 'Datos disponibles al abrir este cuadro. Si la pieza está cargando, ciérrelo y vuelva a abrirlo.':'Data available when this window was opened. If the item is loading, close this window and open it again.',
+ 'Con Admira Media Player activo y el foco fuera de botones, campos, menús y listas:':'With Admira Media Player active and focus outside buttons, fields, menus and lists:',
+ 'F: entrar o salir de pantalla completa.':'F: enter or exit full screen.',
+ 'Esc: salir de pantalla completa.':'Esc: exit full screen.',
+ 'Espacio: reproducir o pausar.':'Space: play or pause.',
+ 'M: silenciar o activar sonido en audio, vídeo e imágenes.':'M: mute or unmute audio, video and images.',
+ '← / →: retroceder o avanzar 5 segundos en audio y vídeo con duración conocida.':'← / →: skip back or forward 5 seconds in audio and video with a known duration.',
+ 'En la lista: ↑ / ↓, Inicio y Fin para elegir; Intro o Espacio para reproducir; Esc para cerrarla.':'In the playlist: ↑ / ↓, Home and End to choose; Enter or Space to play; Esc to close it.',
+ 'Los canales integrados pueden capturar las teclas: usa el botón □ para ampliar y Esc para salir.':'Embedded channels may capture keyboard input: use the □ button to expand and Esc to exit.',
+ 'Arrastra para enviar la pieza actual a una pantalla de XpaceOS':'Drag to send the current item to an XpaceOS screen',
+ 'Sin conexión con admira.live.':'No connection to admira.live.',
+ 'Esta pantalla no tiene un player de admira.tv en Planeta.':'This screen does not have an admira.tv player in Planet.',
+ 'Solo se pueden enviar contenidos del Stock de admira.tv. Los archivos locales no están en el Stock.':'Only content from admira.tv Stock can be sent. Local files are not in Stock.',
+ 'La lista contiene archivos locales o contenidos que no están en el Stock de admira.tv. No se ha enviado.':'The playlist contains local files or content that is not in the admira.tv Stock. Nothing was sent.',
+ 'Se pueden enviar como máximo 100 contenidos en una playlist.':'A maximum of 100 items can be sent in a playlist.',
+ 'Se pueden enviar como máximo 100 segmentos.':'A maximum of 100 segments can be sent.',
+ 'Necesitas una sesión con permiso para mandar a los players.':'You need a session with permission to send to the players.',
+ 'No se pudo enviar el contenido.':'Could not send the content.',
+ 'Enviando':'Sending','Enviado':'Sent','Descargando':'Downloading','Recibido':'Received',
+ 'Enviado; no se pudo guardar el seguimiento del acuse':'Sent; could not save acknowledgement tracking',
+ 'La sesión ya no tiene permiso':'The session no longer has permission',
+ 'No se recibió confirmación final del player':'No final confirmation was received from the player',
+ 'Suelta sobre una pantalla de XpaceOS':'Drop onto an XpaceOS screen'
+});
+Object.assign(MP_UI_EN,{"Segmentos no válidos": "Invalid segments", "La playlist debe contener entre 1 y 100 contenidos del Stock de admira.tv.": "The playlist must contain between 1 and 100 items from admira.tv Stock.", "Solo se pueden enviar contenidos del Stock de admira.tv.": "Only content from admira.tv Stock can be sent.", "La selección contiene pantallas no válidas.": "The selection contains invalid screens.", "Espera un momento antes de otra orden.": "Wait a moment before sending another command.", "No se pudieron comprobar varias piezas de la playlist en el Stock.": "Could not check several playlist items in Stock.", "Esta pieza no está en el Stock de admira.tv o el Stock no responde.": "This item is not in admira.tv Stock, or Stock is not responding.", "Esta pieza no se puede emitir en un player de admira.tv.": "This item cannot be broadcast on an admira.tv player.", "Este vídeo no contiene el segmento elegido. No se ha enviado.": "This video does not contain the selected segment. Nothing was sent.", "No hay un player de admira.tv emitiendo en esta pantalla": "No admira.tv player is broadcasting on this screen", "Esperando acuse del player": "Waiting for acknowledgement from the player", "El player rechazó la orden; comprueba que admira.tv esté actualizado": "The player rejected the command; check that admira.tv is up to date", "No se pudo descargar o emitir; sigue el contenido anterior": "Could not download or broadcast; previous content continues", "Otra orden sustituyó a esta": "Another command replaced this one", "Emitiendo; ya estaba descargado": "Broadcasting; already downloaded", "Descargado y emitido": "Downloaded and broadcast", "Orden recibida por el player": "Command received by the player", "El player no confirmó la orden": "The player did not confirm the command", "La cola de órdenes no aceptó el envío": "The command queue did not accept the transmission", "Cola de órdenes de admira.tv no disponible": "admira.tv command queue unavailable", "El Stock de admira.tv no responde.": "admira.tv Stock is not responding.", "admira.tv no responde": "admira.tv is not responding", "Confirmado por el player": "Confirmed by the player", "Ejecutada por el player": "Executed by the player", "El player rechazó la orden": "The player rejected the command"});
+var MP_MENU_EN={
+ archivo:'<u>F</u>ile',edicion:'<u>E</u>dit',dispositivo:'<u>D</u>evice',
+ escala:'<u>S</u>cale',enviar:'Se<u>n</u>d',ayuda:'Hel<u>p</u>'
+};
+
+function mpUiTiene(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
+function mpUiTitulo(t){
+ /* Traduce únicamente etiquetas de la interfaz que preceden a un título; el título queda intacto. */
+ var m=/^(Reproduciendo: |Reproduciendo · |Anterior: |Anterior · |Siguiente: |Siguiente · |Sintonizando |Cambiando a )([\s\S]*)$/.exec(t);
+ if(!m)return null;
+ var pref={'Reproduciendo: ':'Playing: ','Reproduciendo · ':'Playing · ','Anterior: ':'Previous: ','Anterior · ':'Previous · ','Siguiente: ':'Next: ','Siguiente · ':'Next · ','Sintonizando ':'Tuning to ','Cambiando a ':'Switching to '};
+ return pref[m[1]]+m[2];
+}
+function mpUiLinea(s){
+ var m;
+ if(mpUiTiene(MP_UI_EN,s))return MP_UI_EN[s];
+ if((m=/^Toda la playlist \((\d+)\)$/.exec(s)))return 'Entire playlist ('+m[1]+')';
+ if((m=/^Lista de reproducción · ([\s\S]*)$/.exec(s)))return 'Playlist · '+m[1];
+ if((m=/^Volumen (\d+) %$/.exec(s)))return 'Volume '+m[1]+' %';
+ if((m=/^(\d+) de (\d+) segundos$/.exec(s)))return m[1]+' of '+m[2]+' seconds';
+ if((m=/^(✓ )?Velocidad ([\d,]+)×( \(normal\))?$/.exec(s)))return (m[1]||'')+'Speed '+m[2].replace(',','.')+'×'+(m[3]||'');
+ if((m=/^AdmiraNeXT05 · Ventilador (\d+)$/.exec(s)))return 'AdmiraNeXT05 · Fan '+m[1];
+ if((m=/^Entre 00:00 y (.+)\. Conserva la pausa o reproducción\.$/.exec(s)))return 'Between 00:00 and '+m[1]+'. Keeps the paused or playing state.';
+ if((m=/^Escribe una posición válida entre 00:00 y (.+)\.$/.exec(s)))return 'Enter a valid position between 00:00 and '+m[1]+'.';
+ return mpEstadoEn(s);
+}
+function mpUiMotivo(s){
+ if(mpUiTiene(MP_UI_EN,s))return MP_UI_EN[s];
+ var cola=/^La cola de órdenes rechazó el envío \((\d+)\)$/.exec(s);
+ if(cola)return 'The command queue rejected the transmission ('+cola[1]+')';
+ var sin=/^(.*) no tiene un player de admira\.tv emitiendo\.$/.exec(s);
+ if(sin)return sin[1]+' does not have an admira.tv player broadcasting.';
+
+ var e=mpErrorEstadoEn(s);
+ if(e!==s)return e;
+ var m=/^Descargando(?:: | )(\d+(?:[.,]\d+)?)( ?%)$/.exec(s);
+ if(m)return 'Downloading: '+m[1]+m[2];
+ if(s.indexOf('#')>=0)return s;
+ if(window.AdmiraIdioma&&typeof window.AdmiraIdioma.traducirTexto==='function'){
+   var g=window.AdmiraIdioma.traducirTexto(s);
+   if(typeof g==='string')return g;
+ }
+ return s;
+}
+function mpUiGrupo(s){
+ return s.replace(/^(Selección)(?= · \d+ piezas|$)/,'Selection')
+   .replace(/^(Playlist (?:Win95|#[^\s]+)|Selección|Selection) · (\d+) piezas$/,function(_,a,n){return a+' · '+n+' items';})
+   .replace(/^(\d+) segmentos$/,'$1 segments');
+}
+function mpUiTexto(n,s){
+ var e=n.parentElement;if(!e)return s;
+ if(e.closest('#mp-menubar,#mpTag,script,style'))return s;
+ if(e.closest('#mpSt'))return s;
+ if(e.closest('#mpT')){
+   var pref=mpName()+' - ';
+   if(s.indexOf(pref)===0&&MP.localPlaying&&MP.local){
+     if(MP.local.mpTituloGenerado){
+       var gt=MP.local.titulo;
+       if(gt&&s.indexOf(pref+gt)===0)return pref+mpTituloEstadoEn(gt)+s.slice((pref+gt).length);
+     }
+   }
+   return s;
+ }
+ var lista=e.closest('#mpList');
+ if(lista){
+   if(e.closest('.t')&&e.closest('.it,.mp-seg')){
+     if(e.hasAttribute('data-mp-generado')){
+       var gen=/^Pieza (\d+)$/.exec(s);
+       if(gen)return 'Item '+gen[1];
+       return mpTituloEstadoEn(s);
+     }
+     return s;
+   }
+   if(e.closest('.dur'))return lista&&e.closest('.it')&&s==='Imagen'?'Image':s;
+   if(e.closest('.empty'))return mpUiLinea(s);
+   return s;
+ }
+ if(e.closest('.xo-arrastre-fantasma')){
+   if(e.matches('.tit'))return e.hasAttribute('data-mp-generado')?mpUiGrupo(s):s;
+   if(e.matches('.dur'))return s.split(' · ').map(function(x){
+     return x.replace(/^Segmento /,'Segment ').replace(/–fin$/,'–end')
+       .replace(/^(\d+) segmentos$/,'$1 segments').replace(/^(\d+) piezas$/,'$1 items')
+       .replace(/^Duración no disponible$/,'Duration unavailable').replace(/^Duración /,'Duration ')
+       .replace(/^Imagen$/,'Image').replace(/^Se transfiere el archivo completo$/,'The entire file is transferred');
+   }).join(' · ');
+ }
+ var drag=e.closest('.xo-arrastre-aviso');
+ if(drag&&e.closest('.cont')){
+   if(e.classList.contains('fila')){
+     var k=s.indexOf(': ');
+     if(k<0)return mpUiMotivo(s);
+     return s.slice(0,k+2)+mpUiMotivo(s.slice(k+2));
+   }
+   var env=/^Enviando «([\s\S]*)» a ([\s\S]*)…$/.exec(s);
+   if(env)return 'Sending “'+(e.hasAttribute('data-mp-generado')?mpUiGrupo(env[1]):env[1])+'” to '+env[2]+'…';
+   if(e.hasAttribute('data-mp-titulo')){
+     var nom=e.getAttribute('data-mp-titulo');
+     if(nom&&s.indexOf(nom)===0){
+       var resto=s.slice(nom.length), modo=/ · (Extendido|Clonado)$/.exec(resto);
+       if(modo)resto=resto.slice(0,modo.index)+(modo[1]==='Extendido'?' · Extended':' · Cloned');
+       if(e.hasAttribute('data-mp-generado')){
+         var q=/^«([\s\S]*)»$/.exec(nom);
+         nom=q?'“'+mpUiGrupo(q[1])+'”':mpUiGrupo(nom);
+       }
+       return nom+resto;
+     }
+     return s;
+   }
+   return mpUiMotivo(s);
+ }
+ if(e.closest('.xo-arrastre-fantasma,.xo-drop-etiqueta')){
+   return s.replace(/^(→ )?Soltar en (\d+) pantallas( · (Extendido|Clonado))?$/,function(_,a,num,__,mod){
+     return (a||'')+'Drop on '+num+' screens'+(mod?' · '+(mod==='Extendido'?'Extended':'Cloned'):'');
+   }).replace(/^(→ )?Soltar en ([\s\S]*)$/,function(_,a,d){return (a||'')+'Drop on '+d;})
+     .replace(/^Suelta sobre una pantalla de XpaceOS$/,'Drop onto an XpaceOS screen');
+ }
+ if(e.id==='mpMsg'){
+   var c=mpUiTitulo(s);if(c!=null)return c;
+ }
+ var dlg=e.closest('[data-mp-dialog="propiedades"]');
+ if(dlg&&e.closest('.msg')&&s.indexOf('Pieza: ')===0){
+   return s.split('\n').map(function(l,i){
+     if(i===0){
+       var t=l.slice(7);
+       if(t==='Canal de admira.tv'&&MP.mode==='iframe')t='admira.tv channel';
+       else if(dlg.getAttribute('data-mp-generado')===t)t=mpTituloEstadoEn(t);
+       return 'Item: '+t;
+     }
+     var m=/^(Duración|Formato|Resolución|Enlace público): ([\s\S]*)$/.exec(l);
+     if(m){
+       var labels={'Duración':'Duration','Formato':'Format','Resolución':'Resolution','Enlace público':'Public link'};
+       var v=m[2];
+       if(m[1]!=='Enlace público')v=(mpUiTiene(MP_UI_EN,v)?MP_UI_EN[v]:v).replace(/^([A-Z0-9]+) \(extensión\)$/,'$1 (extension)');
+       return labels[m[1]]+': '+v;
+     }
+     return mpUiTiene(MP_UI_EN,l)?MP_UI_EN[l]:l;
+   }).join('\n');
+ }
+ if(s.indexOf('\n')>=0)return s.split('\n').map(function(l){return mpUiTiene(MP_UI_EN,l)?MP_UI_EN[l]:l;}).join('\n');
+ var leading=/^([ \t]*⠿[ \t]*)([\s\S]*)$/.exec(s);
+ var result=leading?leading[1]+mpUiLinea(leading[2]):mpUiLinea(s);
+ return result;
+}
+function mpUiAtributo(e,a,s){
+ if(e.closest('#mpTag'))return s;
+ if(e.closest('.mp-seg-toggle'))return s;
+ var row=e.closest('#mpList .it,#mpList .mp-seg');
+ if(row){
+   if(e!==row)return mpUiLineaSeguraAttr(s);
+   if(a==='title'&&row.classList.contains('it')){
+     var suf='Doble clic para reproducir · Arrastra a una pantalla de XpaceOS para emitirlo';
+     if(s===suf||s.slice(-(suf.length+3))===' · '+suf)
+       return s.slice(0,s.length-suf.length)+'Double-click to play · Drag to an XpaceOS screen to broadcast it';
+     return s;
+   }
+   return s;
+ }
+ if(e.id==='mpT'||e.id==='mpImg')return s;
+ if(e.closest('.xo-arrastre-fantasma .tit'))return s;
+ return mpUiLinea(s);
+}
+function mpUiLineaSeguraAttr(s){return mpUiTiene(MP_UI_EN,s)?MP_UI_EN[s]:s;}
+
+var mpUiMemo=typeof WeakMap==='function'?new WeakMap():null;
+var mpUiObs=null,mpUiRaices=[];
+function mpUiAplicar(obj,a,en){
+ var v=a?obj.getAttribute(a):obj.nodeValue;
+ if(v==null)return;
+ var mapa=mpUiMemo.get(obj);if(!mapa){mapa={};mpUiMemo.set(obj,mapa);}
+ var key=a||'#text',r=mapa[key];
+ if(r&&v!==r.t){r=null;delete mapa[key];}
+ if(!en){
+   if(r){if(a)obj.setAttribute(a,r.o);else obj.nodeValue=r.o;delete mapa[key];}
+   return;
+ }
+ var original=r?r.o:v,t;
+ if(a)t=mpUiAtributo(obj,a,original);
+ else{
+   var partes=/^(\s*)([\s\S]*?)(\s*)$/.exec(original);
+   t=partes[2]?partes[1]+mpUiTexto(obj,partes[2])+partes[3]:original;
+ }
+ if(t!==original)mapa[key]={o:original,t:t};else delete mapa[key];
+ if(v!==t){if(a)obj.setAttribute(a,t);else obj.nodeValue=t;}
+}
+function mpUiOriginal(e){
+ if(!e)return '';
+ if(mpUiMemo&&e.childNodes.length===1){
+   var n=e.firstChild,m=mpUiMemo.get(n),r=m&&m['#text'];
+   if(r&&n.nodeValue===r.t)return r.o;
+ }
+ return e.textContent;
+}
+var MP_UI_ATTRS=['title','placeholder','aria-label','aria-valuetext','alt'];
+function mpUiElemento(e,en){
+ MP_UI_ATTRS.forEach(function(a){if(e.hasAttribute(a))mpUiAplicar(e,a,en);});
+}
+function mpUiArbol(base,en){
+ if(!base)return;
+ if(base.nodeType===3){mpUiAplicar(base,null,en);return;}
+ if(base.nodeType!==1)return;
+ if(base.closest('#mp-menubar')&&base.closest('[data-mp-menu]')){
+   var menu=base.closest('[data-mp-menu]'),kind=menu.getAttribute('data-mp-menu');
+   if(mpUiTiene(MP_MENU_EN,kind)){
+     if(menu._mpHtmlOriginal==null)menu._mpHtmlOriginal=menu.innerHTML;
+     var html=en?MP_MENU_EN[kind]:menu._mpHtmlOriginal;
+     if(menu.innerHTML!==html)menu.innerHTML=html;
+   }
+   return;
+ }
+ if(base.id==='mp-menubar'){
+   Array.prototype.forEach.call(base.querySelectorAll('[data-mp-menu]'),function(x){mpUiArbol(x,en);});
+   return;
+ }
+ mpUiElemento(base,en);
+ var hijos=Array.prototype.slice.call(base.childNodes);
+ hijos.forEach(function(c){mpUiArbol(c,en);});
+}
+var MP_UI_RAICES='#mpw,#mpStage,#mpListPanel,#mpGoTimeDlg,[data-mp-dialog],.xo-arrastre-aviso,.xo-arrastre-fantasma,.xo-drop-etiqueta';
+var mpUiOpts={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:MP_UI_ATTRS};
+function mpUiEsTarea(e){
+ if(!e||e.nodeType!==1||!e.matches('#tasks button.task'))return false;
+ var m=mpUiMemo&&e.lastChild&&mpUiMemo.get(e.lastChild),r=m&&m['#text'];
+ var t=r&&e.lastChild.nodeValue===r.t?r.o:e.textContent;
+ return /^(Propiedades · Admira Media Player|Atajos · Admira Media Player|Ir a tiempo)$/.test(t);
+}
+function mpUiRegistrar(e){
+ if(!e||e.nodeType!==1)return;
+ if(e.parentElement&&e.parentElement.closest('[data-mp-idioma]'))return;
+ if(e.hasAttribute('data-mp-idioma'))return;
+ e.setAttribute('data-mp-idioma','');
+ e.setAttribute('data-no-traducir','');
+ mpUiRaices=mpUiRaices.filter(function(x){return x.isConnected;});
+ mpUiRaices.push(e);
+ if(mpUiObs)mpUiObs.observe(e,mpUiOpts);
+ mpUiArbol(e,mpEnSeg());
+}
+function mpUiBuscar(e){
+ if(!e||e.nodeType!==1)return;
+ if(e.matches(MP_UI_RAICES)||mpUiEsTarea(e))mpUiRegistrar(e);
+ if(e.firstElementChild){
+   Array.prototype.forEach.call(e.querySelectorAll(MP_UI_RAICES+',#tasks button.task'),function(x){
+     if(x.matches(MP_UI_RAICES)||mpUiEsTarea(x))mpUiRegistrar(x);
+   });
+   if(e.id==='tasks')Array.prototype.forEach.call(e.children,function(x){if(mpUiEsTarea(x))mpUiRegistrar(x);});
+ }
+}
+function mpUiTodo(){
+ if(!mpUiMemo||typeof document==='undefined'||!document.body)return;
+ mpUiBuscar(document.body);
+ var en=mpEnSeg();
+ mpUiRaices=mpUiRaices.filter(function(x){return x.isConnected;});
+ /* Al mover el escenario a pantalla completa puede quedar dentro de otra raíz registrada al volver. */
+ mpUiArbolesRaiz().forEach(function(e){mpUiArbol(e,en);});
+}
+function mpUiArbolesRaiz(){
+ var roots=Array.prototype.slice.call(document.querySelectorAll('[data-mp-idioma]'));
+ return roots.filter(function(e){return !e.parentElement||!e.parentElement.closest('[data-mp-idioma]');});
+}
+function mpUiIniciar(){
+ if(!mpUiMemo||typeof MutationObserver!=='function'||!document.body||mpUiObs)return;
+ mpUiObs=new MutationObserver(function(cambios){
+   var en=mpEnSeg();
+   cambios.forEach(function(c){
+     var t=c.target;
+     if(!t||!t.isConnected)return;
+     var el=t.nodeType===1?t:t.parentElement;
+     if(!el)return;
+     if(el.closest('#mp-menubar')){
+       if(c.type==='childList')mpUiArbol(el,en);
+       return;
+     }
+     if(c.type==='characterData')mpUiAplicar(t,null,en);
+     else if(c.type==='attributes'){if(el.hasAttribute(c.attributeName))mpUiAplicar(el,c.attributeName,en);}
+     else{
+       /* Los textos ya traducidos conservan su original en memoria. */
+       for(var i=0;i<c.addedNodes.length;i++)mpUiArbol(c.addedNodes[i],en);
+     }
+   });
+ });
+ mpUiTodo();
+ var exterior=new MutationObserver(function(cambios){
+   cambios.forEach(function(c){
+     if(c.type==='characterData'){
+       var p=c.target.parentElement,b=p&&p.closest('#tasks button.task');
+       if(b&&mpUiEsTarea(b))mpUiRegistrar(b);
+       return;
+     }
+     for(var i=0;i<c.addedNodes.length;i++){
+       var n=c.addedNodes[i];
+       if(n.nodeType===1){
+         var dentro=n.parentElement&&n.parentElement.closest('[data-mp-idioma]');
+         if(!dentro)mpUiBuscar(n);
+       }else if(n.nodeType===3){
+         var tb=n.parentElement&&n.parentElement.closest('#tasks button.task');
+         if(tb&&mpUiEsTarea(tb))mpUiRegistrar(tb);
+       }
+     }
+     if(c.target&&c.target.nodeType===1&&c.target.id==='tasks'){
+       Array.prototype.forEach.call(c.target.children,function(x){if(mpUiEsTarea(x))mpUiRegistrar(x);});
+     }
+   });
+ });
+ exterior.observe(document.body,{childList:true,subtree:true});
+ var tareas=document.getElementById('tasks');
+ if(tareas){ /* Las tareas pueden reutilizar su botón: se observan sus cambios de texto. */
+   new MutationObserver(function(){
+     Array.prototype.forEach.call(tareas.children,function(x){if(mpUiEsTarea(x))mpUiRegistrar(x);});
+   }).observe(tareas,{childList:true,subtree:true,characterData:true});
+ }
+ window.addEventListener('admira:languagechange',function(){mpUiTodo();});
+}
+if(typeof document!=='undefined'){
+ if(document.body)mpUiIniciar();
+ else document.addEventListener('DOMContentLoaded',mpUiIniciar,{once:true});
+}
 
 /* ---- lo que el escritorio usa del módulo ---- */
 return {

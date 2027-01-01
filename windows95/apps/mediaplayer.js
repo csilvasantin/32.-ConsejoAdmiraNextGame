@@ -138,7 +138,9 @@ function mpResumenLista(){
 function mpPintarEstado(){
   var el=qs('#mpSt'); if(!el) return;
   var r=mpResumenLista(), base=MP.stBase||'';
-  el.textContent=r?(base?r+' · '+base:r):base; /* el resumen va delante: la barra recorta por la derecha */
+  var segTxt=mpSegmentoActualTexto();
+  el.textContent=r?(base?r+' · '+base:r):base;
+  if(segTxt) el.textContent=segTxt+(el.textContent?' · '+el.textContent:''); /* el segmento que suena, delante para que se vea */ /* el resumen va delante: la barra recorta por la derecha */
   mpListActualizar();
   if(r) mpPedirDuraciones();
 }
@@ -1345,6 +1347,14 @@ function mpUpdateTime(){
   var v=mpVid(), d=mpSeekDuration();
   var text=d?mpTimeText(Math.max(0,Math.min(d,Number(v.currentTime)||0)))+' / '+mpTimeText(d):'--:-- / --:--';
   if(el.textContent!==text) el.textContent=text;
+  mpEstadoSegmento();
+}
+var mpSegEstadoUltimo='';
+function mpEstadoSegmento(){
+  /* El segmento que suena cambia con la reproducción: se refresca la barra de estado solo cuando cambia. */
+  var t=mpSegmentoActualTexto();
+  if(t===mpSegEstadoUltimo) return;
+  mpSegEstadoUltimo=t; mpPintarEstado();
 }
 function mpThumb(){
   if(!MP.open) return;
@@ -1553,6 +1563,59 @@ document.addEventListener('admira-mp-pieza',function(e){
   det.previos=(Array.isArray(det.lista)?det.lista:(p?[p]:[])).map(conDur);
 });
 /* marcador no duplicado */
+/* Segmentador de vídeos largos del Admira Media Player, igual que Winamp (Carlos, 1-ene-2027):
+   un clic en un segmento salta a su inicio y el vídeo sigue entero; la barra de estado dice el segmento que suena. */
+function mpEnSeg(){
+  try{
+    if(window.AdmiraIdioma&&typeof window.AdmiraIdioma.lang==='function') return String(window.AdmiraIdioma.lang()).slice(0,2)==='en';
+    return String(localStorage.getItem('admiranext_expert_lang')||localStorage.getItem('xtanco_lang')||document.documentElement.lang||'es').slice(0,2)==='en';
+  }catch(e){ return false; }
+}
+function mpSaltarSegmento(d){
+  if(!Array.isArray(d.segmentos)||!d.segmentos.length)return;
+  var list=mpPlaylist(),i=list.findIndex(function(p){return mpIdStock(p)===d.id;});
+  if(i<0)return;
+  var k=Math.max(0,Math.min(d.segmentos.length-1,Number(d.indice)||0)),seg=d.segmentos[k];
+  var indice={id:d.id,lista:d.segmentos};
+  var actual=mpVid(),p=list[i],url=p&&mpSafeUrl(p.url);
+  if(!url)return;
+  var playing=MP.list[MP.piece];
+  MP.segmento=null;
+  if(actual&&MP.mode==='video'&&!MP.localPlaying&&!MP.swap&&playing&&mpIdStock(playing)===d.id&&actual.getAttribute('src')&&actual.readyState>=1){
+    MP.piece=i;MP.list=list;MP.playing=true;MP.paused=false;
+    try{actual.currentTime=seg.inicio;}catch(e2){}
+    actual.play().catch(function(){});
+  }else{
+    mpRestorePending=false;MP.localPlaying=false;MP.list=list;MP.piece=i;MP.t0=now();
+    MP.playing=true;MP.paused=false;MP.mode='video';
+    clearTimeout(MP.timer);clearTimeout(MP.timer2);
+    mpLoadVideo(url,{card:mpEnSeg()?'Loading segment…':'Cargando segmento…',onReady:function(){
+      var v=mpVid();
+      try{ if(v) v.currentTime=seg.inicio; }catch(e3){}
+      mpUpdateTime();
+    }});
+    var poner=function(){ var v=mpVid(); if(!v)return; var f=function(){ try{ v.currentTime=seg.inicio; }catch(e4){} mpUpdateTime(); }; if(v.readyState>=1) f(); else v.addEventListener('loadedmetadata',f,{once:true}); };
+    setTimeout(poner,0);
+  }
+  MP.indiceSeg=indice;
+  mpToggleIcon();mpPaintList();mpUpdateTime();
+  mpPintarEstado();
+}
+function mpSegmentoActualTexto(){
+  var actual0=MP.localPlaying?(MP.local&&MP.local.stock?MP.local:null):(MP.list&&MP.list[MP.piece]);
+  var id0=actual0?mpIdStock(actual0):'';
+  var pub=null; try{ pub=window.AdmiraMpIndices&&id0?window.AdmiraMpIndices[id0]:null; }catch(e){}
+  var ix=pub&&pub.length>=2?{id:id0,lista:pub}:MP.indiceSeg; if(!ix||!ix.lista||ix.lista.length<2) return '';
+  if(MP.segmento) return '';
+  var actual=MP.localPlaying?(MP.local&&MP.local.stock?MP.local:null):(MP.list&&MP.list[MP.piece]);
+  if(!actual||MP.mode!=='video'||mpIdStock(actual)!==ix.id) return '';
+  var v=mpVid(); if(!v||!isFinite(v.currentTime)) return '';
+  var t=v.currentTime, k=-1;
+  for(var j=0;j<ix.lista.length;j++){ if(t+0.25>=Number(ix.lista[j].inicio)) k=j; else break; }
+  if(k<0) return '';
+  var list=mpPlaylist(), i=list.findIndex(function(p){return mpIdStock(p)===ix.id;});
+  return (mpEnSeg()?'Segment ':'Segmento ')+(i>=0?(i+1)+'.':'')+(k+1)+' · '+ix.lista[k].titulo;
+}
 /* Segmentos: la misma fuente que el índice de Winamp. */
 function mpIdStock(p){
   if(!p)return '';
@@ -1594,11 +1657,16 @@ document.addEventListener('admira-mp-lista',function(e){
   var d=e.detail;if(!d)return;
   d.lista=mpPlaylist();
   d.durs=d.lista.map(function(p){return mpDurDe(p);});
-  d.sonando=MP.segmento?MP.segmento.lista[MP.segmento.i].clave:'';
+  d.sonando=MP.segmento&&MP.segmento.lista[MP.segmento.i]?MP.segmento.lista[MP.segmento.i].clave:'';
+  var actual=MP.localPlaying?(MP.local&&MP.local.stock?MP.local:null):(MP.list&&MP.list[MP.piece]);
+  var vv=mpVid();
+  d.actualId=actual&&MP.mode==='video'?mpIdStock(actual):'';
+  d.tiempo=vv&&isFinite(vv.currentTime)?vv.currentTime:NaN;
 });
 document.addEventListener('admira-mp-segmento',function(e){
   var d=e.detail;if(!d)return;
   if(d.accion==='seleccionar'){mpListSel=[];mpListAnchor=null;mpListMarcar();return;}
+  if(d.accion==='saltar'){ mpSaltarSegmento(d); return; }
   if(d.accion!=='reproducir'||!Array.isArray(d.segmentos)||!d.segmentos.length)return;
   var list=mpPlaylist(),i=list.findIndex(function(p){return mpIdStock(p)===d.id;});
   if(i<0)return;

@@ -400,6 +400,11 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #dirStage:fullscreen,#dirStage:-webkit-full-screen{background:#000}
 #dirStage:fullscreen iframe,#dirStage:-webkit-full-screen iframe{width:100%;height:100%}
 
+/* Contenidos v2 y submenús fijados con clic (Carlos 1-ene-2027 21:41) */
+#sub2 .ct-hoy{padding:3px 8px 2px;font:bold 11px/16px "MS Sans Serif",Tahoma,sans-serif;white-space:nowrap}
+#sub2 .mi.ct-item>span:last-child,#sub4 .mi.ct-item>span:last-child{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:360px}
+#smenu .mi.inicio-fijo,#sub .mi.inicio-fijo,#sub2 .mi.inicio-fijo,#sub3 .mi.inicio-fijo,#sub4 .mi.inicio-fijo{background:#000080;color:#fff;box-shadow:inset 1px 1px #000040}
+#sub .mi,#sub2 .mi,#sub3 .mi,#sub4 .mi,#sub5 .mi,#smenu .mi{touch-action:manipulation}
 </style>
 <link rel="stylesheet" href="/windows95/apps/winamp.css?v=8052-7986"><!-- #8052: estilos del WinAmp en su módulo -->
 <style>
@@ -17266,7 +17271,11 @@ function toggleSub(id,togId){
 
 /* ---------- menú Inicio ---------- */
 var START_SUB=null, START_SUB_T=null;
+/* Carlos 1-ene-2027 21:41: un clic (o un toque) en una carpeta del menú Inicio abre su submenú y lo deja fijo.
+   Sigue fijo al apartar el ratón; se cierra al pulsar fuera, con Escape, o cambia al pulsar otra entrada. */
+var START_FIJO=null;
 function closeStart(){
+  START_FIJO=null; if(typeof marcarFijadosInicio==='function') marcarFijadosInicio();
   qs('#smenu').classList.remove('open');
   hideStartSub(true);
   qs('#start').classList.remove('on');
@@ -17281,8 +17290,112 @@ function hideStartSub(now){
     START_SUB=null; hidePresSub();
     qsa('#smenu .mi').forEach(function(m){ m.classList.remove('hl'); });
   }
-  if(now) go(); else START_SUB_T=setTimeout(go,280);
+  if(now) go(); else if(!START_FIJO) START_SUB_T=setTimeout(go,280);
 }
+
+var INICIO_MENUS='#smenu,#sub,#sub2,#sub3,#sub4,#sub5';
+function nivelInicio(el){
+  var m=el&&el.closest?el.closest(INICIO_MENUS):null;
+  if(!m) return -1;
+  return ['smenu','sub','sub2','sub3','sub4','sub5'].indexOf(m.id);
+}
+function esCarpetaInicio(it){
+  if(!it||it.classList.contains('dis')) return false;
+  if(['mi-programs','mi-docs','mi-settings'].indexOf(it.id)>=0) return true;
+  return ['data-carpeta','data-carpeta2','data-carpeta3'].some(function(k){ return it.hasAttribute(k); });
+}
+function claveEntradaInicio(it){
+  return it.id||it.getAttribute('data-org-id')||it.getAttribute('data-mes')||it.getAttribute('data-dia')||it.getAttribute('data-carpeta2')||it.getAttribute('data-contenido')||it.textContent;
+}
+function marcarFijadosInicio(){
+  qsa('.inicio-fijo').forEach(function(x){ x.classList.remove('inicio-fijo'); });
+  if(!START_FIJO) return;
+  START_FIJO.camino.forEach(function(c, n){
+    var m=qs('#'+['smenu','sub','sub2','sub3','sub4','sub5'][n]); if(!m) return;
+    [].forEach.call(m.querySelectorAll(':scope > .mi'),function(it){
+      if(c&&esCarpetaInicio(it)&&claveEntradaInicio(it)===c){ it.classList.add('inicio-fijo'); }
+    });
+  });
+}
+function cablearFijadoInicio(){
+  // mouseenter no burbujea, pero sí pasa por la captura de los antecesores.
+  window.addEventListener('mouseenter',function(e){
+    var it=e.target; if(!it||!it.closest||!it.classList||!it.classList.contains('mi')) return;
+    var n=nivelInicio(it); if(n<0) return;
+    if(START_FIJO&&n<=START_FIJO.nivel){ e.stopImmediatePropagation(); }
+  },true);
+  // Evita que pasar por otra fila cierre un submenú fijado.
+  window.addEventListener('mouseover',function(e){
+    var t=e.target; if(!t||!t.closest||!START_FIJO) return;
+    var it=t.closest('.mi'); var n=nivelInicio(it||t); if(n<0) return;
+    if(it&&n<=START_FIJO.nivel) e.stopImmediatePropagation();
+  },true);
+
+  // Captura: registra el estado antes de que el clic abra o cierre el menú.
+  window.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var m=qs('#smenu'); if(!m||!m.classList.contains('open')) return;
+    if(t.closest('#start')) return;
+    var n=nivelInicio(t);
+    if(n<0){
+      if(!t.closest('.dynmenu')&&START_FIJO) closeStart();
+      return;
+    }
+    var it=t.closest('.mi');
+    if(!it){
+      // Pulsar el borde, la cabecera de hoy o un separador no cambia la carpeta fijada.
+      return;
+    }
+    if(esCarpetaInicio(it)){
+      if(ATAJO_MENU_SUPRIMIR) return;
+      var camino=[];
+      var previos=START_FIJO?START_FIJO.camino:[];
+      for(var k=0;k<n;k++){
+        var cont=qs('#'+['smenu','sub','sub2','sub3','sub4','sub5'][k]);
+        var hl=cont&&cont.querySelector(':scope > .mi.hl');
+        camino.push(previos[k]||(hl?claveEntradaInicio(hl):''));
+      }
+      camino.push(claveEntradaInicio(it));
+      START_FIJO={nivel:n,camino:camino};
+      if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
+      setTimeout(marcarFijadosInicio,0);
+    } else if(START_FIJO){
+      // Otra entrada que no es carpeta: se cierra el fijado. Si la entrada abre un elemento, su propio clic cierra el menú.
+      var antes=START_FIJO;
+      START_FIJO=null; marcarFijadosInicio();
+      setTimeout(function(){
+        if(!qs('#smenu').classList.contains('open')||START_FIJO) return;
+        if(n<antes.nivel||it.classList.contains('dis')){
+          // Se cierran los niveles que quedan por debajo de la entrada pulsada.
+          if(n===0) hideStartSub(true);
+          else if(n===1) hidePresSub();
+          else if(n===2) hideSub3();
+          else if(n===3) hideSub4();
+          else if(n===4) hideSub5();
+        }
+      },0);
+    }
+  },true);
+
+  window.addEventListener('keydown',function(e){
+    if(e.key!=='Escape'&&e.key!=='Esc') return;
+    var m=qs('#smenu');
+    if(m&&m.classList.contains('open')){ closeStart(); e.stopPropagation(); }
+  },true);
+
+  var comprobarDia=function(){
+    try{
+      var s2=qs('#sub2');
+      if(s2&&s2.style.display==='block'&&s2.getAttribute('data-kind')==='contenidos'){
+        var v=ctVista();
+        if(v&&CT.diaPintado!==v.hoy.dia) ctRefrescarMenus();
+      }
+    }catch(_){}
+  };
+  setInterval(comprobarDia,15000);
+  document.addEventListener('visibilitychange',comprobarDia);
+}
+
 function startPrograms(){
   return [
     {id:'readme',ico:'readme',label:'Léeme.txt',fn:function(){ openApp('readme'); }},
@@ -19290,10 +19403,7 @@ function showPresSub(anchor){
   var marcaPres=document.createComment('presentaciones'); s2.appendChild(marcaPres);
   PR_GUARDADAS.marca={nodo:marcaPres,anchor:anchor};
   cargarPresentacionesGuardadas();
-  var left=sub.offsetLeft+sub.offsetWidth-3, top=sub.offsetTop+anchor.offsetTop-3;
-  var maxW=(desk&&desk.offsetWidth)||DESK_W;
-  if(left+s2.offsetWidth>maxW+40) left=Math.max(0,sub.offsetLeft-s2.offsetWidth+3);
-  s2.style.left=left+'px'; ajustarMenuInicio(s2, top);
+  colocarSubmenu(s2, sub, anchor);
   qsa('#sub .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
 }
 /* Subcarpeta «Demos» de Inicio → Documentos (Carlos 16-dic-2026 10:00, t1335u): lista de win95-demos-lib.mjs en #sub2,
@@ -19330,10 +19440,7 @@ function showDemosSub(anchor){
   }
   else visibles.forEach(function(m){ fila(m,false); });
   s2.style.display='block';
-  var left=sub.offsetLeft+sub.offsetWidth-3, top=sub.offsetTop+anchor.offsetTop-3;
-  var maxW=(desk&&desk.offsetWidth)||DESK_W;
-  if(left+s2.offsetWidth>maxW+40) left=Math.max(0,sub.offsetLeft-s2.offsetWidth+3);
-  s2.style.left=left+'px'; ajustarMenuInicio(s2, top);
+  colocarSubmenu(s2, sub, anchor);
   qsa('#sub .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
 }
 /* Menús de Inicio dentro de la pantalla (Carlos 16-dic-2026 10:00, t1335u): si el submenú no cabe hacia abajo, se sube;
@@ -19357,10 +19464,49 @@ function hideSub5(){ var e=qs('#sub5'); if(e){ e.style.display='none'; e.innerHT
    Universidad y dentro Entrenos con los diferentes consejeros»). 2.º nivel: la carpeta «Entrenos» ▶; 3.er nivel (#sub3): un
    «Consejero <Nombre>» por consejero (Win95Demos.listEntrenos, desde HASHTAGS_CONSEJEROS), que abre el consejero que aprende. */
 function colocarSubmenu(nivel, padre, anchor){
-  var left=padre.offsetLeft+padre.offsetWidth-3, top=padre.offsetTop+anchor.offsetTop-3;
   var maxW=(desk&&desk.offsetWidth)||DESK_W;
-  if(left+nivel.offsetWidth>maxW+40) left=Math.max(0,padre.offsetLeft-nivel.offsetWidth+3);
-  nivel.style.left=left+'px'; ajustarMenuInicio(nivel, top);
+  nivel.style.maxWidth=Math.max(120,maxW-4)+'px';
+  nivel.style.boxSizing='border-box';
+  if(maxW<=700) nivel.style.maxWidth=Math.max(120,Math.min(maxW-4,300))+'px';
+  ajustarMenuInicio(nivel, padre.offsetTop+anchor.offsetTop-(padre.scrollTop||0)-3);
+  var w=Math.min(nivel.offsetWidth,maxW-4);
+  var left=padre.offsetLeft+padre.offsetWidth-3, top=padre.offsetTop+anchor.offsetTop-(padre.scrollTop||0)-3;
+  if(left+w<=maxW-2){ nivel.style.left=left+'px'; ajustarMenuInicio(nivel, top); return; }
+
+  /* Pantalla estrecha (vista Monitor): se busca la posición con menos solapamiento con los menús ya abiertos.
+     Si el submenú es muy alto, queda limitado y se desplaza. */
+  var H=(desk&&desk.offsetHeight)||DESK_H||(window.innerHeight||600);
+  if(maxW<=700&&nivel.offsetHeight>Math.round(H*0.45)){
+    nivel.style.maxHeight=Math.round(H*0.45)+'px'; nivel.style.overflowY='auto';
+  }
+  var h=Math.min(nivel.offsetHeight,H-4);
+  var ids=['smenu','sub','sub2','sub3','sub4','sub5'];
+  var n=ids.indexOf(nivel.id);
+  var otros=ids.slice(0,n<0?ids.length:n).map(function(id){return qs('#'+id);}).filter(function(o){
+    return o&&getComputedStyle(o).display!=='none'&&(o.id!=='smenu'||o.classList.contains('open'));
+  }).map(function(o){return {x:o.offsetLeft,y:o.offsetTop,w:o.offsetWidth,h:o.offsetHeight};});
+  var xs=[left,padre.offsetLeft-w+3,2,maxW-w-2,padre.offsetLeft,Math.round((maxW-w)/2)];
+  var ys=[top,padre.offsetTop-h-2,padre.offsetTop+padre.offsetHeight+2,top-h-1,top+anchor.offsetHeight+4,2,H-h-28];
+  otros.forEach(function(o){
+    xs.push(o.x+o.w+2,o.x-w-2,o.x,o.x+o.w-w);
+    ys.push(o.y-h-2,o.y+o.h+2,o.y);
+  });
+  var mejor=null;
+  xs.forEach(function(x0){ ys.forEach(function(y0){
+    var x=Math.max(2,Math.min(x0,maxW-w-2)), y=Math.max(2,Math.min(y0,H-h-2));
+    var coste=0;
+    otros.forEach(function(o){
+      var ix=Math.max(0,Math.min(x+w,o.x+o.w)-Math.max(x,o.x));
+      var iy=Math.max(0,Math.min(y+h,o.y+o.h)-Math.max(y,o.y));
+      coste+=ix*iy*4;
+    });
+    // Penaliza tapar la barra de tareas y da preferencia a estar cerca de la fila elegida.
+    coste+=Math.max(0,y+h-(H-26))*w*2;
+    coste+=(Math.abs(x-(padre.offsetLeft+padre.offsetWidth))+Math.abs(y-top))*12;
+    if(!mejor||coste<mejor.coste) mejor={x:x,y:y,coste:coste};
+  }); });
+  nivel.style.left=Math.round(mejor.x)+'px';
+  nivel.style.top=Math.round(mejor.y)+'px';
 }
 function showUniversidadSub(anchor){
   var sub=qs('#sub'), s2=qs('#sub2'); if(!sub||!s2||!anchor) return;
@@ -19403,7 +19549,7 @@ function showEntrenosSub(anchor){
    volcaremos todas las adaptaciones y los contenidos creados con carpetas separadas por mes y día».
    Contenidos (#sub2) ▶ meses (#sub3) ▶ días (#sub4) ▶ piezas del día (#sub5). Los datos vienen de
    /api/win95/contenidos (con sesión; la regla de inclusión está en win95-contenidos-lib.mjs) y se releen cada minuto. */
-var CT={datos:null,pendiente:null,ultima:0,error:''};
+var CT={datos:null,pendiente:null,ultima:0,error:'',diaPintado:''}, CT_MAX_HOY=12;
 var CT_CLASE={adaptacion:'Adaptación',version:'Versión gráfica',creado:'Contenido creado'};
 var CT_MEDIO={video:'Vídeo',imagen:'Imagen',audio:'Audio',pdf:'PDF',web:'Interactivo',texto:'Texto'};
 var CT_ICO={video:'media',imagen:'img',audio:'media',pdf:'txt',web:'txt',texto:'txt'};
@@ -19425,9 +19571,22 @@ function ctCargar(forzar){
   });
   return CT.pendiente;
 }
-function ctMeses(){ return (CT.datos&&CT.datos.meses)||[]; }
+/* Carlos 1-ene-2027 21:41: desde enero de 2027, un mes aparece cuando empieza. Lo de hoy (hora de Madrid) va
+   arriba, directamente; a medianoche pasa a su carpeta mes › día. Se calcula al pintar, sin tareas programadas. */
+function ctVista(){
+  if(!CT.datos) return null;
+  var L=window.Win95Contenidos;
+  if(L&&typeof L.vistaContenidos==='function') return L.vistaContenidos(CT.datos, Date.now());
+  return null;
+}
+function ctMeses(){ var v=ctVista(); return v?v.meses:[]; }
 function ctMes(mes){ return ctMeses().filter(function(m){ return m.mes===mes; })[0]||null; }
-function ctDia(dia){ var m=ctMes(String(dia).slice(0,7)); return m?(m.dias.filter(function(d){ return d.dia===dia; })[0]||null):null; }
+function ctDia(dia){
+  var v=ctVista(); if(!v) return null;
+  if(v.hoy.dia===dia) return v.hoy;
+  var m=v.meses.filter(function(x){ return x.mes===String(dia).slice(0,7); })[0]||null;
+  return m?(m.dias.filter(function(d){ return d.dia===dia; })[0]||null):null;
+}
 function ctFila(cont, o){
   var it=document.createElement('div'); it.className='mi'+(o.dis?' dis':'')+(o.cls?' '+o.cls:'');
   if(o.attr) Object.keys(o.attr).forEach(function(k){ it.setAttribute(k,o.attr[k]); });
@@ -19435,28 +19594,62 @@ function ctFila(cont, o){
   it.lastChild.textContent=o.label;
   if(o.title) it.title=o.title;
   if(o.flecha){ var fl=document.createElement('i'); fl.className='arr'; fl.textContent='▶'; it.appendChild(fl); }
-  if(!o.dis&&o.abrir){ it.addEventListener('mouseenter',function(){ o.abrir(it); }); it.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); o.abrir(it); }); }
+  if(!o.dis&&o.abrir){
+    it.addEventListener('mouseenter',function(){ o.abrir(it); });
+    it.addEventListener('click',function(e){
+      e.preventDefault(); e.stopPropagation();
+      var n=nivelInicio(it), hijo=qs('#'+['smenu','sub','sub2','sub3','sub4','sub5'][n+1]);
+      if(it.classList.contains('hl')&&hijo&&hijo.style.display==='block') return;
+      o.abrir(it);
+    });
+  }
   if(!o.dis&&o.fn){ it.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); closeStart(); o.fn(); }); }
   cont.appendChild(it);
   return it;
 }
 function ctVacio(cont, txt){ ctFila(cont,{ico:'txt',label:txt,dis:true}); }
 function ctEstado(){ if(CT.error) return CT.error; return CT.datos?'(Vacío)':'(Cargando…)'; }
-/* Si llegan datos nuevos con un nivel de Contenidos abierto, se repinta sin cerrar el menú. */
+/* Si llegan datos nuevos o cambia el día con Contenidos abierto, se repinta conservando las carpetas abiertas. */
 function ctRefrescarMenus(){
   var s2=qs('#sub2'); if(!s2||s2.style.display!=='block'||s2.getAttribute('data-kind')!=='contenidos') return;
-  var a2=qs('#sub .mi[data-carpeta="contenidos"]'); if(a2) showContenidosSub(a2, true);
+  var a2=qs('#sub .mi[data-carpeta="contenidos"]'); if(!a2) return;
+  var s3=qs('#sub3'), s4=qs('#sub4');
+  var mesEl=(s3&&s3.style.display==='block')?qs('#sub2 .mi.hl[data-mes]'):null;
+  var diaEl=(s4&&s4.style.display==='block')?qs('#sub3 .mi.hl[data-dia]'):null;
+  var mes=mesEl&&mesEl.getAttribute('data-mes'), dia=diaEl&&diaEl.getAttribute('data-dia');
+  var scroll=s2.scrollTop;
+  showContenidosSub(a2, true);
+  s2.scrollTop=scroll;
+  if(mes){
+    var m=qs('#sub2 .mi[data-mes="'+mes+'"]');
+    if(m){ showContenidosMesSub(m, mes);
+      if(dia){ var d=qs('#sub3 .mi[data-dia="'+dia+'"]'); if(d) showContenidosDiaSub(d, dia); }
+    }
+  }
+  marcarFijadosInicio();
 }
 function showContenidosSub(anchor, mantener){
   var sub=qs('#sub'), s2=qs('#sub2'); if(!sub||!s2||!anchor) return;
   if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
   hideSub3(); s2.innerHTML=''; s2.setAttribute('data-kind','contenidos');
-  var meses=ctMeses();
-  if(!meses.length) ctVacio(s2, ctEstado());
-  meses.forEach(function(m){
-    ctFila(s2,{ico:'folder',label:m.etiqueta,flecha:true,attr:{'data-carpeta2':'contenidos-mes','data-mes':m.mes},title:m.total+' contenido(s)',abrir:function(it){ showContenidosMesSub(it, m.mes); }});
-  });
-  ctFila(s2,{ico:'folder',label:'Ver todos en una ventana',attr:{'data-ct-todos':'1'},fn:function(){ openContenidosCarpeta(null); }});
+  var v=ctVista();
+  CT.diaPintado=v?v.hoy.dia:'';
+  if(!v) ctVacio(s2, CT.error||'(Cargando…)');
+  else {
+    var cab=document.createElement('div'); cab.className='ct-hoy'; cab.setAttribute('data-ct-hoy',v.hoy.dia);
+    cab.textContent='Hoy · '+v.hoy.etiqueta; s2.appendChild(cab);
+    if(!v.hoy.elementos.length) ctVacio(s2,'(Hoy todavía no hay contenidos)');
+    v.hoy.elementos.slice(0,CT_MAX_HOY).forEach(function(e){
+      ctFila(s2,{ico:ctIco(e),label:ctEtiquetaPieza(e),cls:'ct-item',attr:{'data-contenido':e.id},title:(CT_CLASE[e.clase]||'')+' · '+(CT_MEDIO[e.medio]||'')+' · '+e.hora,fn:function(){ openContenido(e); }});
+    });
+    if(v.hoy.elementos.length>CT_MAX_HOY) ctVacio(s2,'y '+(v.hoy.elementos.length-CT_MAX_HOY)+' más en la carpeta de hoy');
+    ctFila(s2,{ico:'folder',label:'Abrir contenidos de hoy',attr:{'data-ct-carpeta':v.hoy.dia},fn:function(){ openContenidosCarpeta(v.hoy.dia); }});
+    var sep=document.createElement('div'); sep.className='msep'; s2.appendChild(sep);
+    v.meses.forEach(function(m){
+      ctFila(s2,{ico:'folder',label:m.etiqueta,flecha:true,attr:{'data-carpeta2':'contenidos-mes','data-mes':m.mes},title:m.total+' contenido(s)',abrir:function(it){ showContenidosMesSub(it, m.mes); }});
+    });
+    ctFila(s2,{ico:'folder',label:'Ver todos en una ventana',attr:{'data-ct-todos':'1'},fn:function(){ openContenidosCarpeta(null); }});
+  }
   s2.style.display='block';
   colocarSubmenu(s2, sub, anchor);
   qsa('#sub .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
@@ -19467,7 +19660,7 @@ function showContenidosMesSub(anchor, mes){
   if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
   hideSub4(); s3.innerHTML=''; s3.setAttribute('data-kind','contenidos');
   var m=ctMes(mes);
-  if(!m||!m.dias.length) ctVacio(s3, ctEstado());
+  if(!m||!m.dias.length) ctVacio(s3, (CT.error&&!CT.datos)?CT.error:'(Aún no hay días archivados)');
   else m.dias.forEach(function(d){
     ctFila(s3,{ico:'folder',label:d.etiqueta,flecha:true,attr:{'data-carpeta3':'contenidos-dia','data-dia':d.dia},title:d.total+' contenido(s)',abrir:function(it){ showContenidosDiaSub(it, d.dia); }});
   });
@@ -19484,13 +19677,14 @@ function showContenidosDiaSub(anchor, dia){
   ctFila(s4,{ico:'folder',label:'Abrir carpeta del día',attr:{'data-ct-carpeta':dia},fn:function(){ openContenidosCarpeta(dia); }});
   if(!d||!d.elementos.length) ctVacio(s4, ctEstado());
   else d.elementos.forEach(function(e){
-    ctFila(s4,{ico:ctIco(e),label:ctEtiquetaPieza(e),flecha:true,cls:'ct-item',attr:{'data-carpeta4':'contenido','data-contenido':e.id},title:(CT_CLASE[e.clase]||'')+' · '+(CT_MEDIO[e.medio]||'')+' · '+e.hora,abrir:function(it){ showContenidoAcciones(it, e); }});
+    var it=ctFila(s4,{ico:ctIco(e),label:ctEtiquetaPieza(e),cls:'ct-item',attr:{'data-carpeta4':'contenido','data-contenido':e.id},title:(CT_CLASE[e.clase]||'')+' · '+(CT_MEDIO[e.medio]||'')+' · '+e.hora,fn:function(){ openContenido(e); }});
+    it.addEventListener('mouseenter',function(){ showContenidoAcciones(it, e); });
   });
   s4.style.display='block';
   colocarSubmenu(s4, s3, anchor);
   qsa('#sub3 .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
 }
-/* 5.º nivel: abrir la pieza (un clic en la pieza también la abre) o ir a su ficha del Stock. */
+/* 5.º nivel: al pasar por la pieza permite abrirla o ir a su ficha del Stock; un clic o un toque en la pieza la abre. */
 function showContenidoAcciones(anchor, e){
   var s4=qs('#sub4'), s5=qs('#sub5'); if(!s4||!s5||!anchor) return;
   s5.innerHTML='';
@@ -19499,7 +19693,6 @@ function showContenidoAcciones(anchor, e){
   s5.style.display='block';
   colocarSubmenu(s5, s4, anchor);
   qsa('#sub4 .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
-  anchor.addEventListener('click',function(){ closeStart(); openContenido(e); },{once:true});
 }
 /* Visor Win95 de una pieza: imagen, vídeo, audio, PDF o texto, con enlace a su ficha del Stock. */
 function openContenido(e){
@@ -19525,7 +19718,7 @@ var CTV={sort:'hora',dir:-1,anchos:{}};
 function ctValor(e,k){ if(k==='num') return Number(e.num)||0; if(k==='clase') return CT_CLASE[e.clase]||e.clase; if(k==='medio') return CT_MEDIO[e.medio]||e.medio; if(k==='dia') return e.dia; return String(e[k]||''); }
 function openContenidosCarpeta(dia){
   var d=dia?ctDia(dia):null;
-  var lista=dia?((d&&d.elementos)||[]):ctMeses().reduce(function(a,m){ m.dias.forEach(function(x){ a=a.concat(x.elementos); }); return a; },[]);
+  var vistaCT=ctVista(); var lista=dia?((d&&d.elementos)||[]):(vistaCT?vistaCT.hoy.elementos.slice():[]).concat(ctMeses().reduce(function(a,m){ m.dias.forEach(function(x){ a=a.concat(x.elementos); }); return a; },[]));
   var titulo=dia?((d&&d.etiqueta)||dia)+' - Contenidos':'Contenidos';
   enVentana('contenidoscarpetaw', titulo, 'folder', 0, 0, Math.min(DESK_W-30,760), Math.min(DESK_H-40,440), '<div class="ct-tabla"><table><colgroup></colgroup><thead><tr></tr></thead><tbody></tbody></table></div><div class="ct-pie"><span data-ct-total></span><span style="margin-left:auto">Doble clic en una fila para abrirla</span></div>');
   var w=qs('#contenidoscarpetaw'); if(!w) return;
@@ -19574,6 +19767,7 @@ function ctPintarCarpeta(w, lista){
   });
   var t=qs('[data-ct-total]',w); if(t) t.textContent=lista.length+' objeto(s)'+(CT.error?' · '+CT.error:'');
 }
+if(typeof window!=='undefined'){ window.addEventListener('win95-contenidos-ready',function(){ try{ ctRefrescarMenus(); }catch(_){} }); }
 if(typeof window!=='undefined'){ window.Win95ContenidosUI={cargar:ctCargar,abrir:openContenido,carpeta:openContenidosCarpeta,estado:CT}; }
 /* Ventana de la presentación: ocupa todo el escritorio (Monitor o Extended). */
 function prLayout(){
@@ -23072,7 +23266,18 @@ function fillStartSub(kind){
         carp.setAttribute('data-carpeta',d.carpeta);
         var fl=document.createElement('i'); fl.className='arr'; fl.textContent='▶'; carp.appendChild(fl);
         carp.addEventListener('mouseenter',function(){ d.openSub(carp); });
-        carp.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); d.openSub(carp); });
+        carp.addEventListener('click',function(e){
+          e.preventDefault(); e.stopPropagation();
+          var s2=qs('#sub2');
+          if(s2&&s2.style.display==='block'&&carp.classList.contains('hl')){
+            if(d.carpeta==='contenidos'){
+              var v=ctVista();
+              if(v&&CT.diaPintado!==v.hoy.dia) ctRefrescarMenus();
+            }
+            return;
+          }
+          d.openSub(carp);
+        });
       } else {
         item(d.ico,d.label,d.fn,false,d.app||d.demoId||null,!!d.shortcut,d,'menu:docs');
       }
@@ -23108,7 +23313,13 @@ function buildStart(){
   Object.keys(fly).forEach(function(id){
     var el=qs('#'+id); if(!el) return;
     el.addEventListener('mouseenter',function(){ if(qs('#smenu').classList.contains('open')) fly[id](); });
-    el.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(qs('#smenu').classList.contains('open')) fly[id](); });
+    el.addEventListener('click',function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(!qs('#smenu').classList.contains('open')) return;
+      var sub=qs('#sub'), kind={'mi-programs':'programs','mi-docs':'docs','mi-settings':'settings'}[id];
+      if(sub&&sub.style.display==='block'&&sub.getAttribute('data-kind')===kind){ if(START_SUB_T){clearTimeout(START_SUB_T);START_SUB_T=null;} return; }
+      fly[id]();
+    });
   });
   wireHelp();
   qs('#mi-help').addEventListener('click',function(){ closeStart(); openHelp(); });
@@ -23152,6 +23363,7 @@ function buildStart(){
     var to=e.relatedTarget; if(to&&(to===sub||(to.closest&&to.closest('#sub,#sub2,#sub3,#sub4,#sub5,#smenu,.dynmenu')))) return;
     hideStartSub();
   });
+  cablearFijadoInicio();
   stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#sub2,#sub3,#sub4,#sub5,#start,#deskfindw,#dispw,#tbmenu,#taskbar,.dynmenu')) closeStart(); },true);
   wireFindDialogs(); wireDisplayProps(); wireTaskbarProps(); wireTaskMenu();
   wireAdmiraDirector();
@@ -24740,8 +24952,9 @@ window.IcqgramInternosPuente={
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
   /* Inicio > Documentos > Contenidos (1-ene-2027, pt1459u): adaptaciones y contenidos creados por mes y día. */
-  import * as Win95Contenidos from '/win95-contenidos-lib.mjs?v=20270101-contenidos';
+  import * as Win95Contenidos from '/win95-contenidos-lib.mjs?v=20270101-contenidos-v2';
   window.Win95Contenidos = Win95Contenidos;
+  window.dispatchEvent(new Event('win95-contenidos-ready'));
   window.Win95DemoCunao = Win95DemoCunao;
   window.Win95DemoFullscreen = Win95DemoFullscreen;
   window.Win95DemoMatrix = Win95DemoMatrix;

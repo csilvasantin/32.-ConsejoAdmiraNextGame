@@ -1195,6 +1195,10 @@
     if(/screensaver|salvapantallas/i.test(p))return;
     var state=marcos.get(d);
     var cargar=d.readyState;
+    if((p==='/help/'||p==='/help/index.html')&&d.documentElement.lang!==lang){
+      d.documentElement.lang=lang;
+      state=null;
+    }
     if(!state||state.lang!==lang||state.ready!==cargar){
       marcos.set(d,{lang:lang,ready:cargar});
       if(p==='/windows95/demo-streamdeck-nube.html'){

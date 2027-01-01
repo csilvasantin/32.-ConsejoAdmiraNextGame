@@ -525,6 +525,11 @@ async function main(){
   try{
     await launch();
     const results=await Promise.all([runRoute('/win95/','es'),runRoute('/windows95/','en')]);
+    for(const r of results){
+      const help=r.records.filter(e=>e.where.startsWith('iframe /help/')&&e.where!=='iframe /help/ html @document.title');
+      const contents=help.filter(e=>/#comandos|#consejeros/.test(e.where));
+      if(contents.length<50)throw new Error(r.route+': no se pudo leer la ayuda integrada /help/; cobertura incompleta.');
+    }
     const dicts=buildPairs(results);
     const failures=new Map();let checked=0;const unique=new Set();
     for(const r of results)for(const rec of r.records){

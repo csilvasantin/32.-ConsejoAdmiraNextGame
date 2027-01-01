@@ -83,21 +83,41 @@ async function videoDeStock(id, f) {
 export async function capitulosDeContenido(id, f = fetch) {
   let video = "";
   let capitulos = [];
+  let temporal = false;
   try {
     video = await videoDeStock(id, f);
     if (video) {
-      const r = await f("https://www.youtube.com/watch?v=" + video + "&hl=en", {
-        headers: { "user-agent": UA, "accept-language": "en-US,en;q=0.9", cookie: "SOCS=CAI; CONSENT=YES+1", accept: "text/html" },
-        signal: AbortSignal.timeout(12000),
-      });
-      if (r.ok) capitulos = capitulosDeYoutube(await r.text());
+      const r = await capitulosLib.leerCapitulosYoutube(video, f);
+      capitulos = r.capitulos;
+      temporal = r.temporal;
     }
-  } catch { /* se prueba la copia de respaldo */ }
+  } catch { /* se prueba la copia de respaldo */ temporal = true; }
   if (capitulos.length < 2 && typeof capitulosLib.capitulosRespaldo === "function") {
     const rb = capitulosLib.capitulosRespaldo(id, video);
     if (rb && rb.capitulos && rb.capitulos.length >= 2) { capitulos = rb.capitulos; video = video || rb.video; }
   }
-  return { video, capitulos };
+  return { video, capitulos, ...(temporal && capitulos.length < 2 ? { temporal: true } : {}) };
+}
+
+/** Conserva los capítulos encontrados por el segmentador en el índice existente, en el almacén que este lee. */
+export async function guardarCapitulosSegmentador(env, almacen, id, capitulos, meta = {}) {
+  const guardarEn = async (store) => {
+    if (!store || typeof store.put !== "function") return;
+    try {
+      const previo = normalizarIndice(await leerJSON(store, PREFIJO_KV + id), id);
+      const yaEstaban = previo.canciones.filter((c) => c.fuente === "capitulos").length;
+      if (yaEstaban >= capitulos.length) return;
+      const nuevo = fusionarCanciones(previo, cancionesDeCapitulos(capitulos, Number(meta.duracionSeg) || previo.duracionSeg || 0, partirCapitulo), { idContenido: id, ...meta });
+      await store.put(PREFIJO_KV + id, JSON.stringify(nuevo));
+      const lista = await leerJSON(store, CLAVE_LISTA_KV);
+      const ids = Array.isArray(lista) ? lista.filter((x) => x !== id) : [];
+      ids.push(id);
+      await store.put(CLAVE_LISTA_KV, JSON.stringify(ids.slice(-MAX_CONTENIDOS_LISTA)));
+    } catch { /* los capítulos se siguen mostrando aunque no se puedan guardar */ }
+  };
+  const principal = kv(env);
+  await guardarEn(almacen);
+  if (principal && principal !== almacen) await guardarEn(principal);
 }
 
 async function indexarCapitulos(env, id, capitulos, meta) {

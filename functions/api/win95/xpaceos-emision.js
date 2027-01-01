@@ -14,7 +14,7 @@
  * Nunca público, invitados ni kiosco. Sin IPs ni claves.
  */
 import { sesion } from "../../_lanzadera.js";
-import { capitulosDeContenido } from "../musicologo/indice.js";
+import { capitulosDeContenido, guardarCapitulosSegmentador } from "../musicologo/indice.js";
 import { PREFIJO_KV as PREFIJO_INDICE, normalizarIndice as normalizarIndiceSegmentos } from "../../../win95-musicologo-indice-lib.mjs";
 import { idYoutubeDe } from "../../../win95-musicologo-capitulos-lib.mjs";
 import { kvAsignacion } from "../../_win95-asignacion.js";
@@ -393,11 +393,40 @@ async function cambiarAudio(env, f, b, ahora) {
 
 // Mismos capítulos e índice que Winamp (El Musicólogo), con el acceso propio de XpaceOS.
 const segmentosCache = new Map();
+const falloTransitorioSeg = (status) => status === 408 || status === 425 || status === 429 || status >= 500;
+
+/** Metadatos del segmentador: reintentos limitados con espera creciente para fallos temporales. */
+function lectorSegmentos(estado) {
+  return async (f, url, ms = 6000) => {
+    const esperas = [300];
+    for (let intento = 0; intento <= esperas.length; intento++) {
+      let temporal = false;
+      try {
+        const r = await f(url, { headers: { accept: "application/json" }, credentials: "omit", redirect: "manual", signal: AbortSignal.timeout(ms) });
+        if (r.ok) return await r.json();
+        temporal = falloTransitorioSeg(r.status);
+        try { await r.body?.cancel(); } catch {}
+      } catch { temporal = true; }
+      if (!temporal) return null;
+      if (intento === esperas.length) { estado.temporal = true; return null; }
+      await new Promise((resolve) => setTimeout(resolve, esperas[intento]));
+    }
+    return null;
+  };
+}
+
 async function estadoSegmentos(env, f, url, ahora) {
   const id = idStock(url.searchParams.get("segmentos"));
   if (!id) return json({ ok: false, error: "datos" }, 400);
   const duracion = Math.max(0, Number(url.searchParams.get("duracion")) || 0);
   let datos = segmentosCache.get(id);
+  const estado = { temporal: false };
+  const traerSeg = lectorSegmentos(estado);
+  const capitulosSeg = async (sid, ff) => {
+    const r = await capitulosDeContenido(sid, ff);
+    if (r && r.temporal) estado.temporal = true;
+    return r;
+  };
   if (!datos || ahora - datos.at >= (datos.segmentos.length ? 6 * 3600000 : 180000)) {
     const store = kvAsignacion(env);
     let canciones = [], fuente = "indice";
@@ -407,15 +436,15 @@ async function estadoSegmentos(env, f, url, ahora) {
         if (raw) canciones = normalizarIndiceSegmentos(typeof raw === "string" ? JSON.parse(raw) : raw, id).canciones;
       } catch {}
     }
-    const meta = await traer(f, STOCK + id + "/meta.json", 8000);
-    if (!meta && canciones.length < 2) return json({ ok: false, error: "pieza" }, 404);
+    const meta = await traerSeg(f, STOCK + id + "/meta.json", 8000);
+    if (!meta && canciones.length < 2) return estado.temporal ? json({ ok: false, error: "pieza", temporal: true }, 503) : json({ ok: false, error: "pieza" }, 404);
     if (canciones.length < 2 && meta && ["video", "animation"].includes(String(meta.type))) {
       const propias = Array.isArray(meta.chapters) ? meta.chapters : Array.isArray(meta.capitulos) ? meta.capitulos : [];
       if (propias.length >= 2) {
         canciones = propias.map((x) => ({ titulo: x.titulo || x.title, inicioSeg: Number(x.inicio ?? x.inicioSeg ?? x.start_time), finSeg: x.fin ?? x.finSeg ?? x.end_time ?? null }));
         fuente = "stock";
       } else if (idYoutubeDe(meta.prompt) || idYoutubeDe(meta.comment) || idYoutubeDe(meta.externalRef)) {
-        const r = await capitulosDeContenido(id, f);
+        const r = await capitulosSeg(id, f);
         const caps = r.capitulos || [];
         canciones = caps.map((x, i) => ({
           titulo: String(x.titulo || "").replace(/^[0-9]{1,3}[.)]+[ ]*/, "").trim(),
@@ -436,13 +465,22 @@ async function estadoSegmentos(env, f, url, ahora) {
     datos = { at: ahora, segmentos: segmentos.length >= 2 ? segmentos : [], fuente };
     // Copia de otro formato sin capítulos propios: los del original enlazado por par-<id>.
     if (datos.segmentos.length < 2 && meta && ["video", "animation"].includes(String(meta.type)) && paresDe(meta, id).length) {
-      const par = await segmentosDePar({ id, meta, store, f, traer, capitulosDeContenido });
+      const par = await segmentosDePar({ id, meta, store, f, traer: traerSeg, capitulosDeContenido: capitulosSeg });
       if (par && par.segmentos.length >= 2) {
         par.duracionCopia = duracionMetaSeg(meta);
         par.recorte = recorteDe(meta);
         delete par.tags;
         datos = { at: ahora, segmentos: par.segmentos, fuente: par.fuente, par };
       }
+    }
+    if (datos.segmentos.length < 2 && estado.temporal) return json({ ok: false, error: "segmentos", temporal: true }, 503);
+    if (store && datos.segmentos.length >= 2 && (datos.fuente === "youtube" || (datos.par && datos.par.fuente === "par-youtube"))) {
+      const origen = datos.par ? datos.par.origen : id;
+      const caps = datos.segmentos.map((x) => ({ inicio: x.inicio, titulo: x.titulo }));
+      await guardarCapitulosSegmentador(env, store, origen, caps, {
+        duracionSeg: datos.par ? Number(datos.par.duracionOriginal) || 0 : duracion || duracionMetaSeg(meta),
+        tituloContenido: datos.par ? "" : String((meta && (meta.title || meta.titulo)) || ""),
+      });
     }
     if (segmentosCache.size > 300) segmentosCache.delete(segmentosCache.keys().next().value);
     segmentosCache.set(id, datos);

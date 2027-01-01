@@ -7,7 +7,7 @@
  * Antes solo se montaba al abrir la vista Planeta de XpaceOS; aquí se monta siempre con el escritorio,
  * sin depender de XpaceOS, y añade sus estilos a la lista del Media Player.
  */
-import { montarSegmentos, CSS_PREVIO } from "./win95-xpaceos-previo.mjs?v=20270101-segmentador-v2";
+import { montarSegmentos, CSS_PREVIO } from "./win95-xpaceos-previo.mjs?v=20270101-segmentador-v3";
 
 function estilos() {
   if (document.getElementById("mpSegmentosEstilo")) return;

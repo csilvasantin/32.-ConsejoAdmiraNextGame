@@ -10,7 +10,7 @@
 import { verificar, leerCookie } from "../../_puerta.js";
 import { vigente as vigenteDispositivo } from "../../_dispositivos.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
-import { idYoutubeDe, idStockDe, capitulosDeYoutube, capituloEn, capitulosRespaldo } from "../../../win95-musicologo-capitulos-lib.mjs";
+import { idYoutubeDe, idStockDe, leerCapitulosYoutube, capituloEn, capitulosRespaldo } from "../../../win95-musicologo-capitulos-lib.mjs";
 import { entornoCapitulos, normalizarCapitulos } from "../../../win95-musicologo-sync-lib.mjs";
 
 const STOCK_INDEX = "https://stock.admira.store/stock/index.json";
@@ -55,13 +55,10 @@ async function videoDeStock(id, f) {
 async function capitulosDeVideo(video, f) {
   const c = capitulosCache.get(video);
   if (c && Date.now() - c.at < 6 * 60 * 60 * 1000) return c.capitulos;
-  const r = await f("https://www.youtube.com/watch?v=" + video + "&hl=en", {
-    headers: { "user-agent": UA, "accept-language": "en-US,en;q=0.9", cookie: "SOCS=CAI; CONSENT=YES+1", accept: "text/html" },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!r.ok) throw new Error("youtube " + r.status);
-  const capitulos = capitulosDeYoutube(await r.text());
-  capitulosCache.set(video, { at: Date.now(), capitulos });
+  const r = await leerCapitulosYoutube(video, f);
+  if (r.error && r.capitulos.length < 2) throw r.error;
+  const capitulos = r.capitulos;
+  if (capitulos.length >= 2) capitulosCache.set(video, { at: Date.now(), capitulos });
   return capitulos;
 }
 

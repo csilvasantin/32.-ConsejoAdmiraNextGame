@@ -135,15 +135,139 @@ function mpResumenLista(){
   else total='total: duración aún desconocida';
   return (idx>=0?'Cápsula '+(idx+1)+'/'+n:n+(n===1?' cápsula':' cápsulas'))+' · '+total;
 }
+/* ES/EN de la barra de estado. Se traducen solo los textos del reproductor; títulos, archivos y hashtags se conservan. */
+var MP_ESTADO_EN={
+ 'Listo':'Ready',
+ 'Error de reproducción':'Playback error',
+ 'Sin hashtag':'No hashtag',
+ 'Sin conectar: falta la pantalla de admira.tv':'Not connected: the admira.tv screen is missing',
+ 'En pausa':'Paused',
+ 'Detenido':'Stopped',
+ 'Cargando playlist…':'Loading playlist…',
+ 'Playlist vacía · 0/0':'Empty playlist · 0/0',
+ 'Repetir pieza: activado':'Repeat item: on',
+ 'Repetir pieza: desactivado':'Repeat item: off',
+ 'Llenar · recorta los bordes, sin deformar':'Fill · crops the edges without distortion',
+ 'Ajustar · muestra la pieza completa, sin deformar':'Fit · shows the entire item without distortion',
+ 'Esta pieza no tiene un enlace público para copiar':'This item has no public link to copy',
+ 'No se pudo copiar · consulta el enlace en Archivo → Propiedades':'Could not copy · see the link in File → Properties',
+ 'Enlace de la pieza copiado':'Item link copied',
+ 'Esta pieza no se puede mandar a los ventiladores (solo vídeo o imagen del Stock)':'This item cannot be sent to the fans (only Stock videos or images)',
+ 'Admira Media Player · contenidos de admira.studio':'Admira Media Player · content from admira.studio',
+ 'Archivo no compatible: arrastra un vídeo, audio o imagen.':'Unsupported file: drag a video, audio file or image onto the player.',
+ 'Importar: busca en Napster (admira.studio) y elige un resultado':'Import: search Napster (admira.studio) and choose a result',
+ 'Sin vídeos. Descárgalos desde Napster.':'No videos. Download them from Napster.',
+ 'Cargando segmento…':'Loading segment…'
+};
+function mpTitulosEstado(){
+ var out=[], lista=[];
+ try{ lista=mpPlaylist()||[]; }catch(e){ lista=MP.list||[]; }
+ lista=(lista||[]).concat(MP.list||[],MP.piece!=null&&MP.list?[MP.list[MP.piece]]:[],MP.local?[MP.local]:[]);
+ if(MP.segmento&&MP.segmento.lista) lista=lista.concat(MP.segmento.lista);
+ for(var i=0;i<lista.length;i++){
+   var t=lista[i]&&lista[i].titulo;
+   if(t){ t=String(t); if(out.indexOf(t)<0) out.push(t); }
+ }
+ return out.sort(function(a,b){ return b.length-a.length; });
+}
+function mpTituloEstadoEn(t){
+ if(t==='Archivo local') return 'Local file';
+ if(/^Pieza del Stock [A-Za-z0-9_-]+$/.test(t)) return t.replace('Pieza del Stock ','Stock item ');
+ return t;
+}
+function mpSufijoEstadoEn(s){
+ return s.split(' · ').map(function(x){
+   if(x==='desde admira.studio') return 'from admira.studio';
+   return x;
+ }).join(' · ');
+}
+function mpErrorEstadoEn(s){
+ var errores={
+  'El pase caducó: vuelve a mandar':'The pass expired: send it again',
+  'Falta el pase':'Missing pass',
+  'Permite ventanas emergentes de admira.store':'Allow pop-ups from admira.store',
+  'No llegó el pase de admira.store':'The pass from admira.store did not arrive',
+  'Tu acceso a admira.store es de solo lectura':'Your access to admira.store is read-only'
+ };
+ if(Object.prototype.hasOwnProperty.call(errores,s)) return errores[s];
+ return s.replace(/^admira\.store respondió (\d+)$/,'admira.store responded $1')
+   .replace(/^No se pudo obtener el pase(.*)$/,'Could not get the pass$1')
+   .replace(/^Sin pase(.*)$/,'No pass$1');
+}
+function mpEstadoEn(texto){
+ var s=String(texto||''), m;
+ if(!s) return s;
+ var titulos=mpTitulosEstado();
+
+ /* Mensajes con título incorporado: se cambia únicamente el prefijo del reproductor. */
+ if(s.indexOf('Cargando ')===0){
+   m=/^Cargando del Stock de admira\.studio · id (.+)$/.exec(s);
+   if(m) return 'Loading from admira.studio Stock · id '+m[1];
+   for(var a=0;a<titulos.length;a++){
+     var t=titulos[a], pre='Cargando '+t;
+     if(s.indexOf(pre+' · ')===0) return 'Loading '+mpTituloEstadoEn(t)+' · '+mpSufijoEstadoEn(s.slice(pre.length+3));
+   }
+   m=/^Cargando (#[^\s]+) · (.*)$/.exec(s);
+   if(m) return 'Loading '+m[1]+' · '+mpSufijoEstadoEn(m[2]);
+ }
+ if(s.indexOf('Segmento · ')===0) return 'Segment · '+s.slice('Segmento · '.length);
+
+ /* El título o nombre del archivo suele ir delante de la etiqueta y del origen. */
+ for(var i=0;i<titulos.length;i++){
+   var tit=titulos[i];
+   if(s.indexOf(tit+' · ')!==0) continue;
+   var resto=s.slice(tit.length+3);
+   if(resto.charAt(0)==='#'||/^(local|Stock)(?: · |$)/.test(resto)||(MP.local&&MP.local.etiqueta&&(resto===String(MP.local.etiqueta)||resto.indexOf(String(MP.local.etiqueta)+' · ')===0))){
+     resto=mpSufijoEstadoEn(resto)
+       .replace(/(^| · )Abierto el primer archivo compatible\. /,'$1Opened the first compatible file. ')
+       .replace(/Solo en esta sesión; no se sube al catálogo\.$/,'This session only; not uploaded to the catalogue.');
+     return mpTituloEstadoEn(tit)+' · '+resto;
+   }
+ }
+ if(Object.prototype.hasOwnProperty.call(MP_ESTADO_EN,s)) return MP_ESTADO_EN[s];
+ m=/^Archivo local · (.*)$/.exec(s);
+ if(m) return 'Local file · '+m[1]
+   .replace(/(^| · )Abierto el primer archivo compatible\. /,'$1Opened the first compatible file. ')
+   .replace(/Solo en esta sesión; no se sube al catálogo\.$/,'This session only; not uploaded to the catalogue.');
+ m=/^Conectando con admira\.tv…(.*)$/.exec(s); if(m) return 'Connecting to admira.tv…'+m[1];
+ m=/^Canal (.*)$/.exec(s); if(m) return 'Channel '+mpSufijoEstadoEn(m[1]);
+ m=/^Escala (.+) %( · ajustada al escritorio)?$/.exec(s); if(m) return 'Scale '+m[1]+' %'+(m[2]?' · fitted to desktop':'');
+ m=/^Mandando a (?:el ventilador (\d+)|los 7 ventiladores)…$/.exec(s); if(m) return 'Sending to '+(m[1]?'fan '+m[1]:'all 7 fans')+'…';
+ m=/^En (?:el ventilador (\d+)|los 7 ventiladores) de AdmiraNeXT05 · llega en unos segundos$/.exec(s);
+ if(m) return 'Sent to '+(m[1]?'fan '+m[1]:'all 7 fans')+' on AdmiraNeXT05 · arriving in a few seconds';
+ m=/^No se pudo mandar: ([\s\S]*)$/.exec(s); if(m) return 'Could not send: '+mpErrorEstadoEn(m[1]);
+ m=/^Lista: (\d+) vídeos · (.*)$/.exec(s); if(m) return 'Playlist: '+m[1]+' videos · '+m[2];
+ m=/^En pausa · (.*)$/.exec(s); if(m) return 'Paused · '+m[1];
+ m=/^Error de reproducción · (.*)$/.exec(s); if(m) return 'Playback error · '+m[1];
+ m=/^En directo desde admira\.tv · (.*)$/.exec(s); if(m) return 'Live from admira.tv · '+m[1];
+ if(s.charAt(0)==='#') return mpSufijoEstadoEn(s);
+ m=/^(.*?) · (#[\s\S]* · desde admira\.studio)$/.exec(s);
+ if(m) return mpTituloEstadoEn(m[1])+' · '+mpSufijoEstadoEn(m[2]);
+ return s;
+}
+function mpResumenEn(r){
+ if(!r) return r;
+ return r.replace(/^Cápsula (\d+)\/(\d+)/,'Item $1/$2')
+   .replace(/^(\d+) cápsulas?(?= · |$)/,function(_,n){return n+(n==='1'?' item':' items');})
+   .replace(/ \((\d+) sin duración conocida\)$/,' ($1 with unknown duration)')
+   .replace(/total: duración aún desconocida$/,'total: duration not yet known');
+}
+
 function mpPintarEstado(){
   var el=qs('#mpSt'); if(!el) return;
+  var en=mpEnSeg();
   var r=mpResumenLista(), base=MP.stBase||'';
+  if(en){ r=mpResumenEn(r); base=mpEstadoEn(base); }
+  if(el.getAttribute('data-mp-arrastrable')!=null||el.title==='Arrastra para enviar la pieza actual a una pantalla de XpaceOS'){
+    el.title=en?'Drag to send the current item to an XpaceOS screen':'Arrastra para enviar la pieza actual a una pantalla de XpaceOS';
+  }
   var segTxt=mpSegmentoActualTexto();
   el.textContent=r?(base?r+' · '+base:r):base;
   if(segTxt) el.textContent=segTxt+(el.textContent?' · '+el.textContent:''); /* el segmento que suena, delante para que se vea */ /* el resumen va delante: la barra recorta por la derecha */
   mpListActualizar();
   if(r) mpPedirDuraciones();
 }
+var MP_DUR_INTENTOS={};
 function mpPedirDuraciones(){
   var list=mpPlaylist(), cola=[], i, p, k;
   for(i=0;i<list.length;i++){
@@ -166,6 +290,18 @@ function mpPedirDuraciones(){
       clearTimeout(to); delete MP.durPend[key];
       MP.durs[key]=d>0?d:-1;
       try{ v.removeAttribute('src'); v.load(); }catch(e){}
+      if(!(d>0)){
+        var n=MP_DUR_INTENTOS[key]||0;
+        if(n<3){
+          MP_DUR_INTENTOS[key]=n+1;
+          MP.durPend[key]=1;
+          setTimeout(function(){
+            delete MP.durPend[key];
+            if(MP.durs[key]===-1) delete MP.durs[key];
+            if(MP.open) mpPintarEstado();
+          },1000*Math.pow(2,n));
+        }
+      }else delete MP_DUR_INTENTOS[key];
       if(MP.open) mpPintarEstado();
       paso();
     }
@@ -1269,6 +1405,16 @@ function mpStockSituar(id){
    Va como pieza suelta (igual que un archivo local): no toca la playlist oficial #AdmiraMediaPlayer ni las Descargas. */
 var MP_STOCK='https://stock.admira.store/stock/';
 function mpStockId(id){ id=String(id||'').trim(); return /^[A-Za-z0-9_-]{6,80}$/.test(id)?id:''; }
+function mpMetaStockReintento(id,intento){
+  return fetch(MP_STOCK+id+'/meta.json',{cache:'no-store'}).then(function(r){
+    if(r.ok) return r.json();
+    if(r.status===408||r.status===425||r.status===429||r.status>=500) throw new Error('meta '+r.status);
+    return null;
+  }).catch(function(e){
+    if(intento>=3) throw e;
+    return new Promise(function(resolve){setTimeout(resolve,1000*Math.pow(2,intento));}).then(function(){return mpMetaStockReintento(id,intento+1);});
+  });
+}
 function mpPlayStock(id,info){
   id=mpStockId(id); if(!id) return false;
   info=info||{};
@@ -1282,7 +1428,7 @@ function mpPlayStock(id,info){
   MP.stockWant=id;
   mpLoadTags(function(){ mpStockSituar(id); });
   try{
-    fetch(MP_STOCK+id+'/meta.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(m){
+    mpMetaStockReintento(id,0).then(function(m){
       if(!m||MP.local!==rec) return;
       if(m.title){ rec.titulo=String(m.title).slice(0,140); if(MP.stockExtra&&MP.stockExtra.id===id) MP.stockExtra.titulo=rec.titulo; mpTitle(rec.titulo+' · Stock'); if(MP.mode==='video') mpStatus(rec.titulo+' · Stock · id '+id); mpPaintList(); }
     }).catch(function(){});
@@ -1616,6 +1762,15 @@ function mpSegmentoActualTexto(){
   var list=mpPlaylist(), i=list.findIndex(function(p){return mpIdStock(p)===ix.id;});
   return (mpEnSeg()?'Segment ':'Segmento ')+(i>=0?(i+1)+'.':'')+(k+1)+' · '+ix.lista[k].titulo;
 }
+window.addEventListener('admira:languagechange',function(){
+  if(!MP.stBase&&!mpResumenLista()){
+    var inicial=qs('#mpSt');
+    if(inicial&&(inicial.textContent==='Listo'||inicial.textContent==='Ready')) inicial.textContent=mpEnSeg()?'Ready':'Listo';
+    return;
+  }
+  mpPintarEstado();
+});
+
 /* Segmentos: la misma fuente que el índice de Winamp. */
 function mpIdStock(p){
   if(!p)return '';

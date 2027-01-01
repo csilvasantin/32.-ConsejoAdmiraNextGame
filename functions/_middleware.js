@@ -59,6 +59,7 @@ async function existeRuta(env, url) {
 // verja de acceso (ADMIRA_PUERTA + auth-gate.js). No incluye nada del HTML privado de index.html.
 export const portadaPublicaHtml = (version) => `<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
+<meta name="referrer" id="admira-google-referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>admira.live · Consejo AdmiraNeXT</title>
 <meta name="description" content="admira.live es el espacio de trabajo del Consejo AdmiraNeXT de Admira: consejeros y agentes que colaboran con el equipo. Acceso restringido con cuenta autorizada.">
@@ -105,6 +106,7 @@ function json(datos, status = 200, extra = {}) {
 // y una copia vieja (sin la lógica de la puerta) dejaría la pantalla en blanco.
 export const verjaHtml = (version) => `<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
+<meta name="referrer" id="admira-google-referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>admira.live · acceso</title>

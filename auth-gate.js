@@ -26,6 +26,15 @@
   var redirectState = "";
   var manualLoginRequested = false;
   var gisLoading = false, gisError = "", gisAttempt = 0;
+  var pendingLoginError = "";
+  var loginClickTimer = 0;
+  try {
+    var returnParams = String(location.search || "") + "&" + String(location.hash || "").replace(/^#/, "");
+    if (/(?:^|[?&])acceso=reintentar(?:&|$)/.test(returnParams) ||
+        /(?:^|[?&])error=(?:access_denied|login_required|interaction_required|server_error|temporarily_unavailable|invalid_request|unauthorized_client)(?:&|$)/.test(returnParams)) {
+      pendingLoginError = "No se pudo completar el inicio de sesión con Google. Pulsa Reintentar acceso.";
+    }
+  } catch (e) {}
   // Reautenticar el control sin cerrar primero sesiones en relays inaccesibles.
   // La cookie de www no concede permisos al relay: se exige Google de nuevo.
   window.admiraGateLogin = function () {
@@ -132,6 +141,17 @@
       "#admira-gate .err{font-family:'VT323',monospace;font-size:clamp(16px,2.1vw,24px);letter-spacing:3px;color:#e0563a;text-shadow:1px 1px 0 #2a1d0e;min-height:24px}",
       "#admira-gate .granted{font-family:'Press Start 2P',monospace;font-size:clamp(13px,1.9vw,20px);color:#e8c25a;letter-spacing:2px;text-shadow:2px 2px 0 #2a1d0e}",
       "#admira-gate .welcome-sub{font-family:'VT323',monospace;font-size:clamp(18px,2.3vw,26px);letter-spacing:4px;color:#d89a3a}",
+      "#admira-gate .ready-login [hidden]{display:none!important}",
+      "#admira-gate .ready-login{width:100%;gap:10px}",
+      "#admira-gate .frame:has(.ready-login) .content{gap:8px}",
+      "#admira-gate .frame:has(.ready-login){width:min(92vw,980px,calc((100vh - 48px)*1.6))}",
+      "#admira-gate .frame:has(.ready-login) .head,#admira-gate .frame:has(.ready-login) .foot{flex:0 0 auto}",
+      "#admira-gate .frame:has(.ready-login) .emblem{flex:1 1 0;min-height:0;width:100%;container-type:size}",
+      "#admira-gate .frame:has(.ready-login) canvas.emb{width:min(clamp(150px,24vmin,260px),100cqh,100cqw);height:min(clamp(150px,24vmin,260px),100cqh,100cqw)}",
+      "#admira-gate .login-actions{display:flex;align-items:center;justify-content:center;width:100%;height:60px;flex:0 0 60px}",
+      "#admira-gate .login-actions .gbtn{white-space:nowrap;max-width:100%;height:56px;padding-top:0;padding-bottom:0;align-items:center;justify-content:center}",
+      "#admira-gate .ready-login .prompt{line-height:1.2}",
+      "@media(max-width:560px){#admira-gate .frame:has(.ready-login){width:100vw}#admira-gate .ready-login .gbtn{font-size:11px;letter-spacing:1px;padding-left:14px;padding-right:14px;gap:10px}#admira-gate .ready-login .prompt{letter-spacing:1px}}",
       "@media(max-width:560px){#admira-gate .frame{width:100vw;aspect-ratio:auto;min-height:100vh}}"
     ].join("");
     var style = document.createElement("style");
@@ -251,20 +271,46 @@
         document.getElementById("admira-gexternal").href=location.href;
         return;
       }
+      var failed = !!gisError;
+      var en = gateLang() === "en";
       f.innerHTML =
-        '<div class="ready">' +
-          '<div class="gwrap">' +
-            '<button class="gbtn" type="button" id="admira-gold"><span class="gg">G</span><span>ENTRAR CON GOOGLE</span></button>' +
-            '<div class="greal" id="admira-gbtn"></div>' +
+        '<div class="ready ready-login">' +
+          '<div class="prompt">' + (en ? '▸ SIGN IN TO CONTINUE' : '▸ INICIA SESIÓN PARA CONTINUAR') + '</div>' +
+          '<div class="err" id="admira-err"' + (failed ? '' : ' hidden') + '></div>' +
+          '<div class="login-actions">' +
+            '<div class="gwrap"' + (failed ? ' hidden' : '') + '>' +
+              '<button class="gbtn" type="button" id="admira-gold"><span class="gg">G</span><span>' + (en ? 'SIGN IN WITH GOOGLE' : 'ENTRAR CON GOOGLE') + '</span></button>' +
+              '<div class="greal" id="admira-gbtn"></div>' +
+            '</div>' +
+            '<button class="gbtn" type="button" id="admira-gretry"' + (failed ? '' : ' hidden') + '>' + (en ? 'Retry access' : 'Reintentar acceso') + '</button>' +
           '</div>' +
-          '<div class="prompt">▸ INICIA SESIÓN PARA CONTINUAR</div>' +
-          '<div class="err" id="admira-err"></div>' +
-          '<button class="gbtn" type="button" id="admira-gretry">Reintentar acceso</button>' +
         '</div>';
       var err = document.getElementById("admira-err");
       if (err) err.textContent = gisError;
       var retry = document.getElementById("admira-gretry");
-      if (retry) { retry.hidden = !gisError; retry.onclick = function () { loadGoogle(); }; }
+      if (retry) {
+        retry.hidden = !failed;
+        retry.onclick = function () {
+          pendingLoginError = "";
+          if (loginClickTimer) { clearTimeout(loginClickTimer); loginClickTimer = 0; }
+          limpiarRetorno();
+          loadGoogle();
+          if (gisLoading) {
+            phase = "connecting"; startTime = Date.now() - CONNECT_SECONDS * 1000;
+            renderFoot(); tickProgress();
+          }
+        };
+      }
+      var gold = document.getElementById("admira-gold");
+      if (gold) gold.onclick = function () {
+        if (!gisReady || !window.google || !google.accounts || !google.accounts.id) {
+          mostrarFallo("No se pudo cargar Google. Pulsa Reintentar acceso.");
+        } else if (window.navigator && window.navigator.onLine === false) {
+          mostrarFallo("Sin conexión. Pulsa Reintentar acceso.");
+        } else {
+          inicioIntentoGoogle();
+        }
+      };
       renderGoogleButton();
     } else if (phase === "auth") {
       f.innerHTML = '<div class="status" id="admira-status">AUTENTICANDO</div><div class="sub">VERIFICANDO CREDENCIALES</div>';
@@ -280,12 +326,57 @@
     try { var s = localStorage.getItem("admiranext_expert_lang") || localStorage.getItem("xtanco_lang"); if (s) return /^en/i.test(s) ? "en" : "es"; } catch (e) {}
     return /^en/i.test(document.documentElement.lang || "") ? "en" : "es";
   }
+  function mostrarFallo(msg) {
+    if (unlocked) return;
+    if (loginClickTimer) { clearTimeout(loginClickTimer); loginClickTimer = 0; }
+    spin = 1; gisError = msg; phase = "ready"; renderFoot();
+  }
+
+  function inicioIntentoGoogle() {
+    if (unlocked) return;
+    if (window.navigator && window.navigator.onLine === false) {
+      mostrarFallo("Sin conexión. Pulsa Reintentar acceso."); return;
+    }
+    if (loginClickTimer) clearTimeout(loginClickTimer);
+    // El acceso es por redirección: si tras pulsar seguimos aquí, la navegación ha fallado.
+    loginClickTimer = setTimeout(function () {
+      loginClickTimer = 0;
+      mostrarFallo("Google no responde. Pulsa Reintentar acceso.");
+    }, 20000);
+  }
+
+  function limpiarRetorno() {
+    try {
+      var u = new URL(location.href), changed = false;
+      if (u.searchParams.get("acceso") === "reintentar") { u.searchParams.delete("acceso"); changed = true; }
+      if (/^(access_denied|login_required|interaction_required|server_error|temporarily_unavailable|invalid_request|unauthorized_client)$/.test(u.searchParams.get("error") || "")) {
+        u.searchParams.delete("error"); u.searchParams.delete("error_description"); changed = true;
+      }
+      if (/error=(access_denied|login_required|interaction_required|server_error|temporarily_unavailable|invalid_request|unauthorized_client)/.test(u.hash)) {
+        u.hash = ""; changed = true;
+      }
+      if (changed && window.history && window.history.replaceState) window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+
   function renderGoogleButton() {
     var el = document.getElementById("admira-gbtn");
-    if (!gisReady || !el || !window.google || !google.accounts || !google.accounts.id) return;
+    if (!gisReady || gisError || !el || !window.google || !google.accounts || !google.accounts.id) return;
     try {
-      google.accounts.id.renderButton(el, { theme: "filled_black", size: "large", text: "signin_with", shape: "pill", width: 240, state:redirectState, locale: gateLang() });
-    } catch (e) {}
+      google.accounts.id.renderButton(el, { theme: "filled_black", size: "large", text: "signin_with", shape: "pill", width: 240, state:redirectState, locale: gateLang(), click_listener: inicioIntentoGoogle });
+    } catch (e) {
+      mostrarFallo("No se pudo iniciar el acceso seguro. Pulsa Reintentar acceso.");
+    }
+  }
+
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("offline", function () {
+      if (loginClickTimer) mostrarFallo("Sin conexión. Pulsa Reintentar acceso.");
+    });
+    window.addEventListener("pageshow", function (e) {
+      // Al volver atrás desde Google, la página recuperada no debe quedarse con un temporizador antiguo.
+      if (e && e.persisted && loginClickTimer) { clearTimeout(loginClickTimer); loginClickTimer = 0; }
+    });
   }
 
   function animateDots() {
@@ -299,15 +390,16 @@
 
   // Vuelve a "ready" mostrando el error (fase 'error' del README).
   function failBack(msg) {
-    spin = 1; phase = "ready"; renderFoot();
-    var el = document.getElementById("admira-err");
-    if (el) el.textContent = "✖ " + msg;
+    pendingLoginError = "✖ " + msg;
+    mostrarFallo(pendingLoginError);
   }
 
   function unlock() {
     if (manualLoginRequested) return;
     unlocked = true;
     phase = "unlocked";
+    if (loginClickTimer) { clearTimeout(loginClickTimer); loginClickTimer = 0; }
+    restaurarReferer();
     if (rafId) cancelAnimationFrame(rafId);
     document.documentElement.classList.remove("gate-locked");
     var g = document.getElementById("admira-gate");
@@ -318,7 +410,7 @@
 
   // ===== arranque: GIS + montaje =====
   function gisFailed(message, attempt) {
-    if (attempt !== gisAttempt) return;
+    if (attempt !== gisAttempt || unlocked) return;
     gisLoading = false; gisReady = false; gisError = message;
     ready(function () { phase = "ready"; renderFoot(); });
   }
@@ -336,18 +428,45 @@
         redirectState=challenge.state;
         google.accounts.id.initialize({ client_id:CLIENT_ID, nonce:challenge.nonce, login_uri:LOGIN_URI, state_cookie_domain:"admira.live",
           ux_mode:"redirect", auto_select:false, cancel_on_tap_outside:false, use_fedcm_for_button:false });
-        gisLoading=false; gisReady=true; gisError="";
+        gisLoading=false; gisReady=true; gisError=pendingLoginError;
         if(phase==="ready")renderFoot();
       }).catch(function(){gisFailed("No se pudo iniciar el acceso seguro. Pulsa Reintentar acceso.", attempt);});
   }
 
   ready(mount);
 
+  // Google necesita conocer el origen para mostrar su botón. Solo se envía el origen,
+  // nunca la ruta ni los parámetros, y se restaura la política privada al entrar.
+  var googleReferrer = null;
+  function permitirRefererGoogle() {
+    try {
+      if (googleReferrer || document.getElementById("admira-google-referrer")) return;
+      googleReferrer = document.createElement("meta");
+      googleReferrer.id = "admira-google-referrer";
+      googleReferrer.setAttribute("name", "referrer");
+      googleReferrer.setAttribute("content", "strict-origin");
+      (document.head || document.documentElement).appendChild(googleReferrer);
+    } catch (e) {}
+  }
+  function restaurarReferer() {
+    if (!googleReferrer) return;
+    try {
+      googleReferrer.remove();
+      var priv = document.createElement("meta");
+      priv.setAttribute("name", "referrer");
+      priv.setAttribute("content", "no-referrer");
+      (document.head || document.documentElement).appendChild(priv);
+      priv.remove();
+    } catch (e) {}
+    googleReferrer = null;
+  }
+
   function loadGoogle() {
     // Google se completa a nivel superior: nunca navegar a su login dentro de un iframe.
     if (gateEmbedded()) { ready(function () { phase="ready"; renderFoot(); }); return; }
     if (gisLoading) return;
-    gisLoading = true; gisReady = false; gisError = "";
+    permitirRefererGoogle();
+    gisLoading = true; gisReady = false; gisError = pendingLoginError;
     var attempt = ++gisAttempt;
     if (window.google && google.accounts && google.accounts.id) { initGis(attempt); return; }
     var s = document.createElement("script");
@@ -477,13 +596,18 @@
   // humana válida en FleetControl se pide un ticket de un minuto y se canjea en /puerta/entrar;
   // el servidor lo comprueba contra FleetControl y firma la cookie. Luego se recarga la página
   // real. Las pantallas que ya tenían sesión entran solas, sin tocar nada.
-  function avisoVerja(msg) {
-    ready(function () { setTimeout(function () { var el = document.getElementById("admira-err"); if (el) el.textContent = "✖ " + msg; }, (CONNECT_SECONDS + 0.4) * 1000); });
+  function avisoVerja(msg, fallo) {
+    if (fallo) pendingLoginError = "✖ " + msg;
+    ready(function () { setTimeout(function () {
+      if (fallo && pendingLoginError) { mostrarFallo(pendingLoginError); return; }
+      var el = document.getElementById("admira-err");
+      if (el) { el.hidden = false; el.textContent = "✖ " + msg; }
+    }, (CONNECT_SECONDS + 0.4) * 1000); });
   }
   function abrirPuerta(csrf) {
     // Freno de bucle: un contador de intentos (no es credencial) en una cookie de 2 minutos.
     var n = Number((document.cookie.match(/(?:^|;\s*)admira_puerta_intentos=(\d+)/) || [])[1] || 0);
-    if (n >= 3) { loadGoogle(); avisoVerja("NO SE PUDO ABRIR LA PUERTA. RECARGA EN DOS MINUTOS."); return; }
+    if (n >= 3) { loadGoogle(); avisoVerja("NO SE PUDO ABRIR LA PUERTA. RECARGA EN DOS MINUTOS.", true); return; }
     document.cookie = "admira_puerta_intentos=" + (n + 1) + "; Max-Age=120; Path=/; Secure; SameSite=Lax";
     fetch(AUTH_API + "/auth/yokup-ticket", { method:"POST", credentials:"include", cache:"no-store", headers:{"Content-Type":"application/json","X-Fleet-CSRF":csrf}, body:"{}" })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("ticket")); })
@@ -492,7 +616,7 @@
         return fetch("/puerta/entrar", { method:"POST", credentials:"same-origin", cache:"no-store", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ ticket:String(d.ticket) }) });
       })
       .then(function (r) { if (!r.ok) throw new Error("puerta"); location.reload(); })
-      .catch(function () { loadGoogle(); avisoVerja("NO SE PUDO ABRIR LA PUERTA. VUELVE A ENTRAR."); });
+      .catch(function () { loadGoogle(); avisoVerja("NO SE PUDO ABRIR LA PUERTA. VUELVE A ENTRAR.", true); });
   }
 
   // ===== ENTRADA SIN DEPENDER DE NINGÚN EQUIPO (Carlos, 16-dic-2026 · #8277) =====

@@ -1887,6 +1887,8 @@ document.addEventListener('admira-mp-segmento',function(e){
    Solo textos de la interfaz: los títulos del contenido y los hashtags se conservan.
    Al volver a español se repone exactamente el texto original. */
 var MP_UI_EN=Object.assign({},MP_ESTADO_EN,{
+ 'Pulsa Reproducir para ver la playlist #AdmiraMediaPlayer.':'Press Play to see the #AdmiraMediaPlayer playlist.',
+ 'No hay vídeos descargados ni piezas con #AdmiraMediaPlayer.':'There are no downloaded videos or items with #AdmiraMediaPlayer.',
  'REPRODUCIENDO':'PLAYING','EN DIRECTO':'LIVE','SIN SEÑAL':'NO SIGNAL',
  'Lista de reproducción':'Playlist','Cerrar lista de reproducción':'Close playlist',
  'Cerrar':'Close','Arrastra para emitir toda la lista en bucle':'Drag to broadcast the entire playlist on a loop',

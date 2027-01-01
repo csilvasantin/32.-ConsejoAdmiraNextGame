@@ -77,6 +77,7 @@ function skinPedida(search) {
  */
 const INVITADO_RUTAS = [
   /^\/windows95(?:\/.*)?$/,
+  /^\/win95\/?$/,
   /^\/win95-[\w.-]+\.mjs$/, /^\/guion-pan-lib\.mjs$/, /^\/consejo-(?:sillas|comunicaciones)-lib\.mjs$/,
   /^\/assets\/(?:win95|aviso-version|chat-hilo)[\w.-]*\.(?:js|css)$/,
   /^\/assets\/xpaceos\/[\w.-]+\.(?:js|css|mjs)$/,

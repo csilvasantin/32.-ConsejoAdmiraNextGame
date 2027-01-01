@@ -7,7 +7,7 @@
  * Antes solo se montaba al abrir la vista Planeta de XpaceOS; aquí se monta siempre con el escritorio,
  * sin depender de XpaceOS, y añade sus estilos a la lista del Media Player.
  */
-import { montarSegmentos, CSS_PREVIO } from "./win95-xpaceos-previo.mjs?v=20270101-amp-en";
+import { montarSegmentos, CSS_PREVIO } from "./win95-xpaceos-previo.mjs?v=20270101-bilingue";
 
 function estilos() {
   if (document.getElementById("mpSegmentosEstilo")) return;

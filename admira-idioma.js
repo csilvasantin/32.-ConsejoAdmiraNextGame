@@ -114,8 +114,20 @@
     try { if (storage) { storage.setItem(EXPERT_KEY, lang); storage.setItem(KEY, lang); } } catch (_) {}
   }
 
-  var current = urlLang() || stored() || "es";
-  if (urlLang()) remember(current);   // la URL explícita también queda como preferencia
+  // Win95 bilingüe (Carlos, 1-ene-2027): /win95 es castellano y /windows95 es inglés.
+  // La ruta manda sobre ?lang= y sobre la preferencia guardada.
+  function rutaWin95() {
+    try {
+      var p = String(root.location.pathname || "").replace(/\/+$/, "").toLowerCase();
+      if (p === "/win95") return "es";
+      if (p === "/windows95") return "en";
+    } catch (_) {}
+    return null;
+  }
+  var rutaLang = rutaWin95();
+  var current = rutaLang || urlLang() || stored() || "es";
+  if (rutaLang) remember(current);
+  else if (urlLang()) remember(current);   // la URL explícita también queda como preferencia
 
   // ── Números y fechas (10-10-2026) ──
   // Las páginas formatean con toLocaleString("es-ES") / Intl.*Format("es-ES") en ~130 sitios. Con el

@@ -1,6 +1,6 @@
 /** Admira Media Player → pantallas reales de XpaceOS Planeta (Carlos, 30-dic-2026, 11:28 CET). */
 import { canalPlayer, CANALES_PLANETA, nombreCorto } from "./win95-xpaceos-emision-lib.mjs?v=20261230-pl1";
-import { vistaPrevia, grupoPrevios, duracionPrevio, cargarPrevio, tiempoPrevio, CSS_PREVIO, montarSegmentos, segmentosArrastrados, limpiarSeleccionSegmentos } from "./win95-xpaceos-previo.mjs?v=20270101-amp-en";
+import { vistaPrevia, grupoPrevios, duracionPrevio, cargarPrevio, tiempoPrevio, CSS_PREVIO, montarSegmentos, segmentosArrastrados, limpiarSeleccionSegmentos } from "./win95-xpaceos-previo.mjs?v=20270101-bilingue";
 import { pintarEnvios, destellar, CSS_ENVIO } from "./win95-xpaceos-envio-ui.mjs?v=20270101-amp-en";
 
 const API = "/api/win95/xpaceos-emision";

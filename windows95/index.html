@@ -17547,6 +17547,11 @@ function openDemoIdeasEmail(){
   return el;
 }
 
+function openDemoStreamdeckNube(){
+  var lang=(document.documentElement.lang||'es').slice(0,2)==='en'?'en':'es';
+  enVentana('demostreamdecknubewin', lang==='en'?'Stream Deck · cloud queue · Demo':'Stream Deck · cola en la nube · Demo','demoSD',0,0,DESK_W-8,DESK_H-8,
+    '<iframe id="demostreamdecknubeframe" title="Stream Deck · cola en la nube" src="/windows95/demo-streamdeck-nube.html?lang='+lang+'" style="border:0;width:100%;height:100%;display:block;background:#0b0f14"></iframe>');
+}
 function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-ideas-email'||d.id==='ideas-email-stock'){ openDemoIdeasEmail(); return; }
@@ -17573,6 +17578,7 @@ function openStartDemo(d){
   if(d.action==='demo-palacioprensa4d'){ openPalacioPrensa4D(); return; }
   if(d.action==='demo-fnacpalacio4d'){ openFnacPalacio4d(); return; }
   if(d.action==='demo-streamdeck'){ openSdTwin({limpio:true}); return; }
+  if(d.action==='demo-streamdeck-nube'||d.id==='streamdeck-nube'){ openDemoStreamdeckNube(); return; }
   if(d.action==='demo-cunao'){ openDemoCunao(); return; } /* vídeo de los 80 a la izquierda, Cuñao a la derecha (Carlos 27-dic-2026) */
   if(d.id==='contenido-autonomo'){ openModoSupervision(); return; }   // Carlos 16-dic-2026 12:41: ventana propia con su marco, no Netscape a pantalla completa
   if(!d.url) return;

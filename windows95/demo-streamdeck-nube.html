@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Stream Deck · cola en la nube · Demo</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#121822;--borde:#263245;--txt:#e8eef7;--muted:#8fa1b8;--verde:#7fe28d}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:12px 16px}
+  h1{font-size:19px;margin:0}
+  .sub{color:var(--muted);font-size:12px}
+  button{background:#173f2b;border:1px solid var(--verde);color:var(--verde);border-radius:6px;padding:6px 12px;font:600 13px inherit;cursor:pointer}
+  button[aria-pressed=true]{background:var(--verde);color:#07120d}
+  .card{background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:12px 16px}
+  h2{font-size:15px;margin:0 0 8px;color:var(--verde)}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .node{border:1px solid var(--verde);border-radius:8px;padding:8px 12px;background:#0e1a14;min-width:150px;text-align:center}
+  .arrow{color:var(--verde);font-size:20px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--borde);padding:6px 8px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  code{color:#b9f4ce}
+  .note{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1 id="title"></h1><div class="sub" id="sub"></div></div>
+    <div><button id="es">ES</button> <button id="en">EN</button></div>
+  </header>
+  <section class="card"><h2 id="flowTitle"></h2>
+    <div class="flow"><div class="node" id="n1"></div><span class="arrow">→</span><div class="node" id="n2"></div><span class="arrow">→</span><div class="node" id="n3"></div><span class="arrow">→</span><div class="node" id="n4"></div></div>
+  </section>
+  <section class="card"><h2 id="whatTitle"></h2><p id="what"></p>
+    <table><thead><tr><th id="hFile"></th><th id="hRole"></th></tr></thead><tbody id="rows"></tbody></table>
+  </section>
+  <section class="card"><h2 id="stateTitle"></h2><p id="state"></p><p class="note" id="note"></p></section>
+</div>
+<script>
+const T={
+ es:{title:'Stream Deck · cola en la nube',sub:'Encargo #8611 · Trinity · demo de solo lectura',flowTitle:'Cómo llega una tecla a las pantallas',
+  n:['Stream Deck XL','Puente del Stream Deck','Cola en la nube (Worker supercomputer)','Pantallas de Callao y gemelo'],
+  whatTitle:'Qué se ha guardado',what:'El módulo de la cola en la nube del Stream Deck no estaba en el repositorio y el Worker no se podía recompilar desde el código. Se recuperó del Worker que está en producción, sin cambiarlo, y se guardó con su documentación de despliegue y vuelta atrás.',
+  hFile:'Fichero',hRole:'Para qué sirve',
+  rows:[['streamdeck-nube.mjs','Guarda el catálogo de páginas y teclas, sabe si el puente está en línea, prepara la vista del gemelo y ejecuta las órdenes, incluido el Pong de Callao.'],['streamdeck-cola.mjs','Cola básica de órdenes, que ya estaba guardada.'],['worker.mjs','Worker supercomputer, que usa los dos módulos.'],['README.md y deploy.sh','Despliegue y vuelta atrás documentados en español e inglés.']],
+  stateTitle:'Estado',state:'Publicado en admira.tv v.01.01.2027.r38 junto con el Pong Callao horario. El Worker no se ha vuelto a desplegar: sigue funcionando la misma versión que antes.',
+  note:'Esta demo no envía órdenes al Stream Deck ni a ninguna pantalla.'},
+ en:{title:'Stream Deck · cloud queue',sub:'Task #8611 · Trinity · read-only demo',flowTitle:'How a key reaches the screens',
+  n:['Stream Deck XL','Stream Deck bridge','Cloud queue (supercomputer Worker)','Callao screens and twin'],
+  whatTitle:'What was saved',what:'The Stream Deck cloud queue module was missing from the repository, so the Worker could not be rebuilt from source. It was recovered from the Worker running in production, without changing it, and saved together with its deployment and rollback documentation.',
+  hFile:'File',hRole:'Purpose',
+  rows:[['streamdeck-nube.mjs','Stores the catalogue of pages and keys, knows whether the bridge is online, builds the twin view and runs commands, including the Callao Pong.'],['streamdeck-cola.mjs','Basic command queue, already tracked.'],['worker.mjs','supercomputer Worker, which uses both modules.'],['README.md and deploy.sh','Deployment and rollback documented in Spanish and English.']],
+  stateTitle:'Status',state:'Published in admira.tv v.01.01.2027.r38 together with the hourly Pong Callao. The Worker was not redeployed: it still runs the same version as before.',
+  note:'This demo sends no commands to the Stream Deck or to any screen.'}
+};
+let lang=new URLSearchParams(location.search).get('lang')==='en'?'en':'es';
+function apply(){const t=T[lang];document.documentElement.lang=lang;document.title=t.title+' · Demo';
+ for(const k of ['title','sub','flowTitle','whatTitle','what','hFile','hRole','stateTitle','state','note'])document.getElementById(k).textContent=t[k];
+ t.n.forEach((v,i)=>document.getElementById('n'+(i+1)).textContent=v);
+ document.getElementById('rows').innerHTML=t.rows.map(r=>'<tr><td><code>'+r[0]+'</code></td><td>'+r[1]+'</td></tr>').join('');
+ document.getElementById('es').setAttribute('aria-pressed',String(lang==='es'));document.getElementById('en').setAttribute('aria-pressed',String(lang==='en'));}
+document.getElementById('es').onclick=()=>{lang='es';apply();};
+document.getElementById('en').onclick=()=>{lang='en';apply();};
+apply();
+</script>
+</body>
+</html>

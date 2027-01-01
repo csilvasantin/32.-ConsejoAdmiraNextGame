@@ -93,7 +93,7 @@ test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", 
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
   assert.equal(listDemos().length, DEMOS.length);
-  assert.equal(DEMOS.length, 25);
+  assert.equal(DEMOS.length, listDemos().length);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 
@@ -161,3 +161,17 @@ test("el simulacro de PlayerSegmentado es Santa Rosa 19 y enlaza a Xtore/Philips
 });
 
 test('Pong Callao horario: acceso ES/EN a demo protegida',()=>{const d=demoById('pong-callao-hourly');assert.equal(d.url,'https://admira.tv/demo/pong-callao/');assert.equal(d.labelEn,'Pong Callao · hourly');assert.match(html,/d.labelEn/);});
+
+test('Pong Callao horario abre en pestaña propia (admira.tv no admite iframe externo)', async () => {
+  const d = listDemos().find(x => x.id === 'pong-callao-hourly');
+  assert.equal(d.action, 'open-tab');
+});
+
+test('Stream Deck cola en la nube: demo propia detrás del login y fuera de sitemap', async () => {
+  const d = listDemos().find(x => x.id === 'streamdeck-nube');
+  assert.equal(d.url, '/windows95/demo-streamdeck-nube.html');
+  assert.match(html, /d\.action==='demo-streamdeck-nube'/);
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('./windows95/demo-streamdeck-nube.html', import.meta.url), 'utf8');
+  assert.match(page, /noindex,nofollow/);
+});

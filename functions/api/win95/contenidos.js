@@ -12,7 +12,7 @@
  */
 import { json, sesion as sesionReal } from '../../_lanzadera.js';
 import { KV_IDEAS, normalizarDocIdeas, todasLasIdeas } from '../../../ideas-consejeros-lib.mjs';
-import { construirCatalogo } from '../../../win95-contenidos-lib.mjs';
+import { construirCatalogo, vistaContenidos } from '../../../win95-contenidos-lib.mjs';
 
 export const STOCK_INDEX = 'https://stock.admira.store/stock/index.json';
 export const CACHE_MS = 5 * 60 * 1000;
@@ -71,12 +71,15 @@ export async function onRequestGet({ request, env, fetchImpl, sesionImpl, ahora,
   let c;
   try { c = await catalogo(env || {}, fetchImpl || fetch, ahora, stockImpl); }
   catch (e) { return resp({ ok: false, error: 'no se ha podido leer el Stock ahora' }, 503); }
+  // La vista se calcula en cada respuesta, después de la caché: a medianoche de Madrid cambia sola.
+  const v = vistaContenidos(c, ahora || Date.now());
   const dia = new URL(request.url).searchParams.get('dia');
   if (dia) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return resp({ ok: false, error: 'dia' }, 400);
-    const mes = c.meses.find((m) => m.mes === dia.slice(0, 7));
+    if (dia === v.hoy.dia) return resp({ ok: true, dia, elementos: v.hoy.elementos });
+    const mes = v.meses.find((m) => m.mes === dia.slice(0, 7));
     const d = mes && mes.dias.find((x) => x.dia === dia);
     return resp({ ok: true, dia, elementos: d ? d.elementos : [] });
   }
-  return resp({ ok: true, ...c });
+  return resp({ ok: true, ...v });
 }

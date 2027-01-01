@@ -191,3 +191,59 @@ export function construirCatalogo(stockItems, ideas) {
   elementos.forEach((e) => { porClase[e.clase] = (porClase[e.clase] || 0) + 1; });
   return { total: elementos.length, porClase, meses: lista };
 }
+
+/* Carlos, 1-ene-2027 21:41 (pt1460u): los meses aparecen a medida que transcurren, empezando en enero de 2027.
+   Solo se muestran las piezas creadas desde este día (hora de Madrid). Las anteriores siguen guardadas en el Stock
+   y en el KV; no se borra nada, solo quedan ocultas del menú. */
+export const CONTENIDOS_DESDE = '2027-01-01';
+
+export function hoyMadrid(ahora = Date.now()) {
+  return fechaMadrid(new Date(ahora).toISOString()).dia;
+}
+
+/** Vista del menú según la fecha actual de Madrid. Se calcula en cada petición y al pintar el menú, sin cron:
+ *  las piezas de hoy van en «hoy» (primer nivel de Contenidos) y, al pasar la medianoche, dentro de su mes › día.
+ *  Cada mes aparece solo cuando empieza. */
+export function vistaContenidos(catalogo, ahora = Date.now()) {
+  const hoy = hoyMadrid(ahora);
+  const mesActual = hoy.slice(0, 7);
+  const porId = new Map();
+  const anadir = (e) => { if (e && e.id && !porId.has(e.id)) porId.set(e.id, e); };
+  if (catalogo) {
+    for (const m of catalogo.meses || []) for (const d of m.dias || []) for (const e of d.elementos || []) anadir(e);
+    if (catalogo.hoy) for (const e of catalogo.hoy.elementos || []) anadir(e);
+  }
+  const visibles = [...porId.values()].filter((e) => e.dia >= CONTENIDOS_DESDE && e.dia <= hoy)
+    .sort((a, b) => b.ms - a.ms || (b.num - a.num));
+  const meses = [];
+  const indice = new Map();
+  if (mesActual >= CONTENIDOS_DESDE.slice(0, 7)) {
+    let y = Number(CONTENIDOS_DESDE.slice(0, 4)), m = Number(CONTENIDOS_DESDE.slice(5, 7));
+    for (;;) {
+      const mes = y + '-' + String(m).padStart(2, '0');
+      if (mes > mesActual) break;
+      const o = { mes, etiqueta: etiquetaMes(mes), total: 0, dias: [] };
+      meses.unshift(o); indice.set(mes, o);
+      m++; if (m > 12) { m = 1; y++; }
+    }
+  }
+  const deHoy = [];
+  for (const e of visibles) {
+    const m = indice.get(e.dia.slice(0, 7));
+    if (!m) continue;
+    m.total++;
+    if (e.dia === hoy) { deHoy.push(e); continue; }
+    let d = m.dias[m.dias.length - 1];
+    if (!d || d.dia !== e.dia) {
+      d = m.dias.find((x) => x.dia === e.dia);
+      if (!d) { d = { dia: e.dia, etiqueta: etiquetaDia(e.dia), total: 0, elementos: [] }; m.dias.push(d); }
+    }
+    d.elementos.push(e); d.total++;
+  }
+  for (const m of meses) m.dias.sort((a, b) => b.dia.localeCompare(a.dia));
+  const porClase = { adaptacion: 0, version: 0, creado: 0 };
+  visibles.forEach((e) => { porClase[e.clase] = (porClase[e.clase] || 0) + 1; });
+  const out = { ...(catalogo || {}), desde: CONTENIDOS_DESDE, total: visibles.length, porClase,
+    hoy: { dia: hoy, etiqueta: etiquetaDia(hoy), total: deHoy.length, elementos: deHoy }, meses };
+  return out;
+}

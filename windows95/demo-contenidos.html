@@ -37,7 +37,8 @@
   </header>
   <section class="card">
     <h2>Cómo se usa</h2>
-    <p>Abre <b>Inicio › Documentos › Contenidos</b>, elige el mes (por ejemplo «2027-01 · Enero 2027») y luego el día («01 ene 2027»). Cada pieza se abre en una ventana Win95: imagen, vídeo, audio, PDF o texto, con enlace a su ficha del Stock. «Abrir carpeta del día» muestra el día en vista Detalles, con cabeceras ordenables y columnas de ancho ajustable arrastrando.</p>
+    <p>Abre <b>Inicio › Documentos › Contenidos</b>. Arriba aparecen directamente las piezas de hoy. A medianoche (hora de Madrid) se archivan solas en la carpeta de su día. Los meses empiezan en enero de 2027 y cada mes nuevo aparece cuando comienza; los contenidos anteriores siguen guardados, pero no se muestran. Haz clic en una carpeta para dejar su submenú abierto hasta que pulses fuera o Escape. Cada pieza se abre en una ventana Win95: imagen, vídeo, audio, PDF o texto, con enlace a su ficha del Stock. «Abrir carpeta del día» muestra el día en vista Detalles, con cabeceras ordenables y columnas de ancho ajustable arrastrando.</p>
+    <p><b id="hoyTitulo">Hoy</b></p><div class="col" id="cHoy" style="display:inline-block;margin-bottom:10px;width:100%"></div>
     <div class="menu" id="menu"><div class="col" id="cMes"></div><div class="col" id="cDia"></div><div class="col" id="cPie"></div></div>
     <p class="note" id="estado">Leyendo /api/win95/contenidos…</p>
   </section>
@@ -52,20 +53,28 @@
     <p class="note">La fecha es la de creación de cada pieza, en hora de Madrid, así que el histórico queda volcado solo.</p>
   </section>
   <section class="card">
-    <h2>Piezas por día (diciembre 2026 y enero 2027)</h2>
+    <h2>Piezas por día (desde enero 2027)</h2>
     <table id="dias"><colgroup></colgroup><thead><tr><th data-k="dia">Día<span class="grip"></span></th><th data-k="total">Piezas<span class="grip"></span></th><th data-k="adaptacion">Adaptaciones<span class="grip"></span></th><th data-k="version">Versiones gráficas<span class="grip"></span></th><th data-k="creado">Creados<span class="grip"></span></th></tr></thead><tbody></tbody></table>
   </section>
 </div>
-<script>
+<script type="module">
+import { vistaContenidos } from '/win95-contenidos-lib.mjs?v=20270101-contenidos-v2';
 (function(){
   var datos=null, mesSel=null, diaSel=null, orden={k:'dia',dir:-1};
   function $(id){ return document.getElementById(id); }
-  function fila(col, txt, sel, fn){ var d=document.createElement('div'); d.textContent=txt; if(sel) d.className='sel'; if(fn){ d.addEventListener('mouseenter',fn); d.addEventListener('click',fn);} col.appendChild(d); }
+  function fila(col, txt, sel, fn){ var d=document.createElement('div'); d.textContent=txt; if(sel) d.className='sel'; if(fn){ d.addEventListener('mouseenter',function(){ if(!fijo) fn(); }); d.addEventListener('click',function(e){ e.stopPropagation(); fijo=true; fn(); });} col.appendChild(d); }
+  var completo=null, fijo=false;
+  function actualizarFecha(){ if(completo) datos=vistaContenidos(completo,Date.now()); }
   function pintarMenu(){
     var cM=$('cMes'), cD=$('cDia'), cP=$('cPie'); cM.innerHTML=''; cD.innerHTML=''; cP.innerHTML='';
     if(!datos){ fila(cM,'(sin datos)'); return; }
+    var cH=$('cHoy'); cH.innerHTML='';
+    $('hoyTitulo').textContent='Hoy · '+datos.hoy.etiqueta;
+    if(!datos.hoy.elementos.length) fila(cH,'(Hoy todavía no hay contenidos)');
+    datos.hoy.elementos.forEach(function(e){ fila(cH,(e.num?'#'+e.num+' · ':'')+e.titulo,false,null); if(e.stock){ cH.lastChild.addEventListener('click',function(){window.open(e.stock,'_blank','noopener');}); } });
     datos.meses.forEach(function(m){ fila(cM, m.etiqueta+' ('+m.total+')', m.mes===mesSel, function(){ mesSel=m.mes; diaSel=null; pintarMenu(); }); });
     var m=datos.meses.filter(function(x){ return x.mes===mesSel; })[0];
+    if(m && !m.dias.length) fila(cD,'(Aún no hay días archivados)');
     if(m) m.dias.forEach(function(d){ fila(cD, d.etiqueta+' ('+d.total+')', d.dia===diaSel, function(){ diaSel=d.dia; pintarMenu(); }); });
     var d=m && m.dias.filter(function(x){ return x.dia===diaSel; })[0];
     if(d) d.elementos.slice(0,200).forEach(function(e){ fila(cP, (e.num?'#'+e.num+' · ':'')+e.titulo, false, function(){ if(e.stock) window.open(e.stock,'_blank','noopener'); }); });
@@ -74,16 +83,37 @@
     var tb=$('dias').querySelector('tbody'); tb.innerHTML='';
     if(!datos) return;
     var filas=[];
-    datos.meses.forEach(function(m){ if(m.mes<'2026-12') return; m.dias.forEach(function(d){ var c={adaptacion:0,version:0,creado:0}; d.elementos.forEach(function(e){ c[e.clase]=(c[e.clase]||0)+1; }); filas.push({dia:d.dia, etiqueta:d.etiqueta, total:d.total, adaptacion:c.adaptacion, version:c.version, creado:c.creado}); }); });
+    var dias=datos.meses.reduce(function(a,m){return a.concat(m.dias);},[]);
+    if(datos.hoy.elementos.length) dias.unshift(datos.hoy);
+    dias.forEach(function(d){ var c={adaptacion:0,version:0,creado:0}; d.elementos.forEach(function(e){ c[e.clase]=(c[e.clase]||0)+1; }); filas.push({dia:d.dia, etiqueta:d.etiqueta, total:d.total, adaptacion:c.adaptacion, version:c.version, creado:c.creado}); });
     filas.sort(function(a,b){ var r=orden.k==='dia'?a.dia.localeCompare(b.dia):a[orden.k]-b[orden.k]; return r*orden.dir; });
     filas.forEach(function(f){ var tr=document.createElement('tr'); [f.etiqueta,f.total,f.adaptacion,f.version,f.creado].forEach(function(v){ var td=document.createElement('td'); td.textContent=v; tr.appendChild(td); }); tb.appendChild(tr); });
   }
   $('dias').querySelectorAll('th').forEach(function(th){ th.addEventListener('click',function(e){ if(e.target.classList.contains('grip')) return; var k=th.getAttribute('data-k'); if(orden.k===k) orden.dir=-orden.dir; else { orden.k=k; orden.dir=-1; } pintarDias(); }); });
   fetch('/api/win95/contenidos',{credentials:'same-origin',cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(d){
-    datos=d; mesSel=d.meses[0]&&d.meses[0].mes; var m=d.meses[0]; diaSel=m&&m.dias[0]&&m.dias[0].dia;
+    completo=d; datos=vistaContenidos(d,Date.now()); mesSel=datos.meses[0]&&datos.meses[0].mes; var m=datos.meses[0]; diaSel=m&&m.dias[0]&&m.dias[0].dia;
+    datos=Object.assign({},datos);
     $('estado').textContent=d.total+' piezas · '+d.meses.length+' meses · '+d.porClase.adaptacion+' adaptaciones · '+d.porClase.version+' versiones gráficas · '+d.porClase.creado+' contenidos creados.';
     pintarMenu(); pintarDias();
   }).catch(function(e){ $('estado').textContent='No se han podido leer los contenidos ('+e.message+').'; pintarMenu(); });
+  document.addEventListener('click',function(){ fijo=false; });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') fijo=false; });
+  setInterval(function(){ if(!completo) return; var antes=datos.hoy.dia; actualizarFecha(); if(antes!==datos.hoy.dia){ pintarMenu(); pintarDias(); } },15000);
+
+  var tabla=$('dias'); tabla.style.tableLayout='fixed';
+  var ths=[].slice.call(tabla.querySelectorAll('thead th'));
+  var cg=tabla.querySelector('colgroup');
+  ths.forEach(function(th,i){
+    var col=document.createElement('col'); col.style.width=(100/ths.length)+'%'; cg.appendChild(col);
+    var g=th.querySelector('.grip');
+    g.addEventListener('pointerdown',function(e){
+      e.preventDefault(); e.stopPropagation();
+      var x=e.clientX, inicial=th.getBoundingClientRect().width;
+      function mover(ev){ col.style.width=Math.max(40,Math.round(inicial+ev.clientX-x))+'px'; }
+      function fin(){ window.removeEventListener('pointermove',mover); window.removeEventListener('pointerup',fin); }
+      window.addEventListener('pointermove',mover); window.addEventListener('pointerup',fin);
+    });
+  });
 })();
 </script>
 </body>

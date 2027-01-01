@@ -37,7 +37,7 @@ function el(tag,txt){var e=document.createElement(tag);e.textContent=txt||'';ret
 function fila(cont,p){
  var d=el('div');d.className='fila';
  var href=p.pdf||('/windows95/?abrir=presentacion&p='+encodeURIComponent(p.id));
- var a=el('a',p.label);a.href=href;a.target='_blank';a.rel='noopener';d.appendChild(a);cont.appendChild(d);
+ var a=el('a',p.label);a.setAttribute('data-no-traducir','');a.href=href;a.target='_blank';a.rel='noopener';d.appendChild(a);cont.appendChild(d);
 }
 function carpeta(cont,txt,abrir){var d=el('details');d.open=!!abrir;d.appendChild(el('summary',txt));var c=el('div');c.className='dentro';d.appendChild(c);cont.appendChild(d);return c;}
 function pintar(){
@@ -75,6 +75,19 @@ async function cargar(){
    pintar();
  }catch(e){datos=null;lista.textContent=t('No se han podido leer las presentaciones. Inicia sesión y vuelve a intentarlo.','Could not read the presentations. Sign in and try again.');}
 }
+try{
+ if(window.parent!==window)window.parent.addEventListener('admira:languagechange',function(){
+  en=window.parent.document.documentElement.lang.indexOf('en')===0;
+  document.documentElement.lang=en?'en':'es';
+  document.title=t('Presentaciones · por mes y día · Demo','Presentations · by month and day · Demo');
+  document.getElementById('titulo').textContent=t('Presentaciones · por mes y día','Presentations · by month and day');
+  document.getElementById('explicacion').textContent=t(
+  'Inicio › Documentos › Presentaciones: los proyectos fijos quedan arriba y las presentaciones de hoy se ven directamente. A medianoche, hora de Madrid, pasan a su carpeta de mes y día. Se conservan todos los meses, incluido diciembre de 2026.',
+  'Start › Documents › Presentations: fixed projects stay at the top and today’s presentations are shown directly. At midnight, Madrid time, they move into their month and day folder. All months are kept, including December 2026.');
+  if(datos)pintar();
+  else lista.textContent=t('No se han podido leer las presentaciones. Inicia sesión y vuelve a intentarlo.','Could not read the presentations. Sign in and try again.');
+ });
+}catch(_){}
 cargar();
 var ultimo=vistaPresentaciones([],Date.now()).hoy.dia;
 setInterval(function(){var h=vistaPresentaciones([],Date.now()).hoy.dia;if(h!==ultimo){ultimo=h;pintar();}},15000);

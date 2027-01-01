@@ -236,6 +236,191 @@
     {
       "phrase": "Morfeo - #7706 Vuelta al 95, partir de main · Vuelta al 95,",
       "nota": "Título original abreviado en el mensaje del asistente."
+    },
+    {
+      "text": "Una imagen, todos los formatos",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Sensor ambiental de tienda",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Candado de pruebas para agentes",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Árbol de luz sincronizado",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Mapa de calor de la tienda",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Mostrador que traduce en vivo",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Hoja de expresiones",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Teclas gigantes para la tienda",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Buscar el Stock por lo que se ve",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Modelo local en el player",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Carcasa clásica, pantalla de hoy",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Arnés de agentes en cuatro capas",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Visión ligera en el player",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Escaparate redondo de historias",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Distancia entre personas ante la pantalla",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Marca una vez, anuncio al momento",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Panel IoT de tienda",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Hoja de personaje para los Admiritos",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Contenido que siempre cumple las reglas",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Mando IoT de tienda",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Arena de luz",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Marca una vez",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Escena que reacciona",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Conteo por zonas",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Mac clásico en miniatura",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Decisiones al instante",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Respuestas estructuradas en el navegador",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Inspector de flota",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Escaparate de luz",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Dime qué buscas",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Admiritos que hablan",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Terminal táctil de pared",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Miniaplicaciones de Pixeria",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Imágenes generadas en la propia pantalla",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Digital signage en el idioma de cada tienda",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "PortAventuraNeXT · Sala del consejo",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
+    },
+    {
+      "text": "Alsea · Cafetería 3D (3 actos)",
+      "where": "#presentacionescarpetaw td(?: @title)?$",
+      "nota": "Título original de una presentación; no se traduce."
     }
   ],
   "hashtags_y_comandos_literales": [

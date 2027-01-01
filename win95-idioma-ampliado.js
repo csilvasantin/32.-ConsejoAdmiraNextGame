@@ -801,9 +801,21 @@
   "Vent OFF": "Vent. apagados",
   "Pong Callao · Fondo Norte/Sur (Fnac + Palacio) · Starts Pong 1984: Fnac (05V) is the North backdrop and Palacio (01V) the South backdrop. The horizontal Philips 07 shows the full match. Sent from Cloudflare, even if AdmiraNeXT01 is off.": "Pong Callao · Fondo Norte/Sur (Fnac + Palacio) · Arranca el Pong 1984: Fnac (05V) es el Fondo Norte y Palacio (01V) el Fondo Sur. La Philips 07 horizontal muestra la partida completa. Se envía desde Cloudflare, aunque AdmiraNeXT01 esté apagado.",
   "Pong ■ Parar (Fnac + Palacio) · Stops Pong: Palacio (01V) returns to #palacioPrensa, Fnac (05V) to #Fnac and Philips 07 to its normal content.": "Pong ■ Parar (Fnac + Palacio) · Para el Pong: Palacio (01V) vuelve a #palacioPrensa, Fnac (05V) a #Fnac y la Philips 07 a su contenido normal.",
-  "Contents · by month and day": "Contenidos · por mes y día"
+  "Contents · by month and day": "Contenidos · por mes y día",
+  "Presentations · by month and day · Demo": "Presentaciones · por mes y día · Demo",
+  "Presentations · by month and day": "Presentaciones · por mes y día"
 };
   var R = [
+    [/^(\d{4}-\d{2}|\d{4}) · (Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre) (\d{4})(.*)$/,function(m){
+      var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+      var ingleses=['January','February','March','April','May','June','July','August','September','October','November','December'];
+      return m[1]+' · '+ingleses[meses.indexOf(m[2])]+' '+m[3]+m[4];
+    }],
+    [/^(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre)(?: (\d{4}))?( \(\d+\))?$/,function(m){
+      var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+      var ingleses=['January','February','March','April','May','June','July','August','September','October','November','December'];
+      return ingleses[meses.indexOf(m[1])]+(m[2]?' '+m[2]:'')+(m[3]||'');
+    }],
     [/^([\d.,]+) líneas$/, '$1 lines'],
     [/^1 línea$/, '1 line'],
     [/^C:\\WINDOWS\\(?:Escritorio|Desktop)\\(.+)$/, function(m){

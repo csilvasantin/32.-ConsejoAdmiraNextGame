@@ -258,6 +258,16 @@ export const CATALOGO_DEMOS = {
       "fuenteConsejero": "PR #1080, rama elon/ojo-pantalla-woz-20261230",
       "origen": "video",
       "fuenteOrigen": "idea #3298"
+    },
+    {
+      "id": "gemelos-verticales-directo",
+      "titulo": "Gemelos verticales · Vertical twins",
+      "url": "https://admira.tv/demo/gemelos-verticales/",
+      "creada": "2026-12-30T15:58:42.000Z",
+      "commit": "02ba0cac",
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Trinity",
+      "fuenteConsejero": "autor del commit 02ba0cac: TrinityMacStudio"
     }
   ],
   "archivos": {

@@ -17554,6 +17554,8 @@ function openDemoStreamdeckNube(){
 }
 function openStartDemo(d){
   if(!d) return;
+  // El login first-party de admira.tv exige contexto superior; no va dentro del navegador iframe de Win95.
+  if(d.action==='demo-gemelos-verticales'){ window.open(d.url,'_blank','noopener'); return; }
   if(d.action==='demo-ideas-email'||d.id==='ideas-email-stock'){ openDemoIdeasEmail(); return; }
   if(d.action==='demo-ojo-pantalla'||d.id==='ojo-pantalla'){ openDemoOjoPantalla(); return; }
   if(d.action==='demo-icqgram-telegram'||d.id==='icqgram-telegram'){ openDemoIcqgramTelegram(); return; }

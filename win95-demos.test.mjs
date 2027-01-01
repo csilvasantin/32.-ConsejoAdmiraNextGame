@@ -94,6 +94,7 @@ test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", 
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
   assert.equal(listDemos().length, DEMOS.length);
   assert.equal(DEMOS.length, listDemos().length);
+  assert.equal(DEMOS.some(d=>d.id==='futuro'),false);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 
@@ -175,3 +176,4 @@ test('Stream Deck cola en la nube: demo propia detrás del login y fuera de site
   const page = readFileSync(new URL('./windows95/demo-streamdeck-nube.html', import.meta.url), 'utf8');
   assert.match(page, /noindex,nofollow/);
 });
+ test('gemelos verticales: acceso a demo privada de dos vistas',()=>{const d=demoById('gemelos-verticales-directo');assert.equal(d.url,'https://admira.tv/demo/gemelos-verticales/');assert.match(d.label,/Vertical twins/);assert.equal(d.action,'demo-gemelos-verticales');assert.match(html,/d.action==='demo-gemelos-verticales'\)\{ window.open\(d.url,'_blank','noopener'\)/);});

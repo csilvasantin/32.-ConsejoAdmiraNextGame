@@ -237,6 +237,13 @@ export const DEMOS = Object.freeze([
   Object.freeze({id:'pong-callao-hourly',label:'Pong Callao · cada hora',labelEn:'Pong Callao · hourly',url:'https://admira.tv/demo/pong-callao/',action:'open-tab',ico:'demoAdmira'}),
   // #8611 (Trinity, 30-dic-2026): cola en la nube del Stream Deck guardada en el repositorio. Demo explicativa de solo lectura.
   Object.freeze({id:'streamdeck-nube',label:'Stream Deck · cola en la nube',labelEn:'Stream Deck · cloud queue',url:'/windows95/demo-streamdeck-nube.html',action:'demo-streamdeck-nube',ico:'demoSD'}),
+  Object.freeze({
+    id: 'gemelos-verticales-directo',
+    action: 'demo-gemelos-verticales',
+    label: 'Gemelos verticales · Vertical twins',
+    url: 'https://admira.tv/demo/gemelos-verticales/',
+    ico: 'demoAdmira',
+  }),
 ]);
 
 /**

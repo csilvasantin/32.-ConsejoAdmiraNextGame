@@ -1,3 +1,4 @@
+import "./tools/canales-pruebas.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { emitir,COOKIE } from "./functions/_puerta.js";

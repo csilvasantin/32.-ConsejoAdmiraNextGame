@@ -19,7 +19,7 @@ test("murati y lasseter tienen hilo igual que los otros seis", async () => {
   for (const p of ["jobs", "wozniak", "disney", "lucas", "musk", "huang", "murati", "lasseter"]) assert.ok(PERSONAS.includes(p), p);
   assert.equal(normalizarPersona("Murati"), "murati");
   assert.equal(normalizarPersona("lasseter"), "lasseter");
-  assert.equal(normalizarPersona("ive"), null);
+  assert.equal(normalizarPersona("ive"), "ive"); // hilo 1:1 propio desde el 02-01-2027
   assert.equal(NOMBRES.murati, "Mira Murati");
   assert.equal(PERSONA_INBOX.lasseter, "Lasseter");
   const e = env();
@@ -45,7 +45,7 @@ test("ICQGram: Murati y Lasseter sin sinChat, Ive sigue sin línea; sala común 
   const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
   assert.match(html, /\{id:'c-murati',persona:'murati',name:'Mira Murati',cuenta:'actuales'\}/);
   assert.match(html, /\{id:'c-lasseter',persona:'lasseter',name:'John Lasseter',cuenta:'actuales'\}/);
-  assert.match(html, /\{id:'c-ive',persona:'ive',name:'Jony Ive',cuenta:'actuales',sinChat:true\}/);
+  assert.match(html, /\{id:'c-ive',persona:'ive',name:'Jony Ive',cuenta:'actuales'\}/);
   assert.match(html, /Sala común/);
   assert.match(html, /Leyendas ↔ Actuales/);
   assert.match(html, /\/api\/chat\/sala-comun/);

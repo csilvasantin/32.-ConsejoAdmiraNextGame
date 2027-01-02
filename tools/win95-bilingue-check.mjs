@@ -524,7 +524,7 @@ function icqApi(u, req, json) {
       return json({ok:true,adjunto:{id:'a'.repeat(24),nombre:'test.png',tipo:'image/png',clase:'imagen',bytes:100}});
     }
     if (p === '/api/chat/icqgram-meta') {
-      if(u.searchParams.get('resumen')==='1')return json({ok:true,chats:{}});
+      if(u.searchParams.get('resumen')==='1'){const chats={sala:{escribiendo:[{persona:'huang',nombre:'Jensen Huang'},{persona:'jobs',nombre:'Steve Jobs'}]},'sala-deep':{escribiendo:[{persona:'trinity',nombre:'Trinity'}]}};for(const per of ['wozniak','musk','ive','neo'])chats['hilo:'+per]={escribiendo:[{persona:per,nombre:per}]};return json({ok:true,chats});}
       const chatMeta=u.searchParams.get('chat')||'sala';
       const escribiendo=chatMeta==='sala-deep'?[{persona:'neo',nombre:'Neo'},{persona:'trinity',nombre:'Trinity'}]:chatMeta==='sala'?[{persona:'huang',nombre:'Jensen Huang'},{persona:'jobs',nombre:'Steve Jobs'},{persona:'wozniak',nombre:'Steve Wozniak'}]:[{persona:chatMeta.slice(5)||'huang',nombre:'Jensen Huang'}];
       const reacciones=chatMeta.startsWith('hilo:')?{hgate1:{'👍':['carlos','huang']},hgate3:{'🔥':['huang']}}:{'c:gate1':{'👍':['carlos','huang'],'❤️':['jobs']},'r:gate2':{'😂':['wozniak','musk']},'b:gate3':{'👏':['disney']}};
@@ -755,6 +755,35 @@ async function runIcq(route,initial) {
       const t=await page.evaluate(()=>document.querySelector('#iq2Escribiendo').textContent);
       if(!(other2==='en'?/typing/:/escribiendo/).test(t))throw new Error(current+': indicador no cambió de idioma: '+t);
       await switchRun(page,initial);
+    }
+
+    // Lista de contactos: «escribiendo…» junto a cada chat, y el contacto abre su conversación privada 1:1 (02-01-2027).
+    {
+      await page.evaluate(()=>{window.__bilingueGate.get('openIcq')(true);const g=document.querySelector('#clist .cgrp[data-grp="deepagents"]');if(g&&g.parentNode.classList.contains('col'))g.click();});
+      await wait(()=>document.querySelectorAll('#clist .iq2-lista-esc').length>=4,'«escribiendo…» en la lista de contactos');
+      await sleep(600);
+      current=route+' ('+initial+') · ICQGram lista de contactos · escribiendo';
+      await snap();
+      const lista=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#clist .crow[data-id]')].filter(r=>r.querySelector('.iq2-lista-esc')).map(r=>[r.getAttribute('data-id'),{t:r.querySelector('.iq2-lista-esc').textContent,dots:r.querySelectorAll('.iq2-lista-esc .iq2-esc-pts i').length}])));
+      for(const id of ['c-sala','c-sala-deep','c-wozniak','c-musk','c-ive','d-neo']){
+        if(!lista[id])throw new Error(current+': falta «escribiendo…» en la fila '+id);
+        if(lista[id].dots!==3)throw new Error(current+': faltan los puntos animados en la fila '+id);
+        if(!(initial==='en'?/typing/:/escribiendo/).test(lista[id].t))throw new Error(current+': texto en el idioma equivocado en '+id+': '+lista[id].t);
+      }
+      covered.push('lista escribiendo');
+      for(const id of ['c-jobs','c-lucas','c-musk','c-ive','d-neo','d-trinity']){
+        await page.evaluate((cid)=>{if(cid.startsWith('d-')){const g=document.querySelector('#clist .cgrp[data-grp="deepagents"]');if(g&&g.parentNode.classList.contains('col'))g.click();}const r=document.querySelector('#clist .crow[data-id="'+cid+'"]');if(!r)throw new Error('sin fila '+cid);r.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));},id);
+        await wait(()=>{const a=document.querySelector('#salaPrivAviso');return document.querySelector('#icqc').style.display!=='none'&&a&&/\p{L}/u.test(a.textContent)&&/privada|Private/.test(document.querySelector('#icqcT').textContent);},'la conversación privada de '+id);
+        await sleep(500);
+        current=route+' ('+initial+') · ICQGram conversación privada 1:1 · '+id;
+        await snap();
+        const v=await page.evaluate(()=>({t:document.querySelector('#icqcT').textContent,aviso:document.querySelector('#salaPrivAviso').textContent,estado:document.querySelector('#icqSt').textContent,tabs:(()=>{const b=document.querySelector('#salaTabs');return !!(b&&!b.hidden);})()}));
+        if(v.tabs)throw new Error(current+': la conversación privada muestra las pestañas de la sala.');
+        const en=initial==='en';
+        if(!(en?/private/i:/privada/).test(v.t+v.aviso))throw new Error(current+': no se indica que es privada: '+v.t+' / '+v.aviso);
+        if(en&&/privada|Conversación/.test(v.t+v.aviso+v.estado))throw new Error(current+': texto en español en inglés: '+v.t+' / '+v.aviso+' / '+v.estado);
+      }
+      covered.push('contactos 1:1 privados');
     }
 
     const other=initial==='es'?'en':'es';

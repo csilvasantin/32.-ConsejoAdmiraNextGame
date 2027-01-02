@@ -16,6 +16,10 @@
   var R = [
     [/^(.+?) \((sin dato|sin dato fresco)\)$/, function(m){return x(m[1])+(m[2]==='sin dato'?' (no data)':' (no recent data)');}],
     [/^(.+?) \((\d+(?:[.,]\d+)?)\s?% usado\)$/, function(m){return x(m[1])+' ('+m[2]+'% used)';}],
+    [/^Conversación privada · solo tú y (.+)$/, function(m){return 'Private conversation · only you and '+m[1];}],
+    [/^solo tú y (.+)$/, function(m){return 'only you and '+m[1];}],
+    [/^Conectando con la conversación privada con (.+)…$/, function(m){return 'Connecting to the private conversation with '+m[1]+'…';}],
+    [/^(.+) - Conversación privada de ICQGram$/, function(m){return m[1]+' - ICQGram private conversation';}],
     [/^Conversación privada con (.+?) · lo que envíes aquí va solo a (.+)$/, function(m){return 'Private conversation with '+m[1]+' · anything you send here goes only to '+m[2];}],
     [/^Sala común Leyendas ↔ Actuales · (\d+) mensajes(?: · bandeja: (.+))?$/, function(m){return 'Common room Legends ↔ Current · '+msg(m[1])+(m[2]?' · inbox: '+x(m[2]):'');}],
     [/^Grupo DeepAgents · (\d+) mensajes(?: · bandeja: (.+))?$/, function(m){return 'DeepAgents group · '+msg(m[1])+(m[2]?' · inbox: '+x(m[2]):'');}],

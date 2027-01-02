@@ -124,6 +124,8 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   if (url.searchParams.get("resumen") === "1") {
     const chats = {};
     await Promise.all([...CHATS].map(async (c) => { try { chats[c] = await resumenChat(env, c); } catch (e) { /* sin datos */ } }));
+    // «escribiendo…» por chat para la lista de contactos (mismo estado que dentro de la conversación).
+    await Promise.all([...CHATS].map(async (c) => { try { const v = await conVivo(env, c, {}); if (chats[c]) chats[c].escribiendo = v.escribiendo || []; } catch (e) { /* sin datos */ } }));
     return json({ ok: true, chats }, 200, origin, M);
   }
   const chat = String(url.searchParams.get("chat") || "");

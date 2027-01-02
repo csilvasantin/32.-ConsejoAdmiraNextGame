@@ -70,6 +70,10 @@
   });
   document.addEventListener("click", function (e) {
     if (e.target === btn) return;
+    /* La barra de tareas y sus opciones controlan su propia pantalla completa. */
+    var barra = window.Win95BarraPantallaCompleta;
+    if (barra && barra.esVacio(document.getElementById("taskbar"), e.target)) return;
+    if (e.target && e.target.closest && e.target.closest("#tm-fullscreen,#mi-fullscreen")) return;
     if (!elFS()) entrar();
   }, true);
   document.addEventListener("keydown", function (e) {

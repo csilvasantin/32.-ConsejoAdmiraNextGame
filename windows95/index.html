@@ -4607,6 +4607,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <button class="mi" type="button" id="mi-find"><span data-ico="startFind"></span><span>Buscar en este ordenador</span></button>
     <div class="mi" id="mi-help"><span data-ico="startHelp"></span><span>Registro de cambios</span></div>
     <div class="mi" id="mi-run"><span data-ico="startRun"></span><span>Ejecutar...</span></div>
+    <button class="mi" type="button" id="mi-fullscreen" data-no-traducir><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12V5h7M20 5h7v7M27 20v7h-7M12 27H5v-7" fill="none" stroke="currentColor" stroke-width="3"/></svg><span data-fs-label>Pantalla completa</span></button>
     <div class="msep"></div>
     <div class="mi" id="mi-shutdown"><span data-ico="startShutdown"></span><span>Apagar el sistema...</span></div>
   </div>
@@ -4658,6 +4659,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="tbmenu" class="win cmenu" hidden>
     <div class="mi2" id="tm-always">Siempre visible</div>
     <div class="mi2" id="tm-auto">Ocultar automáticamente</div>
+    <div class="mi2" id="tm-fullscreen" role="menuitem" tabindex="0" data-no-traducir>Pantalla completa</div>
     <div class="msep"></div>
     <div class="mi2" id="tm-props">Propiedades</div>
   </div>
@@ -25145,7 +25147,7 @@ function wireTaskbarProps(){
     if(b) b.textContent=(auto?'✓ ':'')+'Ocultar automáticamente';
     menu.hidden=false; menu.style.display='block';
     menu.style.left=Math.round(Math.min(x, DESK_W-190))+'px';
-    menu.style.top=Math.round(Math.max(0, (bar.offsetTop||DESK_H)-80))+'px';
+    menu.style.top=Math.round(Math.max(0, (bar.offsetTop||DESK_H)-Math.max(80,(menu.offsetHeight||100)+18)))+'px';
     showBar();
   });
   function setAuto(auto){
@@ -25546,6 +25548,20 @@ function init(){
   setInterval(refreshWinamp, 60000);
   stage=qs('#stage'); desk=qs('#desk'); ghostEl=qs('#ghost'); ctaEl=qs('#cta'); hintEl=qs('#hint');
   fit(); window.addEventListener('resize',function(){ fit(); if(typeof ssTvAjustar==='function') ssTvAjustar(); });
+  window.addEventListener('win95-barra-fullscreen',function(){
+    var barra=qs('#taskbar'), visible=barra&&barra.classList.contains('tb-show');
+    fit();
+    qsa('.win.max, .skin.max').forEach(function(w){
+      var m=winMaxFueraDesk(w);
+      if(m&&w._winMaxFuera){
+        w.style.setProperty('left',m.left+'px','important'); w.style.setProperty('top',m.top+'px','important');
+        if(m.w!=null) w.style.setProperty('width',m.w+'px','important');
+        if(m.h!=null) w.style.setProperty('height',m.h+'px','important');
+      }
+    });
+    if(barra&&visible) barra.classList.add('tb-show');
+  });
+  window.addEventListener('win95-barra-fullscreen-cerrar',function(){ closeStart(); closeTbMenu(); });
   try{ if(window.visualViewport){ visualViewport.addEventListener('resize',fit); visualViewport.addEventListener('scroll',fit); } }catch(e){}
   qsa('[data-ico]').forEach(function(el){ if(!el.firstChild) el.innerHTML=ICONS[el.getAttribute('data-ico')]||''; });
   Object.keys(TP).forEach(function(id){ qs('#'+id).innerHTML='<svg viewBox="0 0 9 9"><path d="'+TP[id]+'"/></svg>'; });
@@ -25779,7 +25795,8 @@ window.IcqgramInternosPuente={
 })();
 </script>
 <script src="/assets/win95-crt.js?v=20261128-r357"></script>
-<script src="/assets/win95-fs.js?v=20261125-fs"></script>
+<script src="/windows95/pantalla-completa-barra.js?v=20270102-barra-fs"></script>
+<script src="/assets/win95-fs.js?v=20270102-barra-fs"></script>
 <script defer src="/assets/consejero-context-menu.js?v=20261223-ctx"></script>
 <script>
 (function(){

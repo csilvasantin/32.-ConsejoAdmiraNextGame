@@ -85,6 +85,17 @@
     if (pendiente.destino && pendiente.destino !== destino) { quitar(); return; }
     var texto = (qs('#icqReal').value || '').replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 300);
     var p = pendiente, msgId = nuevoId();
+    if (a.tipo === 'asistente' && window.IcqgramVideoAsistente) {
+      enviando = true; estado('Subiendo ' + (p.file.name || 'el adjunto') + '…');
+      var subirSiSesion = function () { return jwt() ? subirAdjunto(p) : Promise.resolve(null); };
+      window.IcqgramVideoAsistente.recibirAdjunto(a.persona, p.file, p.clase, texto, subirSiSesion).then(function () {
+        qs('#icqReal').value = '';
+        qs('#icqReal').dispatchEvent(new Event('input', { bubbles: true }));
+        if (pendiente === p) quitar();
+      }).catch(function (e) { estado(e && e.message ? e.message : 'No se pudo enviar el adjunto'); })
+        .then(function () { enviando = false; });
+      return;
+    }
     enviando = true; estado('Subiendo ' + (p.file.name || 'el adjunto') + '…');
     subirAdjunto(p).then(function (adj) {
       estado('Enviando…');

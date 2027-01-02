@@ -307,7 +307,9 @@ export function textoEncargo(persona, turnos, turno, sitio = "https://www.admira
     ? `Mensaje de ${nombreAutor} desde ICQGram (admira.live/windows95):\n${turno.texto}`
     : `Mensaje de ${nombreAutor} desde admira.live:\n${turno.texto}`) + img;
   if (turno && turno.adjunto && turno.adjunto.id) {
-    pie += "\nAdjunto de este hilo (" + (turno.adjunto.clase || "archivo") + "): " + sitio + "/api/chat/icqgram-archivo?id=" + encodeURIComponent(turno.adjunto.id);
+    const a = turno.adjunto;
+    const extra = [a.nombre, a.tipo, a.bytes ? Math.round(a.bytes / 1024) + " KB" : ""].filter(Boolean).join(" · ");
+    pie += "\nAdjunto de este hilo (" + (a.clase || "archivo") + (extra ? " · " + extra : "") + "): " + sitio + "/api/chat/icqgram-archivo?id=" + encodeURIComponent(a.id);
   }
   if (turno && turno.privado) {
     pie += "\nConversación privada 1:1: contesta solo en este hilo y no copies su contenido a la Sala común ni a otros contactos.";
@@ -365,7 +367,7 @@ export function mensajeLimpio(persona, turno, autorEmail) {
     para: NOMBRES[persona] || persona,
     ts: turno.ts, hora: horaMadrid(turno.ts), zona: "Europe/Madrid", texto: turno.texto, msg_id: turno.id,
     ...(turno.imagen ? { imagenes: [turno.imagen] } : {}),
-    ...(turno.adjunto && turno.adjunto.id ? { adjunto: { clase: turno.adjunto.clase || "archivo", url: "https://www.admira.live/api/chat/icqgram-archivo?id=" + encodeURIComponent(turno.adjunto.id) } } : {}),
+    ...(turno.adjunto && turno.adjunto.id ? { adjunto: { id: turno.adjunto.id, clase: turno.adjunto.clase || "archivo", nombre: turno.adjunto.nombre || "", tipo: turno.adjunto.tipo || "", bytes: Number(turno.adjunto.bytes) || 0, url: "https://www.admira.live/api/chat/icqgram-archivo?id=" + encodeURIComponent(turno.adjunto.id) } } : {}),
     ...(turno.privado ? { privado: true } : {}),
   };
 }

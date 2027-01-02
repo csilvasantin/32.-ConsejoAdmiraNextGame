@@ -4758,9 +4758,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script type="module" src="/win95-musicologo-cunao-ui.mjs?v=20261227-b4"></script>
 <!-- ICQGram · grupo Legacy (29-12-2026): Telegram personal opcional, aislado del historial de consejeros -->
 <script type="module" src="/win95-icqgram-legacy-ui.mjs?v=20261229-1-bocadillos-verdes"></script>
-<link rel="stylesheet" href="/windows95/icqgram-telegram-ui.css?v=20261231-1">
-<script src="/windows95/icqgram-telegram-ui.js?v=20270102-barra"></script>
-<script src="/windows95/icqgram-adjuntos-internos.js?v=20270102-1a1v2"></script>
+<link rel="stylesheet" href="/windows95/icqgram-telegram-ui.css?v=20270102-video1">
+<script src="/windows95/icqgram-telegram-ui.js?v=20270102-video1"></script>
+<script type="module" src="/windows95/icqgram-video-asistente.js?v=20270102-video1"></script>
+<script src="/windows95/icqgram-adjuntos-internos.js?v=20270102-video1"></script>
 <link rel="stylesheet" href="/windows95/icqgram-telegram-v2.css?v=20270102-1a1v2">
 <script src="/windows95/icqgram-telegram-v2.js?v=20270102-1a1v2"></script>
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
@@ -10243,7 +10244,7 @@ function wireNap(){
 var ICQ={open:false,who:null,chatId:0,busy:false,ended:false,pending:{},greeted:false,timer:null,sel:null};
 var ENV='<svg viewBox="0 0 14 10"><rect x=".5" y=".5" width="13" height="9" fill="#ffe14a" stroke="#000"/><path d="M.5.5l6.5 5 6.5-5" fill="none" stroke="#000"/></svg>';
 function bub(col){ return '<svg viewBox="0 0 14 14"><path d="M1.5 2.5h11v7h-6l-3 3v-3h-2z" fill="'+col+'" stroke="#000" shape-rendering="crispEdges"/></svg>'; }
-function contact(id){ if(salaEsId(id)&&icqgLive()){ var antes=SALA.modo; SALA.modo=id===SALA_DEEP_ID?'deepagents':'consejo'; var sc=salaContacto(); SALA.modo=antes; return sc; } if(id===STOCK_ID&&stockOn()) return stockContacto(); var g=consejero(id); if(g) return g; var d=typeof deepAgent==='function'?deepAgent(id):null; if(d) return d; for(var i=0;i<CONFIG.contacts.length;i++) if(CONFIG.contacts[i].id===id) return CONFIG.contacts[i]; return null; }
+function contact(id){ if(salaEsId(id)&&icqgLive()){ var antes=SALA.modo; SALA.modo=id===SALA_DEEP_ID?'deepagents':'consejo'; var sc=salaContacto(); SALA.modo=antes; return sc; } if(id===STOCK_ID&&stockOn()) return stockContacto(); var g=consejero(id); if(g) return g; var d=typeof deepAgent==='function'?deepAgent(id):null; if(d) return d; if(/^asist-/.test(String(id||''))&&window.IcqgramVideoAsistente){ var asList=window.IcqgramVideoAsistente.listar(); for(var j=0;j<asList.length;j++) if(asList[j].id===id) return asList[j]; } for(var i=0;i<CONFIG.contacts.length;i++) if(CONFIG.contacts[i].id===id) return CONFIG.contacts[i]; return null; }
 
 /* ---------- ICQGram en línea: hilo real con los consejeros de admira.live ---------- */
 var ICQG={on:false,sent:0,known:{},waitingSince:0,yo:''};
@@ -11417,6 +11418,7 @@ function renderContacts(){
     html=grp('Leyendas',de('leyendas'),'leyendas')+grp('Actuales',de('actuales'),'actuales'); }
   else html=grp('En línea',CONFIG.contacts.filter(function(c){ return c.on; }));
   html+=grp('DeepAgents',deepLista().map(function(a){ return deepAgent(a.id); }),'deepagents');
+  if(window.IcqgramVideoAsistente){ html+=window.IcqgramVideoAsistente.grupoHtml(ICQ.sel,icqGrupoPlegado('asistentes-win95',window.IcqgramVideoAsistente.listar()),bub,ENV); }
   qs('#clist').innerHTML=html+(live?eqGrp():grp('Fuera de línea',off));
   if(live&&stockOn()) qs('#clist').insertAdjacentHTML('afterbegin',stockGrp());
   if(live&&typeof salaGrp==='function') qs('#clist').insertAdjacentHTML('afterbegin',salaGrp());   // sala común «Leyendas ↔ Actuales» arriba del todo   // contacto «Importador Stock» arriba del todo
@@ -11496,6 +11498,19 @@ function openChat(id){
   if(id===STOCK_ID&&stockOn()){ openStockChat(); return; }
   if(id===SALA_ID&&icqgLive()){ openSalaChat('consejo'); return; }
   if(id===SALA_DEEP_ID&&icqgLive()){ openSalaChat('deepagents'); return; }
+  if(/^asist-/.test(String(id||''))&&window.IcqgramVideoAsistente){
+    var asC=contact(id); if(!asC) return;
+    ICQ.chatId++; ICQ.who=id; ICQ.busy=false; ICQ.ended=true; delete ICQ.pending[id]; renderContacts();
+    var wAs=qs('#icqc'); realInput(true);
+    var esEn=false; try{ esEn=!!(window.AdmiraIdioma&&window.AdmiraIdioma.lang&&window.AdmiraIdioma.lang()==='en'); }catch(e){}
+    qs('#icqcT').textContent=asC.name+(esEn?' - ICQGram Conversation':' - Conversación de ICQGram');
+    qs('#icqcH').innerHTML=bub(asC.color||'#3cc83c')+'<b></b><span></span>'; qs('#icqcH b').textContent=asC.name; qs('#icqcH span').textContent=asC.status||'';
+    qs('#icqOpts').innerHTML=''; qs('#icqReal').value='';
+    wAs.style.display='block'; addTask('icqc',asC.name+' - ICQGram','chat',[wAs]); focusWin(wAs);
+    window.IcqgramVideoAsistente.abrir(id);
+    try{ qs('#icqReal').focus(); }catch(e){}
+    return;
+  }
   var c=contact(id); if(!c) return;
   if(c.deep&&icqgLive()){ if(SALA_CON_HILO[deepPersona1a1(c)]) abrirPrivado1a1(deepPersona1a1(c)); else abrirPrivadoSinCanal(c); return; }
   if(c.real&&c.sinChat){ sfxDing(); msgBox('ICQGram',c.name+' ('+(c.cuenta==='actuales'?'Actuales':'Leyendas')+') no tiene línea directa todavía.\nAún no existe su hilo en admira.live/chat/'+c.persona+'.','info'); return; }
@@ -11684,8 +11699,8 @@ function wireIcq(){
   });
   list.addEventListener('dblclick',function(e){ if(e.target.closest('.cgrp')||e.target.closest('.ctog')) return; var r=e.target.closest('.crow'); if(!r||r.classList.contains('eq')) return; var id=r.getAttribute('data-id'), c=contact(id); if(c&&c.deep&&!icqgLive()){ ICQ_OPEN[id]=true; saveIcqFold(); renderContacts(); return; } openChat(id); });
   qs('#icqMain').addEventListener('click',function(){ sfxDing(); msgBox('ICQGram','Menú principal de ICQGram\n\nAñadir contactos, preferencias, cambiar estado…\n(Disponible en la versión 99b.)','info'); });
-  qs('#icqSend').addEventListener('click',function(){ if(ICQ.who===PRIV_ID){ sendSalaPrivada(PRIV1,qs('#icqReal').value); return; } if(salaEsId(ICQ.who)){ var pv=salaPestanaActiva(); if(pv) sendSalaPrivada(pv,qs('#icqReal').value); else sendSala(qs('#icqReal').value); return; } if(ICQ.who===STOCK_ID){ sendStock(qs('#icqReal').value); return; } if(consejero(ICQ.who)){ sendReal(qs('#icqReal').value); return; } var b=qs('#icqOpts .btn'); if(b) b.click(); });
-  qs('#icqReal').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); if(ICQ.who===PRIV_ID){ sendSalaPrivada(PRIV1,qs('#icqReal').value); return; } if(salaEsId(ICQ.who)){ var pv=salaPestanaActiva(); if(pv) sendSalaPrivada(pv,qs('#icqReal').value); else sendSala(qs('#icqReal').value); return; } sendReal(qs('#icqReal').value); } });
+  qs('#icqSend').addEventListener('click',function(){ if(/^asist-/.test(String(ICQ.who||''))&&window.IcqgramVideoAsistente){ var v=qs('#icqReal').value; qs('#icqReal').value=''; window.IcqgramVideoAsistente.enviarTexto(ICQ.who,v); return; } if(ICQ.who===PRIV_ID){ sendSalaPrivada(PRIV1,qs('#icqReal').value); return; } if(salaEsId(ICQ.who)){ var pv=salaPestanaActiva(); if(pv) sendSalaPrivada(pv,qs('#icqReal').value); else sendSala(qs('#icqReal').value); return; } if(ICQ.who===STOCK_ID){ sendStock(qs('#icqReal').value); return; } if(consejero(ICQ.who)){ sendReal(qs('#icqReal').value); return; } var b=qs('#icqOpts .btn'); if(b) b.click(); });
+  qs('#icqReal').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); if(/^asist-/.test(String(ICQ.who||''))&&window.IcqgramVideoAsistente){ var v=qs('#icqReal').value; qs('#icqReal').value=''; window.IcqgramVideoAsistente.enviarTexto(ICQ.who,v); return; } if(ICQ.who===PRIV_ID){ sendSalaPrivada(PRIV1,qs('#icqReal').value); return; } if(salaEsId(ICQ.who)){ var pv=salaPestanaActiva(); if(pv) sendSalaPrivada(pv,qs('#icqReal').value); else sendSala(qs('#icqReal').value); return; } sendReal(qs('#icqReal').value); } });
   // Pegar una imagen en la caja de texto (o en cualquier punto de la conversación) y clip para elegirla
   qs('#icqc').addEventListener('paste',function(e){ var f=imagenDePegado(e); if(f&&ponerImagen(f)) e.preventDefault(); });
   document.addEventListener('paste',function(e){
@@ -26035,6 +26050,7 @@ window.IcqgramInternosPuente={
     if(ICQ.who===PRIV_ID&&PRIV1) return SALA_CON_HILO[PRIV1]?{tipo:'hilo',persona:PRIV1,privado:true,sesion:ICQ.chatId}:null;
     if(salaEsId(ICQ.who)){ var pv=salaPestanaActiva(); if(pv) return SALA_CON_HILO[pv]?{tipo:'hilo',persona:pv}:{tipo:'sala',persona:pv}; return {tipo:'sala',persona:null}; }
     if(ICQ.who===STOCK_ID) return null;
+    if(/^asist-/.test(String(ICQ.who||''))) return {tipo:'asistente',persona:String(ICQ.who).replace(/^asist-/,''),contactId:ICQ.who};
     var cg=consejero(ICQ.who); if(cg&&cg.persona) return {tipo:'hilo',persona:cg.persona};
     return null;
   },

@@ -45,7 +45,7 @@
 .icqtg-cita{display:block;border-left:3px solid #000080;padding:1px 4px;margin:2px 0;background:rgba(0,0,128,.06);font-size:10px;color:#202060;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 .icqtg-ticks{font-size:10px;color:#4060a0;margin-left:3px}
 #icqTgBarra{position:absolute;left:3px;bottom:99px;z-index:4;display:none;background:#c0c0c0;padding:1px}
-#icqTgPrevia{position:absolute;left:110px;right:3px;bottom:99px;z-index:5}
+#icqTgPrevia{position:absolute;left:3px;right:3px;bottom:124px;z-index:5}
 #icqc .icqtg-panel{left:3px;bottom:124px}
 .icqtg-ficha{min-width:200px}
 .icqtg-ficha-info{flex:1}
@@ -60,3 +60,16 @@ footer#composer{position:relative}
 .icqtg-ficha,.icqtg-ficha *{color:#000!important;font-family:Tahoma,Arial,sans-serif!important}
 .icqtg-ficha-info a{color:#000080!important;text-decoration:underline!important}
 .icqtg-audio,.icqtg-audio span{color:inherit}
+
+/* Burbuja de vídeo estilo Telegram + acciones de asistentes Win95 (Carlos pt1644u, 02-01-2027) */
+.icqtg-video-card{display:inline-flex;flex-direction:column;gap:3px;margin-top:4px;max-width:250px;background:#101820;border:1px solid #405060;padding:3px;border-radius:2px}
+.icqtg-video-card .icqtg-video{margin:0;max-width:242px;max-height:190px;width:100%;background:#000;border:0}
+.icqtg-video-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font:10px Tahoma,Arial,sans-serif;color:#dce8f5;padding:1px 3px}
+.icqtg-video-datos{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icqtg-video-dl{color:#8cd0ff!important;text-decoration:underline!important;flex:0 0 auto;font-weight:bold}
+.icq-asist-acciones{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.icq-asist-acciones .btn{min-width:0!important;padding:2px 6px!important;font:10px Tahoma,Arial,sans-serif!important;height:auto!important;line-height:1.3!important}
+.icq-asist-recorte[hidden]{display:none!important}
+.icq-asist-recorte{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;padding:4px;background:#f4f4ea;border:1px solid #808080;font:10px Tahoma,Arial,sans-serif;color:#000}
+.icq-asist-recorte input{width:46px;font:10px Tahoma,Arial,sans-serif;border:1px inset #808080;padding:1px 3px;background:#fff;color:#000}
+.icq-asist-progreso{margin-top:4px;font:10px Tahoma,Arial,sans-serif;color:#000080;font-weight:bold}

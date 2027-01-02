@@ -45,6 +45,7 @@
 
   var ICONOS = {
     clip: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5v6a2.5 2.5 0 0 1-5 0V3.8a1.6 1.6 0 0 1 3.2 0v6.4a.7.7 0 0 1-1.4 0V5" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    video: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="9" height="8" rx="1.2" fill="#2c6fb8" stroke="#000" stroke-width="1"/><polygon points="10.8,6.5 14.5,4.5 14.5,11.5 10.8,9.5" fill="#ffd83b" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>',
     emoji: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#ffd83b" stroke="#806000"/><circle cx="5.8" cy="6.5" r="1" fill="#000"/><circle cx="10.2" cy="6.5" r="1" fill="#000"/><path d="M4.8 9.3c1.6 2.4 4.8 2.4 6.4 0" fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round"/></svg>',
     gif: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="3" width="14" height="10" fill="#fff" stroke="#000080"/><text x="8" y="10.6" font-size="6.5" font-family="Tahoma,Arial" font-weight="bold" text-anchor="middle" fill="#000080">GIF</text></svg>',
     sticker: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v7l-4 4h-7z" fill="#fff" stroke="#000"/><path d="M9.5 13.5v-4h4" fill="#d0d0d0" stroke="#000"/><circle cx="6" cy="6.5" r=".9" fill="#000"/><circle cx="10" cy="6.5" r=".9" fill="#000"/><path d="M5.5 8.8c1.3 1.4 3.7 1.4 5 0" fill="none" stroke="#000"/></svg>'
@@ -65,6 +66,10 @@
   }
   var EN = {
     'Adjuntar fichero (o arrástralo, o pega una imagen)': 'Attach a file (or drag it, or paste an image)',
+    'Enviar vídeo (MP4, MOV, WebM · máx. 20 MB)': 'Send video (MP4, MOV, WebM · max 20 MB)',
+    'Elige un vídeo (MP4, MOV o WebM)': 'Select a video file (MP4, MOV or WebM)',
+    'Descargar': 'Download',
+    'Vídeo': 'Video',
     'Stickers de Admirito y Bugito': 'Admirito and Bugito stickers',
     'Recientes': 'Recent', 'Caritas': 'Smileys', 'Gestos': 'Gestures', 'Objetos': 'Objects',
     'Aquí aparecerán los emojis que uses': 'Emojis you use will appear here',
@@ -88,17 +93,19 @@
     if (!barra || barra.getAttribute('data-icqtg') === '1') return null;
     barra.setAttribute('data-icqtg', '1');
     var file = el('input'); file.type = 'file'; file.hidden = true; file.className = 'icqtg-file';
+    var videoFile = el('input'); videoFile.type = 'file'; videoFile.hidden = true; videoFile.className = 'icqtg-video-file'; videoFile.accept = 'video/mp4,video/quicktime,video/webm,video/x-m4v,video/*';
     var botones = {};
-    [['clip', 'Adjuntar fichero (o arrástralo, o pega una imagen)'], ['emoji', 'Emojis'], ['gif', 'GIF'], ['sticker', 'Stickers de Admirito y Bugito']].forEach(function (b) {
+    [['clip', 'Adjuntar fichero (o arrástralo, o pega una imagen)'], ['video', 'Enviar vídeo (MP4, MOV, WebM · máx. 20 MB)'], ['emoji', 'Emojis'], ['gif', 'GIF'], ['sticker', 'Stickers de Admirito y Bugito']].forEach(function (b) {
       var btn = el('button', 'btn icqtg-btn icqtg-' + b[0]); btn.type = 'button'; btn.title = tr(b[1]); btn.setAttribute('aria-label', tr(b[1])); btn.innerHTML = ICONOS[b[0]];
       barra.appendChild(btn); botones[b[0]] = btn;
     });
     barra.appendChild(file);
+    barra.appendChild(videoFile);
     var panel = null;
     function cerrar() { if (panel) { panel.remove(); panel = null; } }
     var titulos = {};
     function sincronizarIdioma() {
-      ['clip', 'emoji', 'gif', 'sticker'].forEach(function (k) {
+      ['clip', 'video', 'emoji', 'gif', 'sticker'].forEach(function (k) {
         var b = botones[k]; if (!b) return;
         if (!titulos[k]) titulos[k] = datos[k];
         var txt = tr(titulos[k]);
@@ -120,6 +127,15 @@
     Array.prototype.forEach.call(panel.querySelectorAll('.icqtg-subir, .icqtg-nota'), function (t) { t.__icqtgOriginal = invertir[t.textContent] || t.textContent; });
     (opts.panelEn || barra.parentNode).appendChild(panel); }
     botones.clip.addEventListener('click', function () { cerrar(); file.click(); });
+    botones.video.addEventListener('click', function () { cerrar(); videoFile.click(); });
+    videoFile.addEventListener('change', function () {
+      var f = videoFile.files && videoFile.files[0];
+      videoFile.value = '';
+      if (!f) return;
+      var esVid = /^video\//i.test(f.type || '') || /\.(mp4|mov|webm|m4v|ogv|avi|3gp)$/i.test(f.name || '');
+      if (!esVid) { opts.estado && opts.estado(tr('Elige un vídeo (MP4, MOV o WebM)')); return; }
+      elegir(f, 'video');
+    });
     file.addEventListener('change', function () { var f = file.files && file.files[0]; file.value = ''; if (f) elegir(f); });
     function elegir(f, clase) {
       var err = validar(f);
@@ -224,14 +240,27 @@
     var url = '';
     if (/^(imagen|gif|sticker|video)$/.test(clase)) {
       url = URL.createObjectURL(file);
-      if (clase === 'video') { var v = el('video'); v.src = url; v.muted = true; v.preload = 'metadata'; caja.appendChild(v); }
+      var vidEl = null;
+      if (clase === 'video') { vidEl = el('video'); vidEl.src = url; vidEl.muted = true; vidEl.playsInline = true; vidEl.preload = 'metadata'; caja.appendChild(vidEl); }
       else { var im = el('img'); im.src = url; im.alt = file.name; if (clase === 'sticker') im.className = 'sticker'; caja.appendChild(im); }
     } else {
       caja.appendChild(el('span', 'icqtg-icono-fichero', clase === 'audio' ? '♪' : '📄'));
     }
     var info = el('span', 'icqtg-previa-info');
     info.appendChild(el('b', '', clase === 'sticker' ? 'Sticker' : file.name));
-    info.appendChild(el('small', '', tam(file.size)));
+    var smallInfo = el('small', '', tam(file.size));
+    info.appendChild(smallInfo);
+    if (clase === 'video' && typeof vidEl !== 'undefined' && vidEl) {
+      vidEl.addEventListener('loadedmetadata', function () {
+        var bits = [];
+        if (Number.isFinite(vidEl.duration) && vidEl.duration > 0) {
+          var s = Math.round(vidEl.duration); bits.push(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
+        }
+        if (vidEl.videoWidth && vidEl.videoHeight) bits.push(vidEl.videoWidth + '×' + vidEl.videoHeight);
+        bits.push(tam(file.size));
+        smallInfo.textContent = bits.join(' · ');
+      });
+    }
     caja.appendChild(info);
     var prog = el('span', 'icqtg-progreso'); prog.hidden = true; var barra = el('i'); prog.appendChild(barra); caja.appendChild(prog);
     var x = el('button', 'btn icqtg-quitar', '×'); x.type = 'button'; x.title = ingles() ? 'Remove attachment' : 'Quitar adjunto'; x.setAttribute('aria-label', x.title);
@@ -253,8 +282,31 @@
       if (clase === 'sticker') im.addEventListener('error', function () { nodo.replaceWith(el('span', 'icqtg-sticker-emoji', a.emoji || '🌟 Sticker')); });
       nodo.appendChild(im);
     } else if (clase === 'video') {
-      nodo = el('video', 'icqtg-media icqtg-video'); nodo.src = a.url; nodo.controls = true; nodo.preload = 'metadata'; nodo.playsInline = true;
-      if (/\.gif$/i.test(a.nombre || '')) { nodo.loop = true; }
+      nodo = el('div', 'icqtg-video-card');
+      var vid = el('video', 'icqtg-media icqtg-video'); vid.src = a.url; vid.controls = true; vid.preload = 'metadata'; vid.playsInline = true;
+      if (/\.gif$/i.test(a.nombre || '')) { vid.loop = true; }
+      nodo.appendChild(vid);
+      var pie = el('div', 'icqtg-video-meta');
+      var metaTxt = el('span', 'icqtg-video-datos');
+      var fmtDur = function (sec) { var n = Math.round(Number(sec) || 0); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+      var pintarMeta = function (dur, w, h) {
+        var partes = ['🎬'];
+        if (Number.isFinite(dur) && dur > 0) partes.push(fmtDur(dur));
+        if (w && h) partes.push(w + '×' + h);
+        if (a.bytes) partes.push(tam(a.bytes));
+        if (partes.length === 1) partes.push(a.nombre || tr('Vídeo'));
+        metaTxt.textContent = partes.join(' · ');
+      };
+      pintarMeta(a.duracion, a.ancho, a.alto);
+      vid.addEventListener('loadedmetadata', function () {
+        pintarMeta(vid.duration, vid.videoWidth, vid.videoHeight);
+      });
+      pie.appendChild(metaTxt);
+      var dlv = el('a', 'icqtg-video-dl', tr('Descargar'));
+      if (/^blob:/i.test(a.url)) { dlv.href = a.url; dlv.download = a.nombre || 'video.webm'; }
+      else { dlv.href = a.url + (a.url.indexOf('?') >= 0 ? '&' : '?') + 'descargar=1'; dlv.rel = 'noopener'; }
+      pie.appendChild(dlv);
+      nodo.appendChild(pie);
     } else if (clase === 'voz' || clase === 'audio') {
       nodo = el('div', 'icqtg-audio'); nodo.appendChild(el('span', '', clase === 'voz' ? '🎤 Nota de voz' : '♪ Audio'));
       var au = el('audio'); au.src = a.url; au.controls = true; au.preload = 'none'; nodo.appendChild(au);

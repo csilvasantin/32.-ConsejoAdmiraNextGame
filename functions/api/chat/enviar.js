@@ -124,7 +124,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   }
   let texto = limpiarTextoVisita(body.texto);
   if (!texto && imagen) texto = "🖼 Imagen adjunta";
-  if (!texto && adjunto) texto = (adjunto.clase === "sticker" ? "🌟 Sticker: " : adjunto.clase === "gif" ? "GIF: " : "📎 ") + adjunto.nombre;
+  if (!texto && adjunto) texto = (adjunto.clase === "sticker" ? "🌟 Sticker: " : adjunto.clase === "gif" ? "GIF: " : adjunto.clase === "video" ? "🎬 Vídeo: " : "📎 ") + adjunto.nombre;
   if (canal === "win95" && texto.length > MAX_TEXTO_WIN95) return json({ ok: false, error: "texto demasiado largo (máx. 300)" }, 400, origin, M);
   const { turno, error } = await normalizarTurno({ persona, rol: "carlos", origen: "live", texto, msg_id: body.msg_id });
   if (error) return json({ ok: false, error }, 400, origin, M);

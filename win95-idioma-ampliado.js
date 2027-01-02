@@ -2,6 +2,29 @@
    El protector de pantalla pertenece a Mira y queda fuera de este módulo. */
 (function () {
   var D = {
+  "Plantilla": "Template",
+  "Clonado": "Cloned",
+  "Extendido": "Extended",
+  "Usar en Adaptador": "Use in Adapter",
+  "Mando": "Remote control",
+  "Hacer principal": "Make primary",
+  "Girar 90°": "Rotate 90°",
+  "Gemelos:": "Twins:",
+  "cartel de la pieza": "content poster",
+  "Sin previo en vivo": "No live preview",
+  "Previo solo con sesión": "Sign in to see preview",
+  "En pausa": "Paused",
+  "Clonado · todas las pantallas": "Cloned · all screens",
+  "Mix": "Mix",
+  "XpaceOS · Mix": "XpaceOS · Mix",
+  "Escritorio Mix": "Mix desk",
+  "Portátil": "Laptop",
+  "En línea · En emisión": "Online · Playing",
+  "Sin señal del player": "No signal from player",
+  "Requiere sesión": "Sign-in required",
+  "El equipo MBP14 está apagado o fuera de línea": "MBP14 is turned off or offline",
+  "Sin evidencia de que esta pantalla esté apagada": "No evidence that this screen is turned off",
+  "Su player de admira.tv está emitiendo": "Its admira.tv player is playing",
   "Encender todos": "Turn all on",
   "Redimensionar": "Resize",
   "Actuales": "Current",
@@ -1034,6 +1057,10 @@
   "Presentations · by month and day": "Presentaciones · por mes y día"
 };
   var R = [
+    [/^(\d{1,2}:\d{2}(?::\d{2})?) \(hace (\d+) (s|min|h)\)$/,function(m){return m[1]+' ('+m[2]+' '+m[3]+' ago)';}],
+    [/^Agentes: (.+)$/,function(m){return 'Agents: '+m[1];}],
+    [/^Soltar en (\d+) pantallas$/,function(m){return 'Drop on '+m[1]+' screens';}],
+    [/^Soltar en (.+)$/,function(m){return 'Drop on '+m[1];}],
     [/^(\d{4}-\d{2}|\d{4}) · (Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre) (\d{4})(.*)$/,function(m){
       var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
       var ingleses=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1415,6 +1442,7 @@
         if(tiene(H,core))return {record:{from:originalAyuda,to:m[1]+H[core]+m[3],lang:lang},value:m[1]+H[core]+m[3]};
         return {record:null,value:originalAyuda};
       }
+      if(core==='Equipo'&&e&&e.closest&&e.closest('#xpw'))t='Device';
       // Un texto original en inglés generado por otro módulo debe restaurarse después.
       t=ingles(core);
       if(t==null&&r&&v===r.to)t=core;

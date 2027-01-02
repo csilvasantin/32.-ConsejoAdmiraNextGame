@@ -14,7 +14,7 @@ function almacen(inicial = {}) {
 
 test("Planeta es el Xpacio inicial y va primero en el selector, seguido de «Este navegador»", () => {
   const lista = X.listaXpacios({ ancho: 1280, alto: 800 }, []);
-  assert.deepEqual(lista.map((x) => x.nombre), ["Planeta", "FoldPhones", "Este navegador"]);
+  assert.deepEqual(lista.map((x) => x.nombre), ["Planeta", "FoldPhones", "Mix", "Este navegador"]);
   assert.equal(X.leerElegido(almacen()), "planeta");
   assert.equal(X.elegirActivo(lista, X.leerElegido(almacen())).id, "planeta");
   assert.deepEqual(lista[0].elementos.map((e) => e.nombre), ["AdmiraNeXT01", "AdmiraNeXT02", "AdmiraNeXT03", "AdmiraNeXT04", "AdmiraNeXT05"]);
@@ -131,8 +131,8 @@ test("Chrome · XpaceOS abre en Planeta con AdmiraNeXT01–05 en lienzo, tabla y
   await abrir();
   let e = await leer();
   assert.equal(e.valor, "planeta", "Planeta es el Xpacio inicial");
-  assert.deepEqual(e.opciones.slice(0, 2), ["Planeta", "FoldPhones"]);
-  assert.ok(["Este navegador", "This browser"].includes(e.opciones[2]));
+  assert.deepEqual(e.opciones.slice(0, 3), ["Planeta", "FoldPhones", "Mix"]);
+  assert.ok(["Este navegador", "This browser"].includes(e.opciones[3]));
   assert.equal(e.titulo, "XpaceOS · Planeta");
   assert.deepEqual(e.lienzo.map((c) => c.id), cinco);
   assert.ok(e.lienzo.every((c) => c.dentro), "las 10 pantallas caben en el lienzo");

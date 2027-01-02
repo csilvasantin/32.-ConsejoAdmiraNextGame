@@ -1,3 +1,4 @@
+import { cargarMix, pintarMix, pintarPrevioMix } from "./win95-xpaceos-mix-ui.mjs";
 /**
  * win95-xpaceos-planeta.mjs — Xpacio «Planeta» dentro de XpaceOS (Carlos, 28-12-2026):
  * las cinco máquinas AdmiraNeXT01–05 de la zona interactiva de Planeta, para elegirlas y remotarlas.
@@ -64,6 +65,7 @@ function crearPlaneta() {
 }
 
 async function cargar(v, repintar) {
+  if (v.ctx?.activo?.id === "mix") return cargarMix(v);
   const p = v.planeta;
   if (!p || p.cargando) return;
   p.cargando = true;
@@ -257,8 +259,10 @@ export function arrancarPlaneta(v, repintar) {
     }catch{}
     finally{consultando=false;}
   };
-  consultarSS();
-  p.timerScreensaver=setInterval(consultarSS,4000);
+  if (v.ctx?.activo?.id !== "mix") {
+    consultarSS();
+    p.timerScreensaver=setInterval(consultarSS,4000);
+  }
 }
 
 /** Al encender Previo, pide ya los fotogramas (incluidos los verticales 01V y 05V) sin esperar al siguiente ciclo. */
@@ -293,6 +297,7 @@ function dibujo(e, m, p) {
 
 /** Pinta las máquinas en el lienzo y completa sus filas de la tabla. */
 export function pintarPlaneta(cuerpo, d, v) {
+  if (d.xpace === "mix") return pintarMix(cuerpo, d, v);
   const p = v?.planeta;
   for (const e of d.elementos) {
     const m = maquinaPlaneta(e);
@@ -471,6 +476,7 @@ export function clavePrevioPantalla(e) {
  *  · Sin imagen: el estado real del previo o del equipo y «Sin previo en vivo» / «Sin señal».
  */
 export function pintarPrevioPlaneta(cuerpo, d, v, activo) {
+  if (d.xpace === "mix") return pintarPrevioMix(cuerpo, d, v, activo);
   const p = v?.planeta;
   if (p) p.previoActivo = !!activo;
   for (const caja of cuerpo.querySelectorAll(".xo-area .xo-el")) {

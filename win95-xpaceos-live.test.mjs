@@ -66,7 +66,7 @@ test("Plano y hoja usan el estado del mismo equipo aunque el previo esté en dir
   const pintar = runInNewContext(ui.slice(ui.indexOf("function mostrarEstado("),ui.indexOf("async function consultar("))+"\nmostrarEstado", {
     vista, D:{EQUIPOS:["m"],canal:()=>"canal",FP_ID:"foldphones"}, datosNavegadorFoldPhones, entregaFold:noop, foco:noop, identificar:noop,
     estadoVisible:s=>s?.estado, actualizarHoja:noop,pintarPrevios:noop,actualizarMando:noop,
-    actualizarMiniaturas:noop, S:{}, resultadoArranque:()=>"esperando", performance
+    esIdEmision: id => id === "planeta" || id === "mix", esEmision: ctx => ["planeta","mix"].includes(ctx?.activo?.id), actualizarMiniaturas:noop, S:{}, resultadoArranque:()=>"esperando", performance
   });
   for (const [senal,estado] of [
     [{estado:"emitiendo"},"emitiendo"], [{estado:"pausa"},"pausa"], [{estado:"conectado"},"conectado"],

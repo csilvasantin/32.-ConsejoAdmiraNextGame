@@ -23,24 +23,32 @@ import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { leerSuperusers } from "./protector-hashtags.js";
 import { catalogoHashtags, perfilHashtags, hashtagsPermitidos, tagValido } from "../../../win95-xpaceos-hashtags-lib.mjs";
-import { CANALES_PLANETA, canalPlayer, MODOS_EMISION, ADELANTO_MS, MAX_COLUMNAS, ESPERA_TELEMETRIA_MS, emisionPlayer, ordenEmision, ordenRestaurar, veredictoPantalla, numValido, idStock, ACCIONES_MANDO, ESPERA_ACUSE_MS, listaMando, posicionMando, vecinoMando, grupoMando } from "../../../win95-xpaceos-emision-lib.mjs";
+import { CANALES_PLANETA, canalPlayer as canalPlayerPlaneta, MODOS_EMISION, ADELANTO_MS, MAX_COLUMNAS, ESPERA_TELEMETRIA_MS, emisionPlayer, ordenEmision, ordenRestaurar, veredictoPantalla, numValido, idStock, ACCIONES_MANDO, ESPERA_ACUSE_MS, listaMando, posicionMando, vecinoMando, grupoMando } from "../../../win95-xpaceos-emision-lib.mjs";
 
+import { CANALES_MIX, MIX_DISPOSITIVOS, dispositivoMix } from "../../../win95-xpaceos-mix.mjs";
+
+// Cada Xpace tiene su propia instancia: canales, grupos y órdenes guardadas no se mezclan.
+import { leerMix } from "../../_xpaceos-mix.js";
+function crearServicio(alcance) {
 const STORE = "https://api.admira.store/";
 const COLAS = [STORE + "locations/cmd", "https://brain.digitalavatar.ai/locations/cmd"];
 const RELOJ = "https://brain.digitalavatar.ai/sync/clock";
 const STOCK = "https://stock.admira.store/stock/";
 const LISTAS = "https://brain.digitalavatar.ai/control/playlist/?screen=";
 let ultimoMando = 0;
-const KEY = "win95:xpaceos-emision:planeta";
+const esMix = alcance === "mix";
+const canales = esMix ? CANALES_MIX : CANALES_PLANETA;
+const canalPlayer = (id) => typeof id !== "string" ? null : esMix ? (Object.hasOwn(CANALES_MIX, id) ? CANALES_MIX[id] : null) : (Object.hasOwn(CANALES_PLANETA, id) ? canalPlayerPlaneta(id) : null);
+const KEY = "win95:xpaceos-emision:" + alcance;
 const MIN_ENTRE = 4000;
 const PRIVADO = { "cache-control": "private, no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex, nofollow" };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", ...PRIVADO } });
-const IDS = Object.keys(CANALES_PLANETA);
-const nombre = (id) => { const m = /admiranext(0\d)(-v|-b)?$/.exec(id); return m ? (m[2] === "-v" ? "V" + m[1] : "AdmiraNeXT" + m[1] + (m[2] ? " · Der" : "")) : id; };
+const IDS = Object.keys(canales);
+const nombre = (id) => { if (esMix && dispositivoMix(id)) return dispositivoMix(id).nombre; const m = /admiranext(0\d)(-v|-b)?$/.exec(id); return m ? (m[2] === "-v" ? "V" + m[1] : "AdmiraNeXT" + m[1] + (m[2] ? " · Der" : "")) : id; };
 let memoria = null;
 const KEY_PROYECTOS = "win95:xpaceos-hashtags-proyectos";
 let catalogo = null;
-export function _olvidarEmision() { memoria = null; catalogo = null; }
+function _olvidarEmision() { memoria = null; catalogo = null; }
 
 async function acceso(request, env, f) {
   const s = await sesion(request, env, f, { dispositivo: true });
@@ -53,12 +61,17 @@ async function traer(f, url, ms = 6000) {
   try { const r = await f(url, { headers: { accept: "application/json" }, credentials: "omit", redirect: "manual", signal: AbortSignal.timeout(ms) }); return r.ok ? await r.json() : null; } catch { return null; }
 }
 async function mandar(f, screen, cmd) {
+  if (esMix && screen === CANALES_MIX["mix-fold8"]) {
+    const censo = await traer(f, STORE + "signage/screens", 4000);
+    const activo = await leerMix(f, dispositivoMix("mix-fold8"), Date.now(), censo);
+    screen = activo.c;
+  }
   for (const cola of COLAS) {
     try {
       const r = await f(cola, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: screen, screen, cmd }), credentials: "omit", redirect: "manual", signal: AbortSignal.timeout(5000) });
       if (r.status >= 400 && r.status < 500) return { ok: false, motivo: "La cola de órdenes rechazó el envío (" + r.status + ")" };
       const d = r.ok ? await r.json().catch(() => null) : null;
-      if (d && d.ok === true) return { ok: true, accion: typeof d.action === "string" && /^[A-Za-z0-9_.:-]{4,80}$/.test(d.action) ? d.action : null, ...(cola !== COLAS[0] ? { cola: 1 } : {}) };
+      if (d && d.ok === true) return { ok: true, ...(esMix && MIX_DISPOSITIVOS.some((m) => m.alias && m.alias.includes(screen)) ? { canal: screen } : {}), accion: typeof d.action === "string" && /^[A-Za-z0-9_.:-]{4,80}$/.test(d.action) ? d.action : null, ...(cola !== COLAS[0] ? { cola: 1 } : {}) };
       if (d) return { ok: false, motivo: "La cola de órdenes no aceptó el envío" };
     } catch {}
   }
@@ -66,6 +79,16 @@ async function mandar(f, screen, cmd) {
 }
 
 async function leerPlayers(f, ahora, ids = IDS) {
+  if (esMix) {
+    const censo = await traer(f, STORE + "signage/screens");
+    const out = {};
+    const filas = await Promise.all(ids.map((id) => leerMix(f, dispositivoMix(id), ahora, censo)));
+    ids.forEach((id, i) => {
+      const r = filas[i];
+      out[id] = { ...r.em, ...(r.conectado ? { conectado: true } : {}), ...(r.visto ? { ultimaSenal: r.visto } : {}) };
+    });
+    return { players: out, leido: !!censo || filas.some((r) => r.leido || r.conectado) };
+  }
   const [censo, ...raws] = await Promise.all([traer(f, STORE + "signage/screens"), ...ids.map((id) => traer(f, STORE + "signage/now?screen=" + canalPlayer(id)))]);
   const vistos = {};
   for (const s of (censo && Array.isArray(censo.screens) ? censo.screens : [])) vistos[s.screen] = Number(s.last_seen) || 0;
@@ -99,7 +122,7 @@ async function leerEstado(env, copia) {
   try { const raw = store ? await store.get(KEY) : null; kv = raw ? JSON.parse(raw) : null; } catch {}
   const cands = [kv, memoria, await abrir(env, copia)].filter((o) => o && o.v);
   cands.sort((a, b) => b.v - a.v);
-  const elegido = cands[0] || null;
+  const elegido = cands.filter((o) => (o.xpace || "planeta") === alcance)[0] || null;
   if (!elegido) return null;
   // Las copias de la misma orden pueden conservar acuses que otra copia aún no tiene.
   for (const otro of cands.slice(1)) {
@@ -119,7 +142,7 @@ async function leerEstado(env, copia) {
 
 // Registro independiente: una escritura atrasada del estado general no borra un acuse.
 const acusesMemoria = new Map();
-const claveAcuse = (id, p) => "win95:xpaceos-acuse:planeta:" + id + ":" + p.accion;
+const claveAcuse = (id, p) => "win95:xpaceos-acuse:" + alcance + ":" + id + ":" + p.accion;
 async function recuperarAcuse(env, id, p) {
   if (!p || !p.accion || p.acuseGuardado || p.aplicadoGuardado) return;
   const k = claveAcuse(id, p);
@@ -133,6 +156,7 @@ async function recuperarAcuse(env, id, p) {
   }
 }
 async function guardarEstado(env, o) {
+  if (esMix) o.xpace = alcance;
   memoria = o;
   const store = kvAsignacion(env);
   if (store) await store.put(KEY, JSON.stringify(o), { expirationTtl: 30 * 86400 });
@@ -150,10 +174,19 @@ async function pieza(f, e) {
 }
 
 async function leerAcuseCola(f, id, x, ahora) {
+  const d = esMix && dispositivoMix(id);
+  if (d && d.alias && x && x.accion) {
+    const orden = x.canal && [d.canal, ...d.alias].includes(x.canal) ? [x.canal] : [d.canal, ...d.alias];
+    for (const c of orden) { const st = await leerAcuseColaCanal(f, id, x, ahora, c); if (st) return st; }
+    return "";
+  }
+  return leerAcuseColaCanal(f, id, x, ahora);
+}
+async function leerAcuseColaCanal(f, id, x, ahora, canalExplicito) {
   if (!x || !x.accion) return "";
   const colas = x.cola === 1 ? [COLAS[1], COLAS[0]] : COLAS;
   for (let i = 0; i < colas.length; i++) {
-    const r = await traer(f, colas[i] + "/ack?id=" + canalPlayer(id) + "&action=" + encodeURIComponent(x.accion) + "&_=" + ahora, 4000);
+    const r = await traer(f, colas[i] + "/ack?id=" + (canalExplicito || canalPlayer(id)) + "&action=" + encodeURIComponent(x.accion) + "&_=" + ahora, 4000);
     const st = r && r.seen && r.ack && r.ack.cmd === x.cmd ? String(r.ack.status || "") : "";
     if (st) return st;
     // La otra cola solo recibe la orden si la primera falló; también se consulta si la primera no responde.
@@ -278,7 +311,7 @@ async function respuesta(env, o, players, f, ahora, extra = {}) {
 }
 
 const audioMem = {};
-const claveAudio = (id) => "win95:xpaceos-audio:planeta:" + id;
+const claveAudio = (id) => "win95:xpaceos-audio:" + alcance + ":" + id;
 const ACUSE_AUDIO_MS = 45000;
 
 async function leerAudio(env, id) {
@@ -495,7 +528,7 @@ async function estadoSegmentos(env, f, url, ahora) {
   return json({ ok: true, id, fuente: datos.fuente, ...(datos.par ? { origen: datos.par.origen } : {}), segmentos: lista.length >= 2 ? lista : [] });
 }
 
-export async function onRequestGet({ request, env, fetchImpl = fetch, ahora = Date.now() }) {
+async function onRequestGet({ request, env, fetchImpl = fetch, ahora = Date.now() }) {
   const s = await acceso(request, env, fetchImpl);
   if (!s.ok) return json({ ok: false, error: "sesion" }, s.status);
   if (new URL(request.url).searchParams.has("segmentos")) return estadoSegmentos(env, fetchImpl, new URL(request.url), ahora);  if (new URL(request.url).searchParams.get("arrastrar") === "1") return estadoArrastre(env, fetchImpl, ahora);
@@ -503,7 +536,7 @@ export async function onRequestGet({ request, env, fetchImpl = fetch, ahora = Da
   const poster = new URL(request.url).searchParams.get("poster");
   if (poster !== null) {
     if (!canalPlayer(poster)) return json({ ok: false, error: "pantalla" }, 400);
-    const raw = await traer(fetchImpl, STORE + "signage/now?screen=" + canalPlayer(poster));
+    const raw = esMix ? (await leerMix(fetchImpl, dispositivoMix(poster), ahora, null)).raw : await traer(fetchImpl, STORE + "signage/now?screen=" + canalPlayer(poster));
     const id = idStock(raw && raw.item && raw.item.id);
     if (!id) return json({ ok: false, error: "sin_imagen" }, 404);
     for (const u of [STOCK + id + "/poster.jpg", STORE + "stock/poster/" + id]) {
@@ -725,7 +758,14 @@ function elegirDescarga(lista, token = null) {
   return xs.sort((a, b) => Number(b.estado !== "d") - Number(a.estado !== "d") || b.pct - a.pct)[0];
 }
 async function leerDescarga(f, id, token, conNow = false) {
-  const c = canalPlayer(id);
+  const d = esMix && dispositivoMix(id);
+  if (d && d.alias) {
+    const ds = await Promise.all([d.canal, ...d.alias].map((c) => leerDescargaCanal(f, c, token, conNow)));
+    return elegirDescarga(ds, token);
+  }
+  return leerDescargaCanal(f, canalPlayer(id), token, conNow);
+}
+async function leerDescargaCanal(f, c, token, conNow = false) {
   const [cache, raw] = await Promise.all([
     traer(f, STORE + "screen/cache?screen=" + c + "&_=" + Date.now(), 4000),
     conNow ? traer(f, STORE + "signage/now?screen=" + c + "&_=" + Date.now(), 4000) : null,
@@ -1001,7 +1041,7 @@ async function restaurar(f, id, antes, e, ahora, prev) {
   return { ...r, cmd, num, at: null, restaura: true, yaEmitia: !!(num && e && e.bucle === num), dudosa: !!enVuelo(prev, id, e, ahora), enviado: ahora };
 }
 
-export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = Date.now() }) {
+async function onRequestPost({ request, env, fetchImpl = fetch, ahora = Date.now() }) {
   if (request.headers.get("Origin") !== new URL(request.url).origin || !/^application\/json/.test(request.headers.get("Content-Type") || "")) return json({ ok: false, error: "origen" }, 403);
   const s = await acceso(request, env, fetchImpl);
   if (!s.ok) return json({ ok: false, error: "sesion", motivo: "Necesitas una sesión con permiso para mandar a los players" }, s.status);
@@ -1090,3 +1130,11 @@ export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = D
   await guardarEstado(env, o);
   return respuesta(env, o, players, f, ahora);
 }
+
+return { onRequestGet, onRequestPost, _olvidarEmision };
+}
+const servicioPlaneta = crearServicio("planeta");
+export const onRequestGet = servicioPlaneta.onRequestGet;
+export const onRequestPost = servicioPlaneta.onRequestPost;
+export const _olvidarEmision = () => servicioPlaneta._olvidarEmision();
+export const servicioMix = crearServicio("mix");

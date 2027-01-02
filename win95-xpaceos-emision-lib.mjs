@@ -1,3 +1,4 @@
+import { CANALES_MIX, dispositivoMix } from "./win95-xpaceos-mix.mjs";
 /**
  * win95-xpaceos-emision-lib.mjs — Clonado, Extendido y Normal REALES en los players admira.tv de Planeta
  * (Carlos, 29-12-2026 12:30: «no está clonando el contenido, todos enseñan el anuncio de honda y el 01 esta con el de Elon Musk»).
@@ -20,7 +21,7 @@ export const CANALES_PLANETA = Object.freeze({
   "planeta-admiranext05": "admiranext05-a",
   "planeta-admiranext05-v": "admiranext05-b",
 });
-export const canalPlayer = (id) => (typeof id === "string" && Object.hasOwn(CANALES_PLANETA, id) ? CANALES_PLANETA[id] : null);
+export const canalPlayer = (id) => (typeof id !== "string" ? null : Object.hasOwn(CANALES_PLANETA, id) ? CANALES_PLANETA[id] : Object.hasOwn(CANALES_MIX, id) ? CANALES_MIX[id] : null);
 export const MODOS_EMISION = ["normal", "clonado", "extendido"];
 export const ADELANTO_MS = 6000;        // el player rechaza más de 30 s; si llega tarde entra en el punto común
 export const VIVO_MS = 5 * 60 * 1000;   // signage/now deduplica la misma pieza hasta 240 s
@@ -170,7 +171,7 @@ export function filaEmision(orden, id) {
 /* ── Mando remoto de la playlist ── */
 export const ACCIONES_MANDO = ["anterior", "siguiente", "pausa", "reanudar", "ir"];
 export const ESPERA_ACUSE_MS = 30000;
-export const nombreCorto = (id) => { const m = /admiranext(0\d)(-v|-b)?$/.exec(id || ""); return m ? (m[2] === "-v" ? "V" + m[1] : "AdmiraNeXT" + m[1] + (m[2] ? " · Der" : "")) : String(id || ""); };
+export const nombreCorto = (id) => { if (dispositivoMix(id)) return dispositivoMix(id).nombre; const m = /admiranext(0\d)(-v|-b)?$/.exec(id || ""); return m ? (m[2] === "-v" ? "V" + m[1] : "AdmiraNeXT" + m[1] + (m[2] ? " · Der" : "")) : String(id || ""); };
 
 /** Playlist publicada por el player, saneada. El índice es el que entiende goto-N. */
 export function listaMando(raw) {

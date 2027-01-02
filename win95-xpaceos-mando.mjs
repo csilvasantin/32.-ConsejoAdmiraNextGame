@@ -437,7 +437,7 @@ export function montarMando(v,d,num,seleccionar,acciones){
   const m=v.mando||={pendientes:new Set(),ultima:new Map(),informes:new Map(),ultimaPieza:new Map()};
   cerrarMenuContextual(v);
   const bar=v.cuerpo.querySelector(".xo-mando"), select=bar.querySelector("select");
-  for(const e of d.elementos.filter(x=>EQUIPOS.includes(x.gemelo))){
+  for(const e of d.elementos.filter(x=>EQUIPOS.includes(x.gemelo)&&!(d.xpace==="mix"&&[...select.options].some(o=>o.value===x.id)))){
     const o=document.createElement("option");o.value=e.id;o.textContent=num[e.id]+" · "+e.nombre;select.append(o);
   }
   select.options[0].disabled=true;

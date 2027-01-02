@@ -46,6 +46,6 @@ export function fpOrdenNavegador(equipo, accion, valor = "") {
   if (a === "url") { const u = fpUrl(v); return u ? { accion: a, valor: u } : null; }
   if (a === "girar") return ["0", "90", "180", "270"].includes(v) ? { accion: a, valor: v } : null;
   if (a === "contenido") return /^\d{1,3}$/.test(v) ? { accion: a, valor: v } : null;
-  if (["captura", "mute", "unmute", "pause", "play", "next", "prev", "etiqueta"].includes(a)) return { accion: a, valor: v };
+  if (["captura", "mute", "unmute", "pause", "play", "next", "prev", "etiqueta", "lanzar_sincro", "lanzar_extendido", "lanzar_random", "matar_tv"].includes(a)) return { accion: a, valor: v };
   return null;
 }

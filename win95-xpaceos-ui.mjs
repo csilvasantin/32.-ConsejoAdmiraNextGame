@@ -31,7 +31,7 @@ import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=2
 import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20270101-amp-en";
 import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261231-previo-limpio";
 
-import { datosNavegadorFoldPhones, asociarFoldPhones, montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-v2";
+import { datosNavegadorFoldPhones, asociarFoldPhones, montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones, enviarOrdenFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-tv";
 import { esFoldPhones, pintarPrevioFoldPhones } from "./win95-foldphones-previo.mjs?v=20270102-fp-previo";
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1010,7 +1010,7 @@ export function pintar(cuerpo, ctx) {
       },
       marcarPantalla:(e,valor)=>cambiarPantallaManual(cuerpo,ctx,e.id,valor),
       ampliar:e=>ampliar(e),
-      foldphones:(e,accion)=>accion==="asociar"?asociarFoldPhones(e):accion==="ficha"?abrirFichaFoldPhones(cuerpo,ctx,e.id):abrirInstruccionFoldPhones(cuerpo,ctx,e.id,accion)
+      foldphones:(e,accion)=>["lanzar_sincro","lanzar_extendido","lanzar_random","matar_tv"].includes(accion)?enviarOrdenFoldPhones(e,accion,ctx.fetch||fetch):accion==="asociar"?asociarFoldPhones(e):accion==="ficha"?abrirFichaFoldPhones(cuerpo,ctx,e.id):abrirInstruccionFoldPhones(cuerpo,ctx,e.id,accion)
     });
     mostrarEstado(cuerpo,d);
     sincronizarVentanasTelefonos(vista,d);

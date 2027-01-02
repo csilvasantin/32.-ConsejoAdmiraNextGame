@@ -474,6 +474,10 @@ export function opcionesFoldPhones(disp, e) {
   const p = fpDispositivo(e);
   if (!p) return [];
   const out = [
+    { accion: "fp-lanzar-sincro", fp: "lanzar_sincro", etiqueta: t("Lanzar admira.tv — Sincro", "Launch admira.tv — Sync"), separadorAntes: true },
+    { accion: "fp-lanzar-extendido", fp: "lanzar_extendido", etiqueta: t("Lanzar admira.tv — Extendido", "Launch admira.tv — Extended") },
+    { accion: "fp-lanzar-random", fp: "lanzar_random", etiqueta: t("Lanzar admira.tv — Random", "Launch admira.tv — Random") },
+    { accion: "fp-matar-tv", fp: "matar_tv", etiqueta: t("Matar admira.tv", "Stop admira.tv") },
     { accion: "fp-instruccion", fp: "instruccion", etiqueta: t("Enviar instrucción…", "Send instruction…"), separadorAntes: true },
     { accion: "fp-asociar", fp: "asociar", etiqueta: t("Este navegador es este móvil", "This browser is this phone") },
     { accion: "fp-contenido", fp: "contenido", etiqueta: t("Reproducir contenido…", "Play content…") },
@@ -749,4 +753,12 @@ export function abrirDemoFoldPhones(abrirReal) {
   const h = document.createElement("b"); h.textContent = t("Instrucciones simuladas", "Simulated instructions");
   x.body.append(intro, barra, lienzo, controles, fichas, h, cola, aviso);
   pintar(); pintarCola();
+}
+
+export async function enviarOrdenFoldPhones(e, accion, f = fetch) {
+  const p = fpDispositivo(e);
+  if (!p || !["lanzar_sincro", "lanzar_extendido", "lanzar_random", "matar_tv"].includes(accion)) return null;
+  const d = await pedir(f, "", { id: crypto.randomUUID(), equipo: p.gemelo, accion, valor: "" });
+  window.dispatchEvent(new Event("foldphones-orden"));
+  return d;
 }

@@ -2,10 +2,9 @@
  * Previo de XpaceOS · FoldPhones (Carlos, 2-ene-2027 13:12).
  * Al pulsar Previo, cada móvil plegable muestra lo que tiene asignado o lo último que enseñó,
  * solo leyendo: nunca abre un player que se anuncie como el móvil real.
- *  1. Si LIVE ya pinta dentro del monitor la pieza que emite el móvil, se deja esa imagen.
- *  2. Si no, el último fotograma real del player (captura de solo lectura, detrás de la sesión).
- *  3. Si no hay fotograma, la lista asignada al móvil, reproducida aquí en silencio.
- *  4. Si nada de eso existe, «Sin previo en vivo», abajo, sin pisar el nombre del móvil.
+ * Solo vale la vista real que el propio móvil envía de lo que está mostrando.
+ * Si no hay vista reciente, se dice «Sin señal real» o «admira.tv parado».
+ * Nunca se rellena con la lista de admira.tv ni con una captura antigua del player.
  */
 import { FP_ID, FP_DISPOSITIVOS, fpDispositivo } from "./win95-foldphones-lib.mjs?v=20270102-foldphones";
 
@@ -13,10 +12,11 @@ export const esFoldPhones = (ctx) => ctx?.activo?.id === FP_ID;
 export const REFRESCO_FOTO_MS = 6000;
 const API = "/api/win95/foldphones";
 
-/** Captura de solo lectura del player del móvil. player=1 evita la foto antigua del navegador. */
-export function urlCapturaFoldPhones(p) {
-  return p ? API + "?captura=" + encodeURIComponent(p.gemelo) + "&player=1" : "";
+/** Vista real enviada por el navegador del móvil. */
+export function urlVistaFoldPhones(p) {
+  return p ? API + "?vista=" + encodeURIComponent(p.gemelo) : "";
 }
+export function urlCapturaFoldPhones(p) { return urlVistaFoldPhones(p); }
 export function urlListaFoldPhones(p) {
   return p ? API + "?contenido=" + encodeURIComponent(p.gemelo) : "";
 }
@@ -151,7 +151,7 @@ function probarFoto(s, p, f) {
   s.fotos.set(p.gemelo, foto);
   if (foto.probando || Date.now() - foto.at < REFRESCO_FOTO_MS) return foto;
   foto.probando = true;
-  const url = urlCapturaFoldPhones(p) + "&t=" + Date.now();
+  const url = urlVistaFoldPhones(p) + "&t=" + Date.now();
   f(url, { credentials: "same-origin", cache: "no-store" }).then(async (r) => {
     const tipo = r.headers?.get?.("content-type") || "";
     if (r.ok && /^image\//.test(tipo)) {
@@ -160,8 +160,13 @@ function probarFoto(s, p, f) {
       foto.blob = URL.createObjectURL(blob);
       foto.url = foto.blob;
       foto.ok = true;
-    } else foto.ok = false;
-  }).catch(() => { foto.ok = false; }).finally(() => { foto.probando = false; foto.at = Date.now(); s.ciclo++; s.repintar?.(); });
+      foto.motivo = "";
+    } else {
+      foto.ok = false;
+      const j = await r.json().catch(() => null);
+      foto.motivo = j?.motivo === "parado" ? "parado" : "sin-senal";
+    }
+  }).catch(() => { foto.ok = false; foto.motivo = "sin-senal"; }).finally(() => { foto.probando = false; foto.at = Date.now(); s.ciclo++; s.repintar?.(); });
   return foto;
 }
 
@@ -169,33 +174,20 @@ function pintarCaja(cuerpo, caja, e, s, f) {
   const p = fpDispositivo(e);
   if (!p) { limpiar(caja); return; }
   caja.classList.add("xo-fp-con-previo");
-  if (medioVivo(caja)) {
-    caja.querySelector(":scope > .xo-previo.xo-fp-previo")?.remove();
-    caja.classList.add("xo-con-previo");
-    caja.dataset.fpPrevio = "live";
-    return;
-  }
   const capa = capaDe(caja);
   caja.classList.add("xo-con-previo");
   const foto = probarFoto(s, p, f);
-  if (foto.ok === true && foto.url) { ponerFoto(capa, foto.url); caja.dataset.fpPrevio = "foto"; return; }
-  if (foto.ok === null) { if (!capa.dataset.fuente) ponerSin(capa, "Cargando previo…"); caja.dataset.fpPrevio = "cargando"; return; }
-  const lista = s.listas.get(p.gemelo);
-  if (capa.dataset.fuente === "lista" && capa.querySelector("video,img")) { caja.dataset.fpPrevio = "lista"; return; }
-  if (lista && !lista.cargando && lista.items.length) {
-    const piezas = lista.items;
-    cargarPieza(capa, piezas, 0, 0);
-    caja.dataset.fpPrevio = "lista";
-    return;
-  }
-  if (!lista || lista.cargando) {
-    pedirLista(s, p, f).then(() => s.repintar?.());
-    if (!capa.dataset.fuente) ponerSin(capa, "Cargando previo…");
-    caja.dataset.fpPrevio = "cargando";
-    return;
-  }
-  ponerSin(capa, "Sin previo en vivo");
-  caja.dataset.fpPrevio = "sin";
+  if (foto.ok === true && foto.url) { ponerFoto(capa, foto.url); caja.dataset.fpPrevio = "vista"; return; }
+  if (foto.ok === null) { ponerSin(capa, textoEstado("cargando")); caja.dataset.fpPrevio = "cargando"; return; }
+  ponerSin(capa, textoEstado(foto.motivo === "parado" ? "parado" : "sin-senal"));
+  caja.dataset.fpPrevio = foto.motivo === "parado" ? "parado" : "sin";
+}
+
+function textoEstado(clave) {
+  const en = /^en\b/i.test(globalThis.document?.documentElement?.getAttribute?.("lang") || "");
+  if (clave === "cargando") return en ? "Loading real view…" : "Cargando vista real…";
+  if (clave === "parado") return en ? "admira.tv stopped" : "admira.tv parado";
+  return en ? "No real signal" : "Sin señal real";
 }
 
 export function pintarPrevioFoldPhones(cuerpo, d, activo, fetcher) {

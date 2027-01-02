@@ -111,7 +111,7 @@ async function cargarImagen(url) {
 }
 
 /** Recrea la vista visible de Win95 en un canvas, sin copiar valores de formularios. */
-export async function capturarVistaWin95() {
+export async function capturarVistaWin95(opciones = {}) {
   const W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
   const k = Math.min(Math.max(1, window.devicePixelRatio || 1), 1280 / Math.max(W, H));
   const canvas = document.createElement("canvas");
@@ -311,6 +311,13 @@ export async function capturarVistaWin95() {
     } finally { ctx.restore(); }
   }
   await pintar(document.body);
+  if (opciones.banda === false) {
+    for (const calidad of [.72, .55, .4, .28]) {
+      const datos = canvas.toDataURL("image/jpeg", calidad);
+      if (datos.length < 900000) return datos;
+    }
+    return canvas.toDataURL("image/jpeg", .22);
+  }
   const banda = Math.max(22, Math.round(H * .035));
   const final = document.createElement("canvas");
   final.width = canvas.width; final.height = canvas.height + Math.round(banda * k);
@@ -358,6 +365,120 @@ function girar(valor) {
   stage.style.translate = dx + "px " + dy + "px";
 }
 
+
+let tvEstado = null;
+function pararTv() {
+  if (!tvEstado) return;
+  clearInterval(tvEstado.timer);
+  tvEstado.capa?.remove();
+  tvEstado = null;
+}
+function capaTv() {
+  let capa = document.getElementById("fp-admira-tv");
+  if (capa) return capa;
+  capa = document.createElement("div");
+  capa.id = "fp-admira-tv";
+  capa.setAttribute("data-fp-tv", "1");
+  capa.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden";
+  document.body.append(capa);
+  return capa;
+}
+function pintarMedioTv(item, recorte) {
+  const capa = capaTv();
+  const url = fpUrl(item?.url);
+  if (!url) return;
+  const tipo = item.tipo === "image" || /\.(png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(url) ? "img" : "video";
+  let m = capa.querySelector("img,video");
+  if (!m || m.tagName.toLowerCase() !== tipo || m.getAttribute("src") !== url) {
+    capa.replaceChildren();
+    m = document.createElement(tipo);
+    m.src = url;
+    m.style.cssText = "max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000";
+    if (tipo === "video") {
+      m.playsInline = true;
+      m.autoplay = true;
+      m.loop = false;
+      m.controls = false;
+      if (silenciado !== null) m.muted = silenciado;
+      m.onended = () => { if (tvEstado?.modo === "random") siguienteRandom(); };
+    }
+    capa.append(m);
+    if (tipo === "video") m.play?.().catch(() => {});
+    else if (tvEstado?.modo === "random") setTimeout(() => { if (tvEstado?.modo === "random") siguienteRandom(); }, 8000);
+  }
+  if (recorte && recorte.plano && recorte.zona) {
+    const [pw, ph] = recorte.plano;
+    const [x, y, w, h] = recorte.zona;
+    if (pw > 0 && ph > 0 && w > 0 && h > 0) {
+      m.style.objectFit = "fill";
+      m.style.width = (pw / w * 100) + "%";
+      m.style.height = (ph / h * 100) + "%";
+      m.style.maxWidth = "none";
+      m.style.maxHeight = "none";
+      m.style.position = "absolute";
+      m.style.left = (-x / w * 100) + "%";
+      m.style.top = (-y / h * 100) + "%";
+    }
+  }
+}
+function siguienteRandom() {
+  if (!tvEstado || tvEstado.modo !== "random" || !tvEstado.items.length) return;
+  tvEstado.i = (tvEstado.i + 1) % tvEstado.items.length;
+  pintarMedioTv(tvEstado.items[tvEstado.i]);
+}
+async function leerJson(url) {
+  const r = await fetch(url, { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(8000) });
+  return r.ok ? r.json() : null;
+}
+async function arrancarTv(modo) {
+  pararTv();
+  const equipo = fpEsteNavegador();
+  if (!equipo) return { estado: "fallida" };
+  const lista = await leerJson(API + "?lista=" + encodeURIComponent(equipo));
+  const items = Array.isArray(lista?.items) ? lista.items.filter(x => fpUrl(x.url)) : [];
+  if (modo === "random") {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+  }
+  tvEstado = { modo, items, i: 0, capa: null, timer: null };
+  capaTv();
+  tvEstado.capa = document.getElementById("fp-admira-tv");
+  const seguir = async () => {
+    if (!tvEstado) return;
+    if (tvEstado.modo === "random") {
+      if (tvEstado.items.length && !tvEstado.capa?.querySelector("img,video")) pintarMedioTv(tvEstado.items[0]);
+      return;
+    }
+    const muro = await leerJson(API + "?muro=" + encodeURIComponent(equipo));
+    const activo = muro?.active && ((tvEstado.modo === "sincro" && muro.mode === "sync") || (tvEstado.modo === "extendido" && muro.mode === "extended") || muro.mode === "sync" || muro.mode === "extended");
+    if (activo && muro.media) {
+      const media = muro.media;
+      const pieza = media.kind === "iot" && Array.isArray(media.lista) ? { url: "https://stock.admira.store/stock/" + media.lista[0] + "/asset.mp4", tipo: "video" }
+        : { url: media.url, tipo: media.type === "image" ? "image" : "video" };
+      const zona = muro.zona || muro.zonas?.[muro.screen] || null;
+      pintarMedioTv(pieza, tvEstado.modo === "extendido" && muro.plano && zona ? { plano: muro.plano, zona } : null);
+      return;
+    }
+    if (tvEstado.items.length) pintarMedioTv(tvEstado.items[tvEstado.i % tvEstado.items.length]);
+  };
+  await seguir();
+  if (modo !== "random") tvEstado.timer = setInterval(() => { void seguir(); }, 2500);
+  tvEstado.timer?.unref?.();
+  return { estado: "ejecutada" };
+}
+
+async function subirVista() {
+  const equipo = fpEsteNavegador();
+  if (!lider || !equipo || bloqueado() || document.hidden) return;
+  try {
+    const captura = await capturarVistaWin95({ banda: false });
+    if (typeof captura !== "string" || !captura.startsWith("data:image/jpeg")) return;
+    await pedir({ equipo, cliente: cliente(), navegador: "vista", captura, tv: !!document.getElementById("fp-admira-tv"), modo: tvEstado?.modo || "" });
+  } catch {}
+}
+
 async function ejecutar(o, confirmarTarde) {
   switch (o.accion) {
     case "mensaje":
@@ -386,6 +507,10 @@ async function ejecutar(o, confirmarTarde) {
       const captura = await capturarVistaWin95();
       return { estado: "ejecutada", captura, tipoCaptura: "win95" };
     }
+    case "lanzar_sincro": return arrancarTv("sincro");
+    case "lanzar_extendido": return arrancarTv("extendido");
+    case "lanzar_random": return arrancarTv("random");
+    case "matar_tv": pararTv(); return { estado: "ejecutada" };
     case "mute":
     case "unmute":
       silenciado = o.accion === "mute";
@@ -537,6 +662,7 @@ function activar() {
     if (ahora - ultimoLatido >= FP_LATIDO) void ciclo(true);
     else if (!document.hidden && ahora - ultimo >= 7500) { ultimo = ahora; void ciclo(false); }
   }, 2500);
+  setInterval(() => { void subirVista(); }, 5000);
 }
 let inicio = null;
 export function iniciarNavegadorFoldPhones() {

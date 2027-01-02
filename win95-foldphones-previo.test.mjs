@@ -7,8 +7,8 @@ test("FoldPhones: las direcciones del previo son de solo lectura y no abren el p
   const [duo, fold] = FP_DISPOSITIVOS;
   assert.equal(esFoldPhones({ activo: { id: "foldphones" } }), true);
   assert.equal(esFoldPhones({ activo: { id: "planeta" } }), false);
-  assert.equal(urlCapturaFoldPhones(duo), "/api/win95/foldphones?captura=iphone-duo-fisico&player=1");
-  assert.equal(urlCapturaFoldPhones(fold), "/api/win95/foldphones?captura=samsung-fold&player=1");
+  assert.equal(urlCapturaFoldPhones(duo), "/api/win95/foldphones?vista=iphone-duo-fisico");
+  assert.equal(urlCapturaFoldPhones(fold), "/api/win95/foldphones?vista=samsung-fold");
   assert.equal(urlListaFoldPhones(duo), "/api/win95/foldphones?contenido=iphone-duo-fisico");
   assert.equal(urlListaFoldPhones(fold), "/api/win95/foldphones?contenido=samsung-fold");
   for (const p of FP_DISPOSITIVOS) {
@@ -93,7 +93,7 @@ test("FoldPhones: con Previo, el Duo y el Fold 8 muestran su fotograma real", as
   const pedidos = [];
   const f = async (url) => {
     pedidos.push(url);
-    if (String(url).includes("captura=")) return new Response(new Uint8Array([255, 216, 255, 0]), { status: 200, headers: { "content-type": "image/jpeg" } });
+    if (String(url).includes("vista=")) return new Response(new Uint8Array([255, 216, 255, 0]), { status: 200, headers: { "content-type": "image/jpeg" } });
     return Response.json({ ok: true, items: [] });
   };
   const crear = URL.createObjectURL;
@@ -107,34 +107,32 @@ test("FoldPhones: con Previo, el Duo y el Fold 8 muestran su fotograma real", as
       const capa = caja.querySelector(".xo-previo");
       assert.ok(capa, "falta la capa de previo");
       assert.equal(capa.dataset.fuente, "foto");
-      assert.equal(caja.dataset.fpPrevio, "foto");
+      assert.equal(caja.dataset.fpPrevio, "vista");
       assert.equal(capa.querySelector("img")?.getAttribute("src"), "blob:foto");
       assert.ok(capa.querySelector("img"), "falta la imagen del fotograma");
     }
-    assert.ok(pedidos.some((u) => u.includes("captura=iphone-duo-fisico") && u.includes("player=1")));
-    assert.ok(pedidos.some((u) => u.includes("captura=samsung-fold") && u.includes("player=1")));
+    assert.ok(pedidos.some((u) => u.includes("vista=iphone-duo-fisico")));
+    assert.ok(pedidos.some((u) => u.includes("vista=samsung-fold")));
     pintarPrevioFoldPhones(cuerpo, d, false, f);
     for (const caja of cajas) assert.equal(caja.querySelector(".xo-previo"), null);
   } finally { URL.createObjectURL = crear; }
 });
 
-test("FoldPhones: sin fotograma, el previo reproduce la lista asignada en silencio", async () => {
+test("FoldPhones: sin vista real, no se inventa un vídeo de admira.tv", async () => {
   const { cuerpo, cajas } = montar();
   const f = async (url) => {
-    if (String(url).includes("captura=")) return Response.json({ ok: false }, { status: 404 });
+    if (String(url).includes("vista=")) return Response.json({ ok: false }, { status: 404 });
     return Response.json({ ok: true, items: [{ id: "1797366295904-yrmie8", titulo: "Pieza", tipo: "video" }] });
   };
   pintarPrevioFoldPhones(cuerpo, d, true, f);
-  await new Promise((r) => setTimeout(r, 40));
+  await new Promise((r) => setTimeout(r, 80));
   pintarPrevioFoldPhones(cuerpo, d, true, f);
-  await new Promise((r) => setTimeout(r, 40));
+  await new Promise((r) => setTimeout(r, 80));
   pintarPrevioFoldPhones(cuerpo, d, true, f);
   for (const caja of cajas) {
     const capa = caja.querySelector(".xo-previo");
-    assert.equal(capa.dataset.fuente, "lista");
-    const video = capa.querySelector("video");
-    assert.ok(video, "falta el vídeo de la lista");
-    assert.equal(video.muted, true);
-    assert.match(video.src, /stock\.admira\.store/);
+    assert.equal(capa.dataset.fuente, "sin");
+    assert.equal(capa.querySelector("video"), null);
+    assert.match(capa.dataset.texto || "", /Sin señal real|admira.tv parado/);
   }
 });

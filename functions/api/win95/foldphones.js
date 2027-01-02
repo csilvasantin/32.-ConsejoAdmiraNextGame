@@ -4,11 +4,14 @@ import { estadoDuo, estadoFold } from "./monitores.js";
 import { onRequestGet as leerMando } from "./mando-iot.js";
 import { contieneSecretoArq } from "../../../win95-arquitecto-lib.mjs";
 import { FP_DISPOSITIVOS, fpOrden, fpInterpretar, fpUrl } from "../../../win95-foldphones-lib.mjs";
+import { enviarMuro } from "./proyeccion-iot.js";
 import { FP_VIGENCIA, fpOrdenNavegador } from "../../../win95-foldphones-navegador-lib.mjs";
 import { interpretarConIA } from "../../../win95-foldphones-ia-lib.mjs";
 
 const NAV = "foldphones:navegador:";
 const FOTO = "foldphones:captura:";
+const VISTA = "foldphones:vista:";
+const VISTA_MS = 45000;
 const ESPERA_NAV = "En espera de que Win95 del móvil recoja la instrucción.";
 
 /** R2 privado y de lectura inmediata; conserva las instrucciones anteriores guardadas en KV. */
@@ -342,6 +345,43 @@ export async function onRequestGet(ctx) {
         valor: equipo === DUO ? (x.tecla ? String(x.tecla) : "") : String(i),
       })) });
     }
+    if (q.has("vista")) {
+      const equipo = q.get("vista");
+      if (![DUO, FOLD].includes(equipo)) return respuesta({ ok: false }, 400);
+      const vista = await jsonStore(store, VISTA + equipo);
+      const edad = vista?.at ? Date.now() - vista.at : Infinity;
+      if (!vista?.datos || edad < -2000 || edad > VISTA_MS) {
+        const devs = await todosDispositivos(store, f);
+        const d = devs[equipo];
+        const motivo = d?.navegadorActivo ? "sin-senal" : (d?.conectado ? "sin-senal" : "parado");
+        return respuesta({ ok: false, motivo, canal: d?.navegadorActivo ? "win95" : "admira.tv" }, 404);
+      }
+      const bytes = Uint8Array.from(atob(vista.datos), c => c.charCodeAt(0));
+      return new Response(bytes, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow",
+        "X-FoldPhones-Vista": vista.tv ? "admira.tv" : "win95", "X-FoldPhones-Modo": vista.modo || "" } });
+    }
+    if (q.has("lista")) {
+      const equipo = q.get("lista");
+      if (![DUO, FOLD].includes(equipo)) return respuesta({ ok: false }, 400);
+      const d = await contenido(request, env, f, equipo);
+      if (!d) return respuesta({ ok: false, error: "No se pudo consultar la playlist." }, 502);
+      const stock = await inventarioStock(f);
+      const items = [];
+      for (const item of d.items || []) {
+        const x = stock.find(y => idStock(y) === String(item.id).replace(/^(?:stock-|default:)/, ""));
+        const url = x && fpUrl(x.url);
+        if (url) items.push({ id: item.id, titulo: item.titulo, tipo: x.type || "", url });
+      }
+      return respuesta({ ok: true, items });
+    }
+    if (q.has("muro")) {
+      const equipo = q.get("muro");
+      if (![DUO, FOLD].includes(equipo)) return respuesta({ ok: false }, 400);
+      const screen = equipo === DUO ? "iphone-duo" : "fold-carlos-pruebas";
+      const muro = await leer(f, "https://admira.tv/api/wall?group=xpaceos&screen=" + encodeURIComponent(screen));
+      return respuesta({ ok: true, ...(muro || { active: false, mode: "own" }), screen });
+    }
     if (q.has("captura")) {
       const equipo = q.get("captura");
       const p = FP_DISPOSITIVOS.find((d) => d.gemelo === equipo);
@@ -462,6 +502,18 @@ async function canalNavegador(ctx, store, b, f) {
     return respuesta({ ok: true });
   }
 
+  if (b.navegador === "vista") {
+    const m = typeof b.captura === "string" && b.captura.length <= 1100000 && /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(b.captura);
+    if (!m) return respuesta({ ok: false, error: "Vista no válida." }, 400);
+    let bytes;
+    try { bytes = atob(m[1]); } catch { return respuesta({ ok: false }, 400); }
+    if (bytes.length < 100 || bytes.charCodeAt(0) !== 255 || bytes.charCodeAt(1) !== 216 || bytes.charCodeAt(2) !== 255)
+      return respuesta({ ok: false, error: "Vista no válida." }, 400);
+    const n = await jsonStore(store, NAV + equipo);
+    if (n && navegadorActivo(n) && navegadorActivo(n) !== cliente) return respuesta({ ok: true, ignorada: true });
+    await store.put(VISTA + equipo, JSON.stringify({ datos: m[1], at: ahora, tv: b.tv === true, modo: ["sincro", "extendido", "random"].includes(b.modo) ? b.modo : "" }));
+    return respuesta({ ok: true });
+  }
   if (!["latido", "recoger"].includes(b.navegador)) return respuesta({ ok: false }, 400);
   let n = await jsonStore(store, NAV + equipo) || { ultimo: null, clientes: {} };
   if (b.navegador === "latido") {
@@ -514,6 +566,32 @@ async function canalNavegador(ctx, store, b, f) {
   return respuesta({ ok: true, ordenes: salida });
 }
 
+
+async function ajustarMuro(request, env, f, accion, equipo) {
+  if (accion !== "lanzar_sincro" && accion !== "lanzar_extendido") return;
+  try {
+    const actual = await leer(f, "https://admira.tv/api/wall?group=xpaceos&screen=iphone-duo");
+    if (actual?.active) return;
+    const d = await contenido(request, env, f, equipo);
+    const stock = await inventarioStock(f);
+    const item = (d?.items || [])[0];
+    const x = item && stock.find(y => idStock(y) === String(item.id).replace(/^(?:stock-|default:)/, ""));
+    const url = x && fpUrl(x.url);
+    if (!url) return;
+    await enviarMuro(env, f, {
+      modo: accion === "lanzar_extendido" ? "extendido" : "sincro",
+      plano: [4926, 2504],
+      zonas: {
+        "iphone-duo": [0, 166, 2670, 1878, 0],
+        "samsung-galaxy-fold-8-mupi": [2970, 0, 2256, 2504, 0],
+        "fold-carlos-pruebas": [2970, 0, 2256, 2504, 0],
+      },
+      media: { kind: "single", type: x.type === "image" ? "image" : "video", url, titulo: String(item.titulo || "").slice(0, 120), startedAt: Date.now() },
+      ttlMs: 90000,
+    });
+  } catch {}
+}
+
 export async function onRequestPost(ctx) {
   const { request, env, fetchImpl: f = fetch } = ctx;
   if (request.headers.get("Origin") !== new URL(request.url).origin ||
@@ -527,7 +605,7 @@ export async function onRequestPost(ctx) {
   let b;
   try { b = JSON.parse(raw); } catch { return respuesta({ ok: false }, 400); }
   if (!b || typeof b !== "object" || Array.isArray(b)) return respuesta({ ok: false }, 400);
-  if (raw.length > 4000 && !(b.navegador === "acuse" && typeof b.captura === "string"))
+  if (raw.length > 4000 && !((b.navegador === "acuse" || b.navegador === "vista") && typeof b.captura === "string"))
     return respuesta({ ok: false, error: "La instrucción es demasiado larga." }, 413);
   if (b.navegador != null) {
     if (u.tipo !== "persona" && u.tipo !== "google") return respuesta({ ok: false }, 403);
@@ -550,7 +628,7 @@ export async function onRequestPost(ctx) {
       const equipo = b.equipo;
       if (!FP_DISPOSITIVOS.some((d) => d.gemelo === equipo)) return respuesta({ ok: false, error: "Móvil desconocido." }, 400);
       const accion = b.accion;
-      if (!["instruccion", "url", "contenido", "mute", "unmute", "captura", "girar", "etiqueta"].includes(accion))
+      if (!["instruccion", "url", "contenido", "mute", "unmute", "captura", "girar", "etiqueta", "lanzar_sincro", "lanzar_extendido", "lanzar_random", "matar_tv"].includes(accion))
         return respuesta({ ok: false, error: "Acción desconocida." }, 400);
       const valor = b.valor == null ? "" : b.valor;
       if (typeof valor !== "string" || valor.length > 1000) return respuesta({ ok: false, error: "Texto no válido (máximo 1000 caracteres)." }, 400);
@@ -568,7 +646,7 @@ export async function onRequestPost(ctx) {
       const d = devs[equipo];
       const r = resolver(equipo, accion, v, d.pantalla);
       let texto = v, idContenido = null, orden = r.orden;
-      const nombres = { mute: "Silenciar", unmute: "Activar sonido", captura: "Captura", girar: "Girar " + v + "°", url: "Abrir URL: " + v, etiqueta: "Reproducir etiqueta: " + v };
+      const nombres = { mute: "Silenciar", unmute: "Activar sonido", captura: "Captura", girar: "Girar " + v + "°", url: "Abrir URL: " + v, etiqueta: "Reproducir etiqueta: " + v, lanzar_sincro: "Lanzar admira.tv — Sincro", lanzar_extendido: "Lanzar admira.tv — Extendido", lanzar_random: "Lanzar admira.tv — Random", matar_tv: "Matar admira.tv" };
       if (accion !== "instruccion") texto = nombres[accion] || v;
       if (accion === "contenido") {
         const datos = await contenido(request, env, f, equipo);
@@ -598,6 +676,7 @@ export async function onRequestPost(ctx) {
           o.accion = plan.accion;
         }
       }
+      if (["lanzar_sincro", "lanzar_extendido"].includes(accion)) await ajustarMuro(request, env, f, accion, equipo);
       if (d.navegadorActivo && (o.ia || esperarNavegador(o))) {
         o.navegadorPendiente = true;
         o.soportada = true;

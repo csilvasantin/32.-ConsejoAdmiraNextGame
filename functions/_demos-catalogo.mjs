@@ -268,6 +268,16 @@ export const CATALOGO_DEMOS = {
       "fuente": "primera aparición en Inicio › Documentos › Demos",
       "consejero": "Trinity",
       "fuenteConsejero": "autor del commit 02ba0cac: TrinityMacStudio"
+    },
+    {
+      "id": "xpacio-custom-iot",
+      "titulo": "Xpacio Custom IoT",
+      "url": "",
+      "creada": "2027-01-02T21:42:46.000Z",
+      "commit": "4ff2a291",
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Elon",
+      "fuenteConsejero": "autor del commit 4ff2a291: ElonGrokBot"
     }
   ],
   "archivos": {

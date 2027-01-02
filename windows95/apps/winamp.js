@@ -109,9 +109,32 @@ function ensureEl(){
   hookMediaSource();
 }
 var AMP_DURATIONS=Object.create(null), AMP_DURATION_QUEUE=[], AMP_DURATION_ACTIVE=0;
+/* Duraciones recordadas en este dispositivo (2-ene-2027, Carlos: «evitemos consultas innecesarias»). */
+var AMP_DUR_KEY='admiramp.duraciones.v1', AMP_DUR_SAVED=null;
+function ampDurSaved(){
+  if(AMP_DUR_SAVED) return AMP_DUR_SAVED;
+  AMP_DUR_SAVED=Object.create(null);
+  try{
+    var o=typeof localStorage!=='undefined'?JSON.parse(localStorage.getItem(AMP_DUR_KEY)||'null'):null;
+    if(o&&typeof o==='object') Object.keys(o).forEach(function(k){ var v=o[k], d=Number(v&&v.d); if(isFinite(d)&&d>0) AMP_DUR_SAVED[k]={d:d,m:!!v.m}; });
+  }catch(e){}
+  return AMP_DUR_SAVED;
+}
+function ampSaveDuration(src,d,measured){
+  d=Number(d);
+  if(!src||/^(blob:|file:|data:)/i.test(src)||!isFinite(d)||d<=0) return;
+  var all=ampDurSaved(), old=all[src];
+  if(old&&old.m&&!measured) return;
+  if(old&&old.d===d&&old.m===!!measured) return;
+  delete all[src]; all[src]={d:d,m:!!measured};
+  var keys=Object.keys(all); if(keys.length>1000) keys.slice(0,keys.length-1000).forEach(function(k){ delete all[k]; });
+  try{ if(typeof localStorage!=='undefined') localStorage.setItem(AMP_DUR_KEY,JSON.stringify(all)); }catch(e){}
+}
+function ampSavedDuration(src){ var v=src&&ampDurSaved()[src]; return v?v.d:0; }
 function ampRememberDuration(track,duration){
   if(!track||!track.src||!isFinite(duration)||duration<=0) return;
   AMP_DURATIONS[track.src]={duration:duration};
+  ampSaveDuration(track.src,duration,true);
   CONFIG.tracks.forEach(function(t){ if(t.src===track.src) t.duration=duration; });
   track.duration=duration;
   MARQ.dirty=true;
@@ -129,39 +152,110 @@ function ampTrustedDuration(track,duration){
   if(ampDurationIsPlaceholder(track,duration)) return 0;
   return duration;
 }
+function ampTieneDescargas(){
+  return typeof window!=='undefined'&&!!window&&!!((window.Win95WinampOffline&&window.Win95MediaCache)||window.Win95DescargasListo);
+}
+/* Devuelve la canción guardada como dirección local. Si está guardada, nunca se consulta internet. */
+function ampAudioLocal(src){
+  var w=typeof window!=='undefined'?window:null;
+  if(!w) return Promise.resolve({guardada:false,local:''});
+  var listo=(w.Win95WinampOffline&&w.Win95MediaCache)?Promise.resolve():(w.Win95DescargasListo||Promise.resolve());
+  return Promise.resolve(listo).catch(function(){}).then(function(){
+    var lib=w.Win95WinampOffline, cache=w.Win95MediaCache;
+    if(!lib||!cache||/^(blob:|file:|data:)/i.test(src)) return {guardada:false,local:''};
+    var u=lib.urlDescargaPista(src); if(!u) return {guardada:false,local:''};
+    var est=lib.estadosDescarga, t={src:src};
+    // Si la canción ya se está descargando, se espera a que termine y se lee del disco.
+    var espera=est&&est.estadoDe(t)==='descargando'?new Promise(function(resolve){
+      var fin=false, quitar=null;
+      var timer=setTimeout(function(){ acabar(); },60000);
+      function acabar(){ if(fin) return; fin=true; clearTimeout(timer); if(quitar) quitar(); resolve(); }
+      quitar=est.alCambiar(function(url){ if(url===u&&est.estadoDe(t)!=='descargando') acabar(); });
+      if(fin&&quitar) quitar();
+    }):Promise.resolve();
+    return espera.then(function(){ return cache.estaEnDisco(u); }).then(function(si){
+      if(!si) return {guardada:false,local:''};
+      return cache.leerDeDisco(u).then(function(local){ return {guardada:true,local:local||''}; });
+    });
+  });
+}
+function ampLiberarAudioLocal(url){
+  if(url&&/^blob:/.test(url)&&typeof URL!=='undefined'){ try{ URL.revokeObjectURL(url); }catch(e){} }
+}
 function ampProbeDurations(){
   // La emisión de admira.tv manda duracion:18 como placeholder (duracionTotal.aproximada).
   // No se toma como medida real ni se salta el sondeo: si no hay metadata, se muestra --:--.
   CONFIG.tracks.forEach(function(t){
-    if(!t.src||AMP_DURATIONS[t.src]) return;
+    if(!t.src) return;
+    var actual=AMP_DURATIONS[t.src];
+    if(actual&&!(actual.aplazada)) return;
+    var guardada=ampSavedDuration(t.src);
+    if(guardada>0){ AMP_DURATIONS[t.src]={duration:guardada}; t.duration=guardada; return; }
+    var servidor=ampTrustedDuration(t,t.duration);
+    if(servidor>0){ AMP_DURATIONS[t.src]={duration:servidor}; ampSaveDuration(t.src,servidor,false); return; }
     AMP_DURATIONS[t.src]={pending:true}; AMP_DURATION_QUEUE.push(t);
   });
   function next(){
     while(AMP_DURATION_ACTIVE<2&&AMP_DURATION_QUEUE.length){
       (function(track){
         AMP_DURATION_ACTIVE++;
-        var audio=new Audio(), finished=false, timer=setTimeout(function(){ finish(); },20000);
-        function finish(){
-          if(finished) return; finished=true; clearTimeout(timer);
-          var duration=audio.duration;
-          audio.removeEventListener('loadedmetadata',finish); audio.removeEventListener('error',finish);
-          audio.removeAttribute('src'); audio.load(); AMP_DURATION_ACTIVE--;
-          AMP_DURATIONS[track.src]={duration:isFinite(duration)&&duration>0?duration:0};
-          if(isFinite(duration)&&duration>0) ampRememberDuration(track,duration);
+        function saber(){
+          var d=ampSavedDuration(track.src);
+          if(d>0){ AMP_DURATION_ACTIVE--; AMP_DURATIONS[track.src]={duration:d}; track.duration=d; next(); return true; }
+          return false;
+        }
+        if(!ampTieneDescargas()){ medir(''); return; }
+        ampAudioLocal(track.src).then(function(r){
+          if(saber()) return;
+          if(r.guardada){ if(r.local) medir(r.local); else omitir(false); return; }
+          if(typeof navigator!=='undefined'&&navigator.onLine===false){ omitir(true); return; }
+          medir('',true);
+        },function(){ if(saber()) return; if(typeof navigator!=='undefined'&&navigator.onLine===false) omitir(true); else medir('',true); });
+        function omitir(reintentar){
+          AMP_DURATION_ACTIVE--;
+          if(!(AMP_DURATIONS[track.src]&&AMP_DURATIONS[track.src].duration>0)) AMP_DURATIONS[track.src]=reintentar?{aplazada:true}:{duration:0};
+          if(reintentar&&typeof window!=='undefined'&&window.addEventListener&&!ampProbeDurations.oyendo){
+            ampProbeDurations.oyendo=true;
+            window.addEventListener('online',function(){ ampProbeDurations.oyendo=false; ampProbeDurations(); },{once:true});
+          }
           next();
         }
-        audio.preload='metadata';
-        audio.addEventListener('loadedmetadata',finish); audio.addEventListener('error',finish);
-        audio.src=shouldProxyAudio(track.src)?proxyAudioUrl(track.src):track.src;
+        function medir(local){
+          var audio=new Audio(), finished=false, timer=setTimeout(function(){ finish(); },20000);
+          function finish(){
+            if(finished) return; finished=true; clearTimeout(timer);
+            var duration=audio.duration;
+            audio.removeEventListener('loadedmetadata',finish); audio.removeEventListener('error',finish);
+            audio.removeAttribute('src'); audio.load(); AMP_DURATION_ACTIVE--;
+            ampLiberarAudioLocal(local);
+            var ya=AMP_DURATIONS[track.src];
+            if(isFinite(duration)&&duration>0){ AMP_DURATIONS[track.src]={duration:duration}; ampRememberDuration(track,duration); }
+            else if(!(ya&&ya.duration>0)) AMP_DURATIONS[track.src]={duration:0};
+            next();
+          }
+          audio.preload='metadata';
+          audio.addEventListener('loadedmetadata',finish); audio.addEventListener('error',finish);
+          audio.src=local||(shouldProxyAudio(track.src)?proxyAudioUrl(track.src):track.src);
+        }
       })(AMP_DURATION_QUEUE.shift());
     }
   }
   next();
 }
+/* Tras descargar, obtiene del disco las duraciones que aún falten. */
+function ampDuracionesTrasDescarga(){
+  CONFIG.tracks.forEach(function(t){
+    if(!t||!t.src||ampSavedDuration(t.src)>0) return;
+    var d=AMP_DURATIONS[t.src];
+    if(!d||d.pending) return;
+    delete AMP_DURATIONS[t.src];
+  });
+  ampProbeDurations();
+}
 function trackDur(i){
   var t=CONFIG.tracks[i]; if(!t) return 0;
   if(t.src&&A.el&&PL.cur===i&&A.trackSrc===t.src&&isFinite(A.el.duration)&&A.el.duration>0) return A.el.duration;
-  var cached=t.src&&AMP_DURATIONS[t.src], measured=cached&&cached.duration;
+  var cached=t.src&&AMP_DURATIONS[t.src], measured=(cached&&cached.duration)||(typeof ampSavedDuration==='function'?ampSavedDuration(t.src):0);
   if(isFinite(measured)&&measured>0) return measured;
   var duration=ampTrustedDuration(t,t.duration);
   if(t.stockId||t.src) return duration;
@@ -210,7 +304,7 @@ function ampPlayDesdeDisco(t,i){
     AMP_OFFLINE_SALTOS=0;
     if(t.offlineMissing){ t.offlineMissing=false; }
     if((r.accion==='disco'||r.accion==='descargado')&&r.url){
-      setAmpSrc(r.url); try{ A.el.currentTime=0; }catch(e){} ampResumeSeek(i); var p=A.el.play(); if(p&&p.catch) p.catch(function(){});
+      setAmpSrc(r.url); ampFmtProbe(t.src); try{ A.el.currentTime=0; }catch(e){} ampResumeSeek(i); var p=A.el.play(); if(p&&p.catch) p.catch(function(){});
       if(r.accion==='disco') overrideMarq('DESDE EL DISCO · '+(t.title||''));
       else if(r.accion==='descargado') overrideMarq('GUARDADA EN EL DISCO · '+(t.title||''));
     } else ampArrancarAudio(t,i);
@@ -237,7 +331,7 @@ async function ampDescargarListaOffline(){
   try{ lib.guardarListaLocal(CONFIG.tracks); }catch(e){}
   overrideMarq('DESCARGANDO LISTA…');
   var r=await lib.descargarLista(cache,CONFIG.tracks,{onEstado:function(e){ overrideMarq(lib.textoEstadoDescarga(e)); ampPaintPlaylistRows(); }});
-  overrideMarq(lib.textoEstadoDescarga(r)); renderPlaylist();
+  overrideMarq(lib.textoEstadoDescarga(r)); ampDuracionesTrasDescarga(); renderPlaylist();
   return r;
 }
 function resume(){ var t=CONFIG.tracks[PL.cur]; if(!t) return; PL.state='play'; if(t.src&&A.el){ var p=A.el.play(); if(p&&p.catch) p.catch(function(){}); } else { SEQ.playing=true; SEQ.next=A.ctx?A.ctx.currentTime+0.05:0; SEQ.vlast=null; } }
@@ -612,12 +706,32 @@ function ampInfoLayout(kbps){
   return {text:t,x:t.length>3?0:20-6*t.length,labelX:t.length>3?25:22};
 }
 var AMP_FMT=Object.create(null);
-function ampFmtProbe(src){
+var AMP_FMT_KEY='admiramp.formatos.v1', AMP_FMT_SAVED=null;
+function ampFmtSaved(){
+  if(AMP_FMT_SAVED) return AMP_FMT_SAVED;
+  AMP_FMT_SAVED=Object.create(null);
+  try{ var o=typeof localStorage!=='undefined'?JSON.parse(localStorage.getItem(AMP_FMT_KEY)||'null'):null; if(o&&typeof o==='object') Object.keys(o).forEach(function(k){ if(o[k]&&o[k].fmt) AMP_FMT_SAVED[k]=o[k]; }); }catch(e){}
+  return AMP_FMT_SAVED;
+}
+function ampFmtStore(src,v){
+  if(!src||/^(blob:|file:|data:)/i.test(src)||!v||!v.fmt) return;
+  var all=ampFmtSaved(); delete all[src]; all[src]=v;
+  var keys=Object.keys(all); if(keys.length>1000) keys.slice(0,keys.length-1000).forEach(function(k){ delete all[k]; });
+  try{ if(typeof localStorage!=='undefined') localStorage.setItem(AMP_FMT_KEY,JSON.stringify(all)); }catch(e){}
+}
+function ampFmtProbe(src,propioLocal){
   if(!src||AMP_FMT[src]||!A.el||typeof fetch!=='function') return;
+  var guardado=ampFmtSaved()[src]; if(guardado){ AMP_FMT[src]=guardado; return; }
   var url=A.el.src||A.el.currentSrc; if(!url) return; // src: currentSrc aún apunta a la pista anterior justo tras cambiarla
   AMP_FMT[src]={pending:true};
   var ctl=typeof AbortController==='function'?new AbortController():null, total=0;
-  fetch(url,{headers:{Range:'bytes=0-1048575'},signal:ctl&&ctl.signal}).then(function(r){
+  var localPropio='';
+  var fuente=/^blob:/.test(url)?Promise.resolve(url):ampTieneDescargas()?ampAudioLocal(src).then(function(r){
+    if(r.guardada){ if(!r.local) throw 0; localPropio=r.local; return r.local; }
+    if(typeof navigator!=='undefined'&&navigator.onLine===false) throw 0;
+    return url;
+  }):Promise.resolve(url);
+  fuente.then(function(u){ return fetch(u,{headers:{Range:'bytes=0-1048575'},signal:ctl&&ctl.signal}); }).then(function(r){
     if(!r.ok||!r.body) throw 0;
     var cr=r.headers.get('content-range'), cl=r.headers.get('content-length');
     total=cr&&/\/(\d+)$/.test(cr)?+RegExp.$1:(r.status===200&&cl?+cl:0);
@@ -630,8 +744,8 @@ function ampFmtProbe(src){
     }); }
     return step();
   }).then(function(b){
-    var f=ampAudioFormat(b); AMP_FMT[src]=f?{fmt:f,bytes:total}:{none:true};
-  }).catch(function(){ AMP_FMT[src]={none:true}; });
+    var f=ampAudioFormat(b); AMP_FMT[src]=f?{fmt:f,bytes:total}:{none:true}; ampFmtStore(src,AMP_FMT[src]);
+  }).catch(function(){ AMP_FMT[src]={none:true}; }).finally(function(){ ampLiberarAudioLocal(localPropio); });
 }
 function ampFmtNow(){
   var t=CONFIG.tracks[PL.cur], e=t&&AMP_FMT[t.src];
@@ -1493,6 +1607,12 @@ async function refreshWinamp() {
       if(typeof navigator!=='undefined' && navigator.onLine===false && !red) red = true;
     }
     var next = ampMergeList(Array.from(tracks.values()));
+    next.forEach(function(t){
+      if(!t||!t.src) return;
+      var d=ampSavedDuration(t.src);
+      if(d>0) t.duration=d;
+      else { d=ampTrustedDuration(t,t.duration); if(d>0) ampSaveDuration(t.src,d,false); }
+    });
     if(libL&&next.length) libL.guardarListaLocal(next);
     if (JSON.stringify(CONFIG.tracks) === JSON.stringify(next)) return;
     CONFIG.tracks = next;

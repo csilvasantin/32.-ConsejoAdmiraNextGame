@@ -152,6 +152,7 @@
     [/^Leído (\d{1,2}:\d{2})$/,function(m){return 'Read '+m[1];}],
     [/^En cola para (.+)$/,function(m){return 'Queued for '+m[1];}]
   );
+  [['Grabar nota de voz','Record voice note'],['Detener y enviar la nota de voz','Stop and send the voice note'],['Buscar en este chat','Search in this chat'],['Ir al último mensaje','Go to latest message']].forEach(function(p){D[p[0]]=p[1];});
   var cache=new Map(), reverse=null;
   function en(s,e) {
     s=String(s==null?'':s);

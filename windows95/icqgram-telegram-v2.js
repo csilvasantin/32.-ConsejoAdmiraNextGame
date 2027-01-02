@@ -365,7 +365,7 @@
     var box = qs('#iq2Escribiendo'); if (!box) return;
     var a = activo();
     var ps = escribiendoDe(a);
-    if (!a || !ps.length) { if (!box.hidden) { box.hidden = true; box.textContent = ''; box.removeAttribute('data-firma'); } return; }
+    if (!a || !ps.length) { if (!box.hidden || box.hasAttribute('title')) { box.hidden = true; box.textContent = ''; box.removeAttribute('data-firma'); box.removeAttribute('title'); } return; }
     var txt = textoEscribiendo(ps);
     var firma = txt;
     if (box.getAttribute('data-firma') !== firma) {
@@ -977,6 +977,9 @@
       pintarCita();
     }
     textosIdioma();
+    if (vozBtn) vozBtn.title = grab ? L('Detener y enviar la nota de voz', 'Stop and send the voice note') : L('Grabar nota de voz', 'Record voice note');
+    var bsIdioma = qs('#iq2BuscarBtn'); if (bsIdioma) bsIdioma.title = L('Buscar en este chat', 'Search in this chat');
+    if (abajoBtn) abajoBtn.title = L('Ir al último mensaje', 'Go to latest message');
     if (a) {
       cargarMeta(a.clave);
       if (vozBtn) { vozBtn.hidden = false; vozBtn.title = grab ? L('Detener y enviar la nota de voz', 'Stop and send the voice note') : L('Grabar nota de voz', 'Record voice note'); }
@@ -1002,7 +1005,7 @@
       if (S.editando) { e.preventDefault(); e.stopImmediatePropagation(); guardarEdicion(); return; }
       setTimeout(function () { guardarBorrador(S.clave); ajustarAlto(); marcarLeido(); }, 80);
     }, true);
-    window.addEventListener('admira:languagechange', function () { var b = qs('#iq2Escribiendo'); if (b) b.removeAttribute('data-firma'); setTimeout(pintarEscribiendo, 60); setTimeout(function () { qsa('#icqHist .icqtg-fecha').forEach(function (n) { n.remove(); }); decorar(); pintarCita(); pintarFijado(); textosIdioma(); if (buscarCaja) qs('#iq2BuscarInp').placeholder = L('Buscar en este chat', 'Search in this chat'); }, 60); });
+    window.addEventListener('admira:languagechange', function () { var b = qs('#iq2Escribiendo'); if (b) { b.removeAttribute('data-firma'); b.removeAttribute('title'); } setTimeout(pintarEscribiendo, 60); setTimeout(function () { qsa('#icqHist .icqtg-fecha').forEach(function (n) { n.remove(); }); decorar(); pintarCita(); pintarFijado(); textosIdioma(); if (buscarCaja) qs('#iq2BuscarInp').placeholder = L('Buscar en este chat', 'Search in this chat'); }, 60); });
     window.addEventListener('beforeunload', function () { guardarBorrador(S.clave); });
     setInterval(vigilar, 500);
     setInterval(function () {

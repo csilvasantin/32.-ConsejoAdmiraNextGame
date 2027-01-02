@@ -49,3 +49,8 @@ ICQGram:
   tooltips y diálogos de confirmación. Repite las comprobaciones tras cambiar de idioma
   con Ejecutar en ambos sentidos. El contenido escrito por las personas se conserva.
   Las traducciones propias de ICQGram están en windows95/icqgram-idioma.js.
+
+Mando de admira.tv:
+  Abre el reproductor a pantalla completa y el mando, y comprueba sus textos,
+  controles y los tres estados de descarga (Descargado, Descargándose y Pendiente),
+  incluidos sus colores y tooltips. Repite la comprobación tras cambiar de idioma.

@@ -558,6 +558,7 @@ export function crearMediaCache(deps = {}) {
     tipoAlmacen: almacen ? almacen.tipo : 'ninguno',
     obtenerMedia,
     estaEnDisco,
+    estaDescargando: function(rawUrl){ return enCurso.has(urlCanonica(rawUrl)); },
     leerDeDisco,
     guardarEnDisco,
     listarGuardadas,

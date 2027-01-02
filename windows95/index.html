@@ -960,7 +960,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 <link rel="stylesheet" href="/windows95/apps/callaocitylights.css?v=20261221-callao-v4">
 <link rel="stylesheet" href="/windows95/apps/fnacpalacio4d.css?v=20261221-fnacpalacio4d">
 <link rel="stylesheet" href="/windows95/apps/palacioprensa4d.css?v=20261221-prensa4d">
-<link rel="stylesheet" href="/windows95/apps/mediaplayer.css?v=20261230-pl1"><!-- #8052: estilos del Media Player en su módulo -->
+<link rel="stylesheet" href="/windows95/apps/mediaplayer.css?v=20261230-pl1"><link rel="stylesheet" href="/windows95/apps/admiratv-mando.css?v=20270102-mando1"><!-- #8052: estilos del Media Player en su módulo -->
 <style>
 #clock{cursor:default}
 
@@ -4758,7 +4758,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
-<script src="/windows95/apps/mediaplayer.js?v=20270101-bilingue-v2"></script>
+<script src="/windows95/apps/admiratv-mando.js?v=20270102-mando1"></script>
+<script src="/windows95/apps/mediaplayer.js?v=20270102-mando1"></script>
 <script src="/windows95/energia-equipos-ux.js?v=20261231-columnas-1"></script>
 <script>
 (function(){
@@ -9107,7 +9108,7 @@ function plOficiales(tag){
     t=cache[i]; if(!t||mpNormTag(t.tag)!==want[w]||!t.piezas) continue;
     for(j=0;j<t.piezas.length;j++){
       p=t.piezas[j]; if(!p) continue; k=plClave(p); if(!k||seen[k]) continue; seen[k]=1;
-      out.push({id:p.id,titulo:p.titulo,tipo:p.tipo,duracion:p.duracion,url:p.url,tag:t.tag||tag,official:true});
+      var oficial={id:p.id,titulo:p.titulo,tipo:p.tipo,duracion:p.duracion,url:p.url,tag:t.tag||tag,official:true}; ['miniatura','artista','descripcion','tags'].forEach(function(campo){if(p[campo])oficial[campo]=p[campo];}); out.push(oficial);
     }
   }
   return out;
@@ -12638,7 +12639,7 @@ CONFIG:CONFIG, qs:qs, qsa:qsa, clamp:clamp, now:now, pad2:pad2,
 TP:TP, PL:PL, pause:pause, focusWin:focusWin, makeDraggable:makeDraggable, winSaveRect:winSaveRect,
 winRestore:winRestore, winMaximize:winMaximize, addTask:addTask, removeTask:removeTask, minimize:minimize, ensureDescargasFolder:ensureDescargasFolder,
 DLGS:DLGS, msgBox:msgBox, NAP:NAP, napEsVideo:napEsVideo, plSelected:plSelected, plResolve:plResolve,
-plSyncViews:plSyncViews, napTagOf:napTagOf, rememberDescarga:rememberDescarga, syncDescargasFiles:syncDescargasFiles, descargasDe:descargasDe, openMediaFile:openMediaFile,
+plNombre:plNombre, plSyncViews:plSyncViews, napTagOf:napTagOf, rememberDescarga:rememberDescarga, syncDescargasFiles:syncDescargasFiles, descargasDe:descargasDe, openMediaFile:openMediaFile,
 napEnsureTrack:napEnsureTrack, napTab:napTab, napDownload:napDownload, openNap:openNap, applySysVol:applySysVol, refreshWinamp:refreshWinamp,
 get DESK_W(){ return DESK_W; }, set DESK_W(v){ DESK_W=v; }, get DESK_H(){ return DESK_H; }, set DESK_H(v){ DESK_H=v; }, get desk(){ return desk; }, set desk(v){ desk=v; }, get SYSVOL(){ return SYSVOL; }, set SYSVOL(v){ SYSVOL=v; }
 });
@@ -26359,7 +26360,7 @@ window.IcqgramInternosPuente={
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20270102-foldphones';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
   import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-fp-remoto1';
-  import('/win95-foldphones-navegador.mjs?v=20270102-fp-remoto1').then(function(m){
+  import('/win95-foldphones-navegador.mjs?v=20270102-mando1').then(function(m){
     return m.iniciarNavegadorFoldPhones();
   }).catch(function(){});
   import * as Win95EnergiaFeedback from '/win95-energia-feedback-lib.mjs?v=20261228-feedback1';

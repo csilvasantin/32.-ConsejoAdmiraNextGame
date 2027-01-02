@@ -370,7 +370,12 @@ let tvEstado = null;
 function pararTv() {
   if (!tvEstado) return;
   clearInterval(tvEstado.timer);
+  clearTimeout(tvEstado.imageTimer);
+  const m = tvEstado.capa?.querySelector("img,video");
+  if (m?.tagName === "VIDEO") { try { m.pause(); } catch {} }
+  globalThis.Win95TvMando?.closeFor(fpMando);
   tvEstado.capa?.remove();
+  if (tvEstado.blobLocal) globalThis.Win95TvMando?.release(tvEstado.blobLocal);
   tvEstado = null;
 }
 function capaTv() {
@@ -383,28 +388,56 @@ function capaTv() {
   document.body.append(capa);
   return capa;
 }
-function pintarMedioTv(item, recorte) {
+function pintarMedioTv(item, recorte, local) {
   const capa = capaTv();
   const url = fpUrl(item?.url);
   if (!url) return;
   const tipo = item.tipo === "image" || /\.(png|jpe?g|gif|webp|avif)(?:[?#]|$)/i.test(url) ? "img" : "video";
+  if (!local && tvEstado && globalThis.Win95TvMando && globalThis.Win95MediaCache && !/^(blob:|data:)/i.test(url)) {
+    const estado = tvEstado;
+    if (estado.urlActual === url) return;
+    const tok = estado.carga = (estado.carga || 0) + 1;
+    estado.urlActual = url;
+    estado.item = item;
+    estado.cargando = true;
+    const anterior = capa.querySelector("video");
+    try { anterior?.pause(); } catch {}
+    globalThis.Win95TvMando.obtain(url, tipo === "img" ? "image" : "video").then(r => {
+      if (tvEstado !== estado || estado.carga !== tok) {
+        if (r.local) globalThis.Win95TvMando.release(r.url);
+        return;
+      }
+      estado.cargando = false;
+      const viejo = estado.blobLocal;
+      estado.blobLocal = r.local ? r.url : "";
+      pintarMedioTv(item, recorte, { src: r.url });
+      if (viejo && viejo !== estado.blobLocal) globalThis.Win95TvMando.release(viejo);
+      if (!estado.pausado || tipo === "img") globalThis.Win95TvMando.prefetch(estado.items, estado.i);
+    });
+    return;
+  }
   let m = capa.querySelector("img,video");
-  if (!m || m.tagName.toLowerCase() !== tipo || m.getAttribute("src") !== url) {
+  const src = local ? local.src : url;
+  if (!m || m.tagName.toLowerCase() !== tipo || m.getAttribute("src") !== src) {
+    const mando = capa.querySelector("#admiraTvMando");
     capa.replaceChildren();
+    if (mando) capa.append(mando);
     m = document.createElement(tipo);
-    m.src = url;
+    m.src = src;
+    if (tvEstado) { tvEstado.urlActual = url; tvEstado.item = item; }
     m.style.cssText = "max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000";
     if (tipo === "video") {
+      m.volume = tvEstado?.volumen ?? 1;
       m.playsInline = true;
       m.autoplay = true;
       m.loop = false;
       m.controls = false;
       if (silenciado !== null) m.muted = silenciado;
-      m.onended = () => { if (tvEstado?.modo === "random") siguienteRandom(); };
+      m.onended = () => { if (tvEstado?.modo === "random" || tvEstado?.manual) siguienteRandom(); };
     }
-    capa.append(m);
-    if (tipo === "video") m.play?.().catch(() => {});
-    else if (tvEstado?.modo === "random") setTimeout(() => { if (tvEstado?.modo === "random") siguienteRandom(); }, 8000);
+    capa.prepend(m);
+    if (tipo === "video") { if (!tvEstado?.pausado) m.play?.().catch(() => {}); }
+    else if (tvEstado?.modo === "random" || tvEstado?.manual) programarImagenTv();
   }
   if (recorte && recorte.plano && recorte.zona) {
     const [pw, ph] = recorte.plano;
@@ -421,10 +454,112 @@ function pintarMedioTv(item, recorte) {
     }
   }
 }
+function programarImagenTv() {
+  if (!tvEstado) return;
+  const estado = tvEstado;
+  clearTimeout(estado.imageTimer);
+  estado.imageTimer = setTimeout(() => {
+    if (tvEstado !== estado) return;
+    if (estado.pausado) { programarImagenTv(); return; }
+    siguienteRandom();
+  }, 8000);
+}
 function siguienteRandom() {
-  if (!tvEstado || tvEstado.modo !== "random" || !tvEstado.items.length) return;
+  if (!tvEstado || (tvEstado.modo !== "random" && !tvEstado.manual) || !tvEstado.items.length) return;
   tvEstado.i = (tvEstado.i + 1) % tvEstado.items.length;
   pintarMedioTv(tvEstado.items[tvEstado.i]);
+}
+function fpIrA(i) {
+  if (!tvEstado || !tvEstado.items.length) return;
+  clearTimeout(tvEstado.imageTimer);
+  const n = tvEstado.items.length;
+  tvEstado.i = ((i % n) + n) % n;
+  tvEstado.manual = true;
+  tvEstado.pausado = false;
+  const item = tvEstado.items[tvEstado.i];
+  const capa = tvEstado.capa;
+  if (tvEstado.urlActual === fpUrl(item.url)) {
+    const m = capa?.querySelector("img,video");
+    if (m?.tagName === "VIDEO") { try { m.currentTime = 0; m.play()?.catch(() => {}); } catch {} }
+    else if (m?.tagName === "IMG") programarImagenTv();
+    return;
+  }
+  pintarMedioTv(item);
+}
+function fpActual() {
+  if (!tvEstado) return { item: {}, index: -1 };
+  const url = tvEstado.urlActual || "";
+  let index = tvEstado.items.findIndex(x => fpUrl(x.url) === url);
+  if (tvEstado.items[tvEstado.i] && fpUrl(tvEstado.items[tvEstado.i].url) === url) index = tvEstado.i;
+  const item = Object.assign({}, tvEstado.item || {}, index >= 0 ? tvEstado.items[index] : {});
+  if (url && !item.url) item.url = url;
+  return { item, index };
+}
+const fpMando = {
+  active() {
+    const c = tvEstado?.capa;
+    if (!c || !c.isConnected || bloqueado()) return false;
+    const ley = document.getElementById("ssLey");
+    return !(ley && getComputedStyle(ley).display !== "none");
+  },
+  host() { return tvEstado?.capa || null; },
+  opened() { if (tvEstado && !tvEstado.cargando) globalThis.Win95TvMando?.prefetch(tvEstado.items, tvEstado.i); },
+  state() {
+    const { item, index } = fpActual();
+    const m = tvEstado.capa?.querySelector("img,video");
+    const v = m?.tagName === "VIDEO" ? m : null;
+    const d = v && isFinite(v.duration) && v.duration > 0 ? v.duration : Number(item.duracion || 0);
+    return {
+      current: item, items: tvEstado.items, index, playlist: "admira.tv · FoldPhones",
+      duration: d, elapsed: v && !tvEstado.cargando ? v.currentTime || 0 : 0,
+      seekable: !!v && !tvEstado.cargando && isFinite(v.duration) && v.duration > 0,
+      image: m?.tagName === "IMG", playing: !tvEstado.pausado && (tvEstado.cargando || (v ? !v.paused : !!m)),
+      muted: v ? v.muted : !!silenciado, volume: tvEstado.volumen ?? (v ? v.volume : 1),
+      thumbnail: item.miniatura || (m?.tagName === "IMG" ? m.src : ""),
+      media: tvEstado.cargando ? null : m,
+      sync: tvEstado.modo !== "random" && !tvEstado.manual
+    };
+  },
+  prev() { if (tvEstado) { const i = fpActual().index; fpIrA((i < 0 ? tvEstado.i : i) - 1); } },
+  next() { if (tvEstado) { const i = fpActual().index; fpIrA((i < 0 ? tvEstado.i : i) + 1); } },
+  goto(i) { fpIrA(i); },
+  play() {
+    if (!tvEstado) return;
+    tvEstado.pausado = !tvEstado.pausado;
+    const v = tvEstado.capa?.querySelector("video");
+    if (v && !tvEstado.cargando) { if (tvEstado.pausado) v.pause(); else v.play()?.catch(() => {}); }
+  },
+  mute() {
+    if (!tvEstado) return;
+    const v = tvEstado.capa?.querySelector("video");
+    const actual = v ? v.muted : !!silenciado;
+    silenciado = !actual;
+    if (v) v.muted = silenciado;
+  },
+  volume(n) {
+    if (!tvEstado) return;
+    tvEstado.volumen = Math.max(0, Math.min(1, n / 100));
+    const v = tvEstado.capa?.querySelector("video");
+    if (v) {
+      v.volume = tvEstado.volumen;
+      if (n > 0 && v.muted) { v.muted = false; silenciado = false; }
+    }
+  },
+  seek(k) {
+    const v = tvEstado?.capa?.querySelector("video");
+    if (v && isFinite(v.duration)) v.currentTime = k * v.duration;
+  },
+  exit() {
+    try { if (document.fullscreenElement) document.exitFullscreen()?.catch(() => {}); } catch {}
+    pararTv();
+  }
+};
+let fpMandoRegistrado = false;
+function registrarMandoTv() {
+  if (!fpMandoRegistrado && globalThis.Win95TvMando) {
+    globalThis.Win95TvMando.register(fpMando);
+    fpMandoRegistrado = true;
+  }
 }
 async function leerJson(url) {
   const r = await fetch(url, { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(8000) });
@@ -445,13 +580,16 @@ async function arrancarTv(modo) {
   tvEstado = { modo, items, i: 0, capa: null, timer: null };
   capaTv();
   tvEstado.capa = document.getElementById("fp-admira-tv");
+  registrarMandoTv();
+  const propio = tvEstado;
   const seguir = async () => {
-    if (!tvEstado) return;
+    if (!tvEstado || tvEstado !== propio || tvEstado.manual) return;
     if (tvEstado.modo === "random") {
       if (tvEstado.items.length && !tvEstado.capa?.querySelector("img,video")) pintarMedioTv(tvEstado.items[0]);
       return;
     }
     const muro = await leerJson(API + "?muro=" + encodeURIComponent(equipo));
+    if (tvEstado !== propio || tvEstado.manual) return;
     const activo = muro?.active && ((tvEstado.modo === "sincro" && muro.mode === "sync") || (tvEstado.modo === "extendido" && muro.mode === "extended") || muro.mode === "sync" || muro.mode === "extended");
     if (activo && muro.media) {
       const media = muro.media;

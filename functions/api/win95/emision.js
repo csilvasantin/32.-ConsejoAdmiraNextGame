@@ -83,6 +83,13 @@ function piezaPublica(p) {
   if (Number(p.num) > 0) pieza.num = Number(p.num);
   const mini = urlPublica(p.miniatura);
   if (mini) pieza.miniatura = mini;
+  const artista = p.artista || p.artist;
+  if (typeof artista === "string" && artista.trim()) pieza.artista = artista.trim().slice(0, 160);
+  const descripcion = p.descripcion || p.description;
+  if (typeof descripcion === "string" && descripcion.trim()) pieza.descripcion = descripcion.trim().slice(0, 600);
+  const etiquetas = Array.isArray(p.tags) ? p.tags : Array.isArray(p.hashtags) ? p.hashtags : Array.isArray(p.etiquetas) ? p.etiquetas : [];
+  const limpias = etiquetas.filter((x) => typeof x === "string" && x.trim()).slice(0, 20).map((x) => x.trim());
+  if (limpias.length) pieza.tags = limpias;
   return pieza;
 }
 

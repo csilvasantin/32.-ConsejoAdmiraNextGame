@@ -80,3 +80,8 @@ VERSION = "v.05.12.2026.r2.evidencia-consejero"
 # entre por SU conector: el smoke de las 06:30 demostró que los cuatro Bots seguían saliendo por la clave de Lucas
 # (los conectores son de la cuenta y el Bot no elige solo), así que con "1" Jobs, Disney y Wozniak no podían escribir.
 MCP_FIRMA_ESTRICTA = "1"
+
+# ICQGram: presencia «escribiendo» y reacciones de los consejeros (mismo KV que admira.live Pages).
+[[kv_namespaces]]
+binding = "RECORTE_KV"
+id = "b4e1f04648ea4c9ea70c7bee4d946713"

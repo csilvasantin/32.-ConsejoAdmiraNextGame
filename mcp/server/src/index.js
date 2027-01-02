@@ -39,6 +39,7 @@ import { leerVelocidad } from './velocidad.js';
 import { leerComDeepAgents, listarComDeepAgents } from './comunicaciones-da.js';
 import { latir, leerLatidos, vigentes, latidoPorEncargo, latidoPorActividad, leerDiarioHoy, misionesHoyPublicas, diaMadrid as diaMadridLatido, MIN_DEFECTO, MIN_MAX } from './latido.js';
 import { leerTodos as leerProyectos, leerUno as leerProyecto, definir as definirProyecto, canonico as canonicoProyecto, etiquetaBot, CONSEJEROS_PROYECTO } from './proyecto-principal.js';
+import { crearIcqgramVivo, escribiendoPorEncargo } from './icqgram-vivo.js';
 const NOMBRE = 'admira-live-mcp';
 
 const texto = (data) => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }] });
@@ -412,7 +413,35 @@ export function crearServidor(env = {}, deps = {}, identidad = null, clavePuente
       como: COMO,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-  }, seguro(async (a) => { const id = idDe(a); const r = await crearFlota(env, id, deps).responder(a); await latidoPorEncargo(env.ADMIRA_LIVE_DESDE, id, a.estado, a.numero); return texto(r); }));
+  }, seguro(async (a) => { const id = idDe(a); const r = await crearFlota(env, id, deps).responder(a); await latidoPorEncargo(env.ADMIRA_LIVE_DESDE, id, a.estado, a.numero); await marcarAuto(id, a.numero, r && r.estado || a.estado); return texto(r); }));
+
+  /* ICQGram: «escribiendo…» y reacciones de los consejeros (Carlos, 02-01-2027). */
+  const icqVivo = crearIcqgramVivo(env, deps);
+  const marcarAuto = async (id, numero, estado) => { try { await escribiendoPorEncargo(env, id, numero, estado, deps); } catch (e) { /* la presencia es opcional: nunca rompe el acuse */ } };
+  server.registerTool('icqgram_escribiendo', {
+    title: 'ICQGram: marcar que estoy escribiendo',
+    description: 'Marca en ICQGram (admira.live) que estás preparando una respuesta: Carlos ve «<tu nombre> está escribiendo…» con puntos animados en la Sala común, el grupo DeepAgents o tu chat 1:1. Caduca sola a los 8 s (máx. 60): vuelve a llamarla mientras sigas escribiendo. Con activo=false la quitas. No hace falta si coges el encargo con encargo_responder/telegram_responder (ack o in_progress): eso ya te marca escribiendo hasta que llega tu respuesta. chat: sala, sala-deep o tu persona del 1:1 (huang).',
+    inputSchema: {
+      chat: z.string().min(1).max(40).describe('sala (Sala común Leyendas ↔ Actuales), sala-deep (grupo DeepAgents) o la persona del chat 1:1 (jobs, huang…).'),
+      activo: z.boolean().default(true).describe('true = estoy escribiendo; false = dejar de mostrarlo.'),
+      segundos: z.number().min(3).max(60).optional().describe('Cuánto se muestra (por defecto 8 s).'),
+      como: COMO,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, seguro(async (a) => texto(await icqVivo.escribiendo(a, idDe(a)))));
+
+  server.registerTool('icqgram_reaccionar', {
+    title: 'ICQGram: reaccionar a un mensaje',
+    description: 'Añade (o quita, si ya la pusiste) tu reacción a un mensaje de ICQGram, firmada con tu identidad. Se ve en el bocadillo con quién reaccionó al pasar el ratón. mensaje: id del mensaje tal como aparece en /api/chat/sala-comun (c:<id> tema de Carlos, r:<id> respuesta, b:<id> mensaje entre consejeros) o en /api/chat/hilo (id del turno). emoji: 👍 ❤️ 😂 😮 😢 🙏 🔥 👏 🎉 🤔. quitar=true la retira; quitar=false la deja puesta.',
+    inputSchema: {
+      chat: z.string().min(1).max(40).describe('sala, sala-deep o la persona del chat 1:1 (jobs, huang…).'),
+      mensaje: z.string().min(1).max(170).describe('Id del mensaje.'),
+      emoji: z.string().min(1).max(8).describe('Uno de: 👍 ❤️ 😂 😮 😢 🙏 🔥 👏 🎉 🤔'),
+      quitar: z.boolean().optional().describe('true para quitar tu reacción; sin valor, la alterna.'),
+      como: COMO,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  }, seguro(async (a) => texto(await icqVivo.reaccionar(a, idDe(a)))));
 
   server.registerTool('encargo_anular', {
     title: 'Anular un encargo',
@@ -529,7 +558,7 @@ export function crearServidor(env = {}, deps = {}, identidad = null, clavePuente
       commit: z.string().max(120).optional(), url: z.string().url().optional(), verificacion: z.string().max(300).optional().describe('Cómo se comprobó, si aplica.'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-  }, seguro(async (a) => { const r = await T(a).responder(a); await latidoPorEncargo(env.ADMIRA_LIVE_DESDE, idDe(a), a.estado, a.encargo); return texto(r); }));
+  }, seguro(async (a) => { const r = await T(a).responder(a); await latidoPorEncargo(env.ADMIRA_LIVE_DESDE, idDe(a), a.estado, a.encargo); await marcarAuto(idDe(a), a.encargo, r && r.estado || a.estado); return texto(r); }));
 
   server.registerTool('consejero_latido', {
     title: 'Marcar que estoy trabajando (o en reposo)',

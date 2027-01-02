@@ -525,7 +525,10 @@ function icqApi(u, req, json) {
     }
     if (p === '/api/chat/icqgram-meta') {
       if(u.searchParams.get('resumen')==='1')return json({ok:true,chats:{}});
-      return json({ok:true,meta:{respuestas:{},reacciones:{},editados:{},borrados:{},fijado:null,leido_ts:null}});
+      const chatMeta=u.searchParams.get('chat')||'sala';
+      const escribiendo=chatMeta==='sala-deep'?[{persona:'neo',nombre:'Neo'},{persona:'trinity',nombre:'Trinity'}]:chatMeta==='sala'?[{persona:'huang',nombre:'Jensen Huang'},{persona:'jobs',nombre:'Steve Jobs'},{persona:'wozniak',nombre:'Steve Wozniak'}]:[{persona:chatMeta.slice(5)||'huang',nombre:'Jensen Huang'}];
+      const reacciones=chatMeta.startsWith('hilo:')?{hgate1:{'👍':['carlos','huang']},hgate3:{'🔥':['huang']}}:{'c:gate1':{'👍':['carlos','huang'],'❤️':['jobs']},'r:gate2':{'😂':['wozniak','musk']},'b:gate3':{'👏':['disney']}};
+      return json({ok:true,meta:{respuestas:{},reacciones,editados:{},borrados:{},fijado:null,leido_ts:null,escribiendo}});
     }
     if(p==='/api/win95/icqgram-live/status')return json({ok:true,cloud:true,authorized:true,stage:'ready',configured:true});
     if(p==='/api/win95/icqgram-live/dialogs')return json({ok:true,search:false,dialogs:[{id:'1',title:'Alex',name:'Alex',type:'user',date:now}]});
@@ -597,7 +600,7 @@ async function runIcq(route,initial) {
       const g=window.__bilingueGate;
       g.get('closeChat')();
       g.get('openIcq')(true);
-      if(kind==='Sala común')g.get('openSalaChat')('consejo');
+      if(kind==='Sala común'){g.get('openSalaChat')('consejo');g.get('salaPestanaElegir')('');}
       else if(kind==='DeepAgents')g.get('openSalaChat')('deepagents');
       else if(kind==='1:1')g.get('salaPrivadaAbrir')('huang');
       else if(kind==='1:1 sin mensajes')g.get('salaPrivadaAbrir')('ive');
@@ -725,6 +728,34 @@ async function runIcq(route,initial) {
     await page.evaluate(()=>document.querySelector('#icqLiveView iframe').contentDocument.querySelector('#submit').click());
     await snap();
     covered.push('Live');
+
+    // «escribiendo…» y reacciones de los consejeros, en cada conversación y tras cambiar de idioma.
+    for(const kind of ['Sala común','DeepAgents','1:1']){
+      await open(kind);
+      await wait(()=>{const b=document.querySelector('#iq2Escribiendo');return b&&!b.hidden&&/\p{L}/u.test(b.textContent);},'el indicador «escribiendo…»');
+      await wait(()=>document.querySelectorAll('#icqHist .iq2-reac').length>0,'las reacciones de los consejeros');
+      current=route+' ('+initial+') · ICQGram '+kind+' · escribiendo y reacciones';
+      await snap();
+      const visto=await page.evaluate(()=>({t:document.querySelector('#iq2Escribiendo').textContent,dots:document.querySelectorAll('#iq2Escribiendo .iq2-esc-pts i').length,titles:[...document.querySelectorAll('#icqHist .iq2-reac')].map(b=>b.title)}));
+      if(visto.dots!==3)throw new Error(current+': faltan los puntos animados del indicador.');
+      if(visto.titles.some(t=>!t))throw new Error(current+': reacción sin tooltip de quién reaccionó.');
+      const lang=initial;
+      const okTxt=lang==='en'?/typing/.test(visto.t):/escribiendo/.test(visto.t);
+      if(!okTxt)throw new Error(current+': indicador en el idioma equivocado: '+visto.t);
+      covered.push('escribiendo '+kind);
+    }
+    {
+      const other2=initial==='es'?'en':'es';
+      await switchRun(page,other2);
+      await page.evaluate(()=>{window.__bilingueGate.get('openIcq')(true);window.__bilingueGate.get('openSalaChat')('consejo');window.__bilingueGate.get('salaPestanaElegir')('');});
+      await wait(()=>{const b=document.querySelector('#iq2Escribiendo');return b&&!b.hidden&&/\p{L}/u.test(b.textContent);},'el indicador «escribiendo…» tras cambiar de idioma');
+      await sleep(800);
+      current=route+' → Ejecutar '+(other2==='es'?'win95':'windows95')+' ('+other2+') · ICQGram Sala común · escribiendo y reacciones';
+      await snap();
+      const t=await page.evaluate(()=>document.querySelector('#iq2Escribiendo').textContent);
+      if(!(other2==='en'?/typing/:/escribiendo/).test(t))throw new Error(current+': indicador no cambió de idioma: '+t);
+      await switchRun(page,initial);
+    }
 
     const other=initial==='es'?'en':'es';
     for(const lang of [other,initial]){

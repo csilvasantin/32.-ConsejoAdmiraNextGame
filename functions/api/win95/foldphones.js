@@ -7,6 +7,7 @@ import { FP_DISPOSITIVOS, fpOrden, fpInterpretar, fpUrl } from "../../../win95-f
 import { enviarMuro } from "./proyeccion-iot.js";
 import { FP_VIGENCIA, fpOrdenNavegador } from "../../../win95-foldphones-navegador-lib.mjs";
 import { interpretarConIA } from "../../../win95-foldphones-ia-lib.mjs";
+import { FP_REMOTO_TTL, fpNormalizarEventoRemoto, fpPantallaRemota } from "../../../win95-foldphones-remoto-lib.mjs";
 
 const NAV = "foldphones:navegador:";
 const FOTO = "foldphones:captura:";
@@ -563,8 +564,128 @@ async function canalNavegador(ctx, store, b, f) {
     }
     if (salida.length >= 10) break;
   }
-  return respuesta({ ok: true, ordenes: salida });
+  const remotoActivo = await remotoActivoPara(store, equipo, ahora);
+  return respuesta({ ok: true, ordenes: salida, ...(remotoActivo ? { remotoActivo } : {}) });
 }
+const REMOTO = "foldphones:remoto:";
+const REMOTO_FRAME = "foldphones:remoto-frame:";
+
+async function remotoActivoPara(store, equipo, ahora) {
+  const s = await jsonStore(store, REMOTO + equipo);
+  if (!s || s.estado === "detenido" || ahora - (s.at || 0) >= FP_REMOTO_TTL) return null;
+  return { sesionId: s.sesionId, origen: s.origen || "Win95", at: s.at };
+}
+
+async function canalRemoto(ctx, store, b) {
+  const equipo = b.equipo;
+  if (![DUO, FOLD].includes(equipo) || !UUID.test(String(b.cliente || "")) || !UUID.test(String(b.sesionId || ""))) {
+    return respuesta({ ok: false, error: "Parámetros remotos no válidos." }, 400);
+  }
+  const cliente = await huella(b.cliente), ahora = Date.now();
+  const clave = REMOTO + equipo;
+  const claveFrame = REMOTO_FRAME + equipo;
+
+  if (b.remoto === "iniciar") {
+    const origen = String(b.origen || "Win95").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60) || "Win95";
+    const oferta = typeof b.oferta === "string" && b.oferta.length <= 32000 ? b.oferta : null;
+    const s = {
+      sesionId: b.sesionId, equipo, controlador: cliente, origen,
+      estado: "esperando", detenidoPor: null, creado: ahora, at: ahora, atDestino: 0,
+      oferta, iceControlador: [], respuesta: null, iceDestino: [],
+      eventos: [], pantalla: null, frameSeq: 0, frameAt: 0,
+    };
+    await store.put(clave, JSON.stringify(s), { expirationTtl: 180 });
+    return respuesta({ ok: true, sesion: { sesionId: s.sesionId, estado: s.estado } });
+  }
+
+  const s = await jsonStore(store, clave);
+  if (!s || s.sesionId !== b.sesionId) {
+    return respuesta({ ok: true, detenido: true, sesion: { sesionId: b.sesionId, estado: "detenido", detenidoPor: "expirada" } });
+  }
+
+  if (b.remoto === "detener") {
+    s.estado = "detenido";
+    s.detenidoPor = b.por === "destino" ? "destino" : "controlador";
+    s.eventos = [];
+    s.at = ahora;
+    await store.put(clave, JSON.stringify(s), { expirationTtl: 120 });
+    return respuesta({ ok: true, detenido: true });
+  }
+
+  if (s.estado === "detenido" || ahora - (s.at || 0) >= FP_REMOTO_TTL) {
+    return respuesta({ ok: true, detenido: true, sesion: { sesionId: s.sesionId, estado: "detenido", detenidoPor: s.detenidoPor || "expirada" } });
+  }
+
+  if (b.remoto === "estado") {
+    if (s.controlador !== cliente) return respuesta({ ok: false, error: "Sesión remota no autorizada." }, 403);
+    s.at = ahora;
+    if (typeof b.oferta === "string" && b.oferta.length <= 32000) s.oferta = b.oferta;
+    if (Array.isArray(b.ice)) {
+      for (const c of b.ice.slice(0, 15)) {
+        if (c && typeof c === "object" && s.iceControlador.length < 30) s.iceControlador.push(c);
+      }
+    }
+    if (Array.isArray(b.eventos)) {
+      for (const rawEv of b.eventos.slice(0, 30)) {
+        const ev = fpNormalizarEventoRemoto(rawEv);
+        if (ev) s.eventos.push(ev);
+      }
+      if (s.eventos.length > 40) s.eventos = s.eventos.slice(-40);
+    }
+    await store.put(clave, JSON.stringify(s), { expirationTtl: 180 });
+    let frame = null;
+    if (b.conFrame && s.frameSeq && s.frameSeq !== Number(b.ultimoSeq || 0)) {
+      const fObj = await jsonStore(store, claveFrame);
+      if (fObj && fObj.sesionId === s.sesionId && typeof fObj.data === "string") frame = fObj.data;
+    }
+    return respuesta({
+      ok: true,
+      sesion: {
+        sesionId: s.sesionId, estado: s.estado, detenidoPor: s.detenidoPor,
+        respuesta: s.respuesta, iceDestino: s.iceDestino,
+        pantalla: s.pantalla, frameSeq: s.frameSeq, frameAt: s.frameAt,
+      },
+      ...(frame ? { frame } : {}),
+    });
+  }
+
+  if (b.remoto === "destino") {
+    s.atDestino = ahora;
+    s.estado = "conectado";
+    if (typeof b.respuesta === "string" && b.respuesta.length <= 32000) s.respuesta = b.respuesta;
+    if (Array.isArray(b.ice)) {
+      for (const c of b.ice.slice(0, 15)) {
+        if (c && typeof c === "object" && s.iceDestino.length < 30) s.iceDestino.push(c);
+      }
+    }
+    const p = fpPantallaRemota(b.pantalla);
+    if (p) s.pantalla = p;
+    if (typeof b.frame === "string" && b.frame.length <= 280000) {
+      const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(b.frame);
+      if (m) {
+        let okJpg = false;
+        try {
+          const bytes = atob(m[1].slice(0, 16));
+          okJpg = bytes.length >= 3 && bytes.charCodeAt(0) === 255 && bytes.charCodeAt(1) === 216 && bytes.charCodeAt(2) === 255;
+        } catch {}
+        if (okJpg) {
+          s.frameSeq = (s.frameSeq || 0) + 1;
+          s.frameAt = ahora;
+          await store.put(claveFrame, JSON.stringify({ sesionId: s.sesionId, seq: s.frameSeq, data: b.frame, at: ahora }), { expirationTtl: 120 });
+        }
+      }
+    }
+    const eventos = s.eventos.splice(0, 40);
+    await store.put(clave, JSON.stringify(s), { expirationTtl: 180 });
+    return respuesta({
+      ok: true, detenido: false, sesionId: s.sesionId, origen: s.origen,
+      estado: s.estado, oferta: s.oferta, iceControlador: s.iceControlador, eventos,
+    });
+  }
+
+  return respuesta({ ok: false }, 400);
+}
+
 
 
 async function ajustarMuro(request, env, f, accion, equipo) {
@@ -605,8 +726,15 @@ export async function onRequestPost(ctx) {
   let b;
   try { b = JSON.parse(raw); } catch { return respuesta({ ok: false }, 400); }
   if (!b || typeof b !== "object" || Array.isArray(b)) return respuesta({ ok: false }, 400);
-  if (raw.length > 4000 && !((b.navegador === "acuse" || b.navegador === "vista") && typeof b.captura === "string"))
+  if (raw.length > 4000 && !((b.navegador === "acuse" || b.navegador === "vista") && typeof b.captura === "string") && !(b.remoto != null && raw.length <= 360000))
     return respuesta({ ok: false, error: "La instrucción es demasiado larga." }, 413);
+  if (b.remoto != null) {
+    if (u.tipo !== "persona" && u.tipo !== "google") return respuesta({ ok: false }, 403);
+    return exclusivo(async () => {
+      try { return await canalRemoto(ctx, store, b); }
+      catch { return respuesta({ ok: false, error: "No se pudo gestionar la sesión remota." }, 503); }
+    });
+  }
   if (b.navegador != null) {
     if (u.tipo !== "persona" && u.tipo !== "google") return respuesta({ ok: false }, 403);
     return exclusivo(async () => {

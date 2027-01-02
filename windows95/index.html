@@ -18117,7 +18117,7 @@ window.Win95FoldPhonesPuente={openApp:openApp,openStartDemo:openStartDemo,openXp
 function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-xpacio-foldphones'||d.id==='xpacio-foldphones'){
-    import('/win95-foldphones-ui.mjs?v=20270102-fp-v2').then(function(m){
+    import('/win95-foldphones-ui.mjs?v=20270102-fp-remoto1').then(function(m){
       m.abrirDemoFoldPhones(function(id){ if(id){ openXpacio(); xpElegir(id); } });
     }).catch(function(){ msgBox('Xpacio FoldPhones',xpLangT('No se pudo abrir la demo. Revisa tu sesión.','Could not open the demo. Check your session.')); });
     return;
@@ -26347,8 +26347,8 @@ window.IcqgramInternosPuente={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20270102-foldphones';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-fp-tv';
-  import('/win95-foldphones-navegador.mjs?v=20270102-fp-tv').then(function(m){
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-fp-remoto1';
+  import('/win95-foldphones-navegador.mjs?v=20270102-fp-remoto1').then(function(m){
     return m.iniciarNavegadorFoldPhones();
   }).catch(function(){});
   import * as Win95EnergiaFeedback from '/win95-energia-feedback-lib.mjs?v=20261228-feedback1';

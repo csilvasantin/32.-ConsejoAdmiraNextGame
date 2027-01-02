@@ -1,6 +1,8 @@
 /** Fichas, instrucciones y demo de FoldPhones. */
 import { FP_DISPOSITIVOS, fpDispositivo, fpResolucion } from "./win95-foldphones-lib.mjs?v=20270102-foldphones";
-import { fpEsteNavegador, fpAsociarNavegador } from "./win95-foldphones-navegador.mjs?v=20270102-fp-v2";
+import { fpEsteNavegador, fpAsociarNavegador } from "./win95-foldphones-navegador.mjs?v=20270102-fp-remoto1";
+import { abrirRemotarFoldPhones } from "./win95-foldphones-remoto-ui.mjs?v=20270102-fp-remoto1";
+export { abrirRemotarFoldPhones };
 
 export function datosNavegadorFoldPhones(e) {
   const p = fpDispositivo(e), d = p && ultimoEstado?.dispositivos?.[p.gemelo];
@@ -362,8 +364,8 @@ export async function abrirInstruccionFoldPhones(cuerpo, ctx, id, accion = "inst
   if (accion === "instruccion") {
     label.textContent = t("Instrucción para el móvil", "Instruction for the phone");
     campo = document.createElement("textarea"); campo.maxLength = 1000; campo.required = true;
-    nota.textContent = t("Por ejemplo: abre Winamp, abre la demo Matrix, silenciar, captura, girar 90° o cualquier mensaje. Con Win95 abierto en el móvil, la IA traduce el texto libre en acciones reales o lo muestra como aviso.",
-      "For example: open Winamp, open the Matrix demo, mute, screenshot, rotate 90°, or any message. With Win95 open on the phone, AI turns free text into real actions or displays it as a notice.");
+    nota.textContent = t("Por ejemplo: abre Winamp, abre la demo Matrix, silenciar, captura, girar 90° o cualquier mensaje. Con Win95 abierto en el móvil, la IA traduce el texto libre en acciones reales o lo muestra como aviso. Con «Remotar» controlas la pantalla de Win95 en el navegador del móvil (no el sistema operativo).",
+      "For example: open Winamp, open the Matrix demo, mute, screenshot, rotate 90°, or any message. With Win95 open on the phone, AI turns free text into real actions or displays it as a notice. With «Remote control» you control Win95 inside the phone's browser (not the OS).");
   } else if (accion === "url") {
     label.textContent = t("Dirección HTTPS", "HTTPS address");
     campo = document.createElement("input"); campo.type = "url"; campo.required = true; campo.maxLength = 1000; campo.placeholder = "https://";
@@ -385,7 +387,13 @@ export async function abrirInstruccionFoldPhones(cuerpo, ctx, id, accion = "inst
   const acciones = document.createElement("div"); acciones.className = "fp-acciones";
   const enviar = document.createElement("button"); enviar.type = "submit"; enviar.className = "btn";
   enviar.textContent = demo ? t("Simular envío", "Simulate sending") : t("Enviar", "Send");
-  acciones.append(enviar, boton(t("Cerrar", "Close"), x.cerrar));
+  if (accion === "instruccion") {
+    const btnRem = boton("📱 " + t("Remotar", "Remote control"), () => { x.cerrar(); abrirRemotarFoldPhones(cuerpo, ctx, p.id, demo); });
+    btnRem.dataset.fpRemotar = p.id;
+    acciones.append(enviar, btnRem, boton(t("Cerrar", "Close"), x.cerrar));
+  } else {
+    acciones.append(enviar, boton(t("Cerrar", "Close"), x.cerrar));
+  }
   form.append(acciones, estado);
   x.body.append(form);
   const f = ctx.fetch || fetch;
@@ -479,6 +487,7 @@ export function opcionesFoldPhones(disp, e) {
     { accion: "fp-lanzar-random", fp: "lanzar_random", etiqueta: t("Lanzar admira.tv — Random", "Launch admira.tv — Random") },
     { accion: "fp-matar-tv", fp: "matar_tv", etiqueta: t("Matar admira.tv", "Stop admira.tv") },
     { accion: "fp-instruccion", fp: "instruccion", etiqueta: t("Enviar instrucción…", "Send instruction…"), separadorAntes: true },
+    { accion: "fp-remotar", fp: "remotar", etiqueta: t("Remotar…", "Remote control…") },
     { accion: "fp-asociar", fp: "asociar", etiqueta: t("Este navegador es este móvil", "This browser is this phone") },
     { accion: "fp-contenido", fp: "contenido", etiqueta: t("Reproducir contenido…", "Play content…") },
     { accion: "fp-mute", fp: "mute", etiqueta: t("Silenciar", "Mute") },
@@ -555,6 +564,8 @@ export function montarFoldPhones(cuerpo, ctx, ops = {}) {
       const nombre = boton(t("Ficha", "Details"), () => abrirFichaFoldPhones(cuerpo, contexto, p.id));
       nombre.dataset.fpFicha = p.id;
       const inst = boton(t("Instrucción…", "Instruct…"), () => abrirInstruccionFoldPhones(cuerpo, contexto, p.id, "instruccion"));
+      const rem = boton(t("Remotar", "Remote"), () => abrirRemotarFoldPhones(cuerpo, contexto, p.id));
+      rem.dataset.fpCardRemotar = p.id;
       const menuBtn = boton(t("Menú ▾", "Menu ▾"), (ev) => {
         ev.stopPropagation();
         const r = menuBtn.getBoundingClientRect();
@@ -567,7 +578,7 @@ export function montarFoldPhones(cuerpo, ctx, ops = {}) {
       bt.dataset.fpPanel = p.id + ":" + panel;
       bt.title = t("Clic para cambiar entre plegado y desplegado. Solo cambia la vista del lienzo, no el móvil físico.",
         "Click to switch between folded and unfolded. Only the canvas view changes, not the physical phone.");
-      btns.append(inst, menuBtn, bt, nombre);
+      btns.append(inst, rem, menuBtn, bt, nombre);
       card.append(info, btns);
       card.addEventListener("contextmenu", (ev) => { ev.preventDefault(); ev.stopPropagation(); ops.menu?.(p.id, ev); });
       barra.append(card);

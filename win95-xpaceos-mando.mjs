@@ -3,6 +3,8 @@ import {pantalla,destino,externo,fijo} from "./win95-xpaceos-canales.mjs?v=20261
 import {posicion} from "./win95-xpaceos-live.mjs?v=20261215-iot12";
 import {opcionesMenuContextual,textoIdioma} from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu1";
 
+import { opcionesFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-foldphones";
+
 const API="/api/win95/mando-iot";
 const INK="eink-sy11-ab", DUO="iphone-duo-fisico";
 const botones=[
@@ -301,6 +303,9 @@ function abrirMenuContextual(v,e,origen,ev,acciones){
     salida:Boolean(acciones?.usaSalida?.(idCanal)),
     ocupado:Boolean(v.arranques?.has(idCanal))
   });
+  const extraFold=opcionesFoldPhones(v.disp,e);
+  if(extraFold.length)items.unshift(...extraFold.map((x,i)=>i===0?{...x,separadorAntes:false}:x), ...[]);
+  if(extraFold.length&&items.length>extraFold.length)items[extraFold.length]={...items[extraFold.length],separadorAntes:true};
   if(acciones?.marcarPantalla){
     const est=acciones.estadoPantallaManual?.(e)||{};
     items.push({accion:"pantalla-manual",etiqueta:est.excluida?"Marcar pantalla encendida":"Marcar pantalla apagada",valor:est.excluida?"encendida":"apagada"});
@@ -328,6 +333,7 @@ function abrirMenuContextual(v,e,origen,ev,acciones){
     else if(item.accion==="ampliar")acciones?.ampliar?.(e);
     else if(item.accion==="pantalla-manual")acciones?.marcarPantalla?.(e,item.valor);
     else if(item.accion==="mando")abrirLista(v);
+    else if(item.fp)acciones?.foldphones?.(e,item.fp);
   };
   for(const item of items){
     if(item.separadorAntes){

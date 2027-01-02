@@ -15,10 +15,10 @@ import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,c
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261229-mando1";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
-import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContextual, callar } from "./win95-xpaceos-mando.mjs?v=20261229-mando1";
+import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContextual, callar } from "./win95-xpaceos-mando.mjs?v=20270102-foldphones";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261229-mando1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261229-mando1";
+import * as D from "./win95-xpaceos-lib.mjs?v=20270102-foldphones";
 import { screensaverDe } from "./win95-xpaceos-screensaver.mjs?v=20261231-ss1";
 import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261231-ss1";
 import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
@@ -31,6 +31,7 @@ import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=2
 import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20270101-amp-en";
 import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261231-previo-limpio";
 
+import { montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-foldphones";
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const resTxt = (el) => { const t = D.tamano(el); return t.desconocido ? "resolución desconocida" : t.w + "×" + t.h; };
@@ -79,6 +80,7 @@ function sincronizarVentanasTelefonos(v, d) {
 export function cerrarMonitores() {
   dejarMedidas?.();dejarMedidas=null;
   if (!vista) return;
+  pararFoldPhones(vista);
   vista.ctx?.sincronizarVentanasTelefonos?.({});
   detenerCanal(vista);
   cerrarMando(vista);
@@ -407,6 +409,7 @@ export function disposicion(ctx) {
   const id = ctx.activo.id;
   if (!S.disp[id]) S.disp[id] = D.leerDisposicion(ctx.storage, id) || D.disposicionInicial(id, ctx.medida, ctx.activo.elementos);
   if (id === D.XPACE_PLANETA) S.disp[id] = D.completarPlaneta(S.disp[id]);
+  if (id === D.FP_ID) S.disp[id] = D.completarFoldPhones(S.disp[id]);
   S.disp[id] = D.conNavegadorVivo(S.disp[id], ctx.medida);
   if(S.disp[id].automatico)S.disp[id]=D.compactar(S.disp[id]);
   return S.disp[id];
@@ -868,7 +871,13 @@ export function pintar(cuerpo, ctx) {
   function controlesSeleccion() {
     const extra = vista && selEl?.gemelo && D.EQUIPOS.includes(selEl.gemelo);
     let edit = "";
-    if (fold?.pantallas && selEl?.gemelo === fold.id) {
+    const fp = d.xpace === D.FP_ID && D.fpDispositivo(selEl);
+    if (fp) {
+      const tx = (r) => r ? r.ancho + "×" + r.alto + " · " + r.orientacion : "por confirmar";
+      edit = '<div class="xo-edit fp-resumen"><span class="xo-lab"><b>' + esc(fp.nombre) + '</b> · Móvil plegable · ' +
+        'Plegada: ' + esc(tx(fp.plegada)) + ' · Desplegada: ' + esc(tx(fp.desplegada)) +
+        ' · Player: ' + esc(fp.canal) + '</span></div>';
+    } else if (fold?.pantallas && selEl?.gemelo === fold.id) {
       const opcionesPanel = ["abierto", "cerrado"].map((estado) => {
         const t = fold.pantallas[estado];
         return '<option value="' + estado + '"' + (selEl.estadoFold === estado ? " selected" : "") + '>' +
@@ -894,7 +903,7 @@ export function pintar(cuerpo, ctx) {
       (extra?'<button type="button" class="btn" data-xo="ampliar">Ampliar previo</button>':"") +
       '<button type="button" class="btn" data-xo="principal"' + (!selEl || selEl.principal ? " disabled" : "") + ">Hacer principal</button>" +
       (extra && !modo ? "" : '<button type="button" class="btn" data-xo="girar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL ? " disabled" : "") + ">Girar 90°</button>") +
-      '<button type="button" class="btn" data-xo="quitar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL || D.maquinaPlaneta(selEl) ? " disabled" : "") + ">Quitar</button>" +
+      '<button type="button" class="btn" data-xo="quitar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL || D.maquinaPlaneta(selEl) || (d.xpace === D.FP_ID && D.fpDispositivo(selEl)) ? " disabled" : "") + ">Quitar</button>" +
       (typeof ctx.abrirTelemetria === "function" ? '<button type="button" class="btn" data-xo="telemetria" title="Abrir Dispositivos AdmiraNeXT: seleccionar equipos y encenderlos o apagarlos">Telemetría</button>' : "") +
     "</div>" + edit;
   }
@@ -979,13 +988,23 @@ export function pintar(cuerpo, ctx) {
         return {excluida:esPantallaExcluida(actual,e.id),manual:!!actual.elementos.find(x=>x.id===e.id)?.pantallaManual};
       },
       marcarPantalla:(e,valor)=>cambiarPantallaManual(cuerpo,ctx,e.id,valor),
-      ampliar:e=>ampliar(e)
+      ampliar:e=>ampliar(e),
+      foldphones:(e,accion)=>accion==="ficha"?abrirFichaFoldPhones(cuerpo,ctx,e.id):abrirInstruccionFoldPhones(cuerpo,ctx,e.id,accion)
     });
     mostrarEstado(cuerpo,d);
     sincronizarVentanasTelefonos(vista,d);
     if(vista.modo && vista.fuente!=="iot") distribuir(vista);
   } else actualizarHoja(cuerpo,d,null);
   if (esPlaneta(ctx)) pintarPlaneta(cuerpo, d, vista);
+  if (ctx.activo.id === D.FP_ID) montarFoldPhones(cuerpo, ctx, {
+    vista, disp: d,
+    actualizar: () => { if (cuerpo.isConnected && cuerpo.querySelector('[data-xo="xpace"]')?.value === D.FP_ID) { mostrarEstado(cuerpo, disposicion(cuerpo._xoCtxModo || ctx)); } },
+    panel: (id, estado) => { guardar(ctx, D.cambiarPanelFoldPhones(disposicion(ctx), id, estado)); S.aviso = ""; pintar(cuerpo, ctx); },
+    menu: (id, ev) => {
+      const el = [...cuerpo.querySelectorAll(".xo-area > .xo-el[data-el]")].find((x) => x.dataset.el === id);
+      el?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: ev.clientX, clientY: ev.clientY }));
+    },
+  });
   pintarSeleccionMultiple(cuerpo);
   pintarPrevio(cuerpo, ctx);
   {
@@ -1517,7 +1536,7 @@ async function arrancar(v,e,opciones) {
 }
 
 function botonCerrar(e){
-  if(e.id===D.ID_NAVEGADOR_EL||D.maquinaPlaneta(e))return "";
+  if(e.id===D.ID_NAVEGADOR_EL||D.maquinaPlaneta(e)||["fp-iphone-duo","fp-samsung-fold8-ultra"].includes(e.id))return "";
   return '<button type="button" class="xo-quitar" data-quitar="'+esc(e.id)+'" aria-label="Cerrar '+esc(e.nombre)+'" title="Quitar del plano y reagrupar sin apagar el equipo">×</button>';
 }
 function actualizarHoja(cuerpo,d,v) {
@@ -1544,11 +1563,11 @@ function actualizarHoja(cuerpo,d,v) {
     const acuse=comun && !local && id==="samsung-fold" && v.proyeccion?.senal;
     const entregada=acuse && entregaFold(v);
     const pedido=!local && v?.arranques.get(id);
-    const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?(v?.modo?(v.modo==="sincro"?"Sincro":"Extendido")+(s?.pieza?" · "+(s.estado==="pausa"?"En pausa":"En emisión"):" · Esperando señal"):v?.protector?estadoVisible(s)||"Esperando señal":"Este navegador"):estadoVisible(s)||(v&&!v.datos?"Buscando…":"Sin datos");
+    const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?(v?.modo?(v.modo==="sincro"?"Sincro":"Extendido")+(s?.pieza?" · "+(s.estado==="pausa"?"En pausa":"En emisión"):" · Esperando señal"):v?.protector?estadoVisible(s)||"Esperando señal":"Este navegador"):estadoVisible(s)||(d.xpace===D.FP_ID&&estadoTextoFoldPhones(e))||(v&&!v.datos?"Buscando…":"Sin datos");
     escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,...filaModo(d,reparto,e.id),senal:entregada?"emitiendo":s?.falloTaza===11303?"desconectado":s?.estado,puente:s?.puente,
       ...resumen,...(comun&&(local||web||entregada)?{playlist:local?"#IoT · previo":"#IoT · salida web",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false,cola:false,inventario:null}:{}),
       hora:entregada?acuse.ts:s?.visto,envio:s?.envio,res:t.desconocido?null:t.w*t.h,resTxt:resTxt(e),orientacion:D.orientacionD(e),
-      tipo:ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo});
+      tipo:(d.xpace===D.FP_ID&&D.fpDispositivo(e))?"Móvil plegable":ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo});
     const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);
     const tipo=local||entregada?"":usaSalida(v,id)?"salida":tipoArranque(id,s);
     const destino=tipo==="salida"?"reabrir la salida #IoT del Fold":tipo==="player"?"arrancar el player":tipo==="local"?"consultar cómo arrancarlo":

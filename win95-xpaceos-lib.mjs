@@ -20,6 +20,8 @@
  *
  * Funciones puras (sin DOM); la ventana vive en windows95/index.html + /win95-xpaceos-ui.mjs.
  */
+import { FP_ID, fpDispositivo, disposicionFoldPhones, completarFoldPhones, cambiarPanelFoldPhones } from "./win95-foldphones-lib.mjs?v=20270102-foldphones";
+export { FP_ID, fpDispositivo, completarFoldPhones, cambiarPanelFoldPhones };
 export const GEMELOS_URL = "https://www.ainimation.studio/digital-twins/catalogue.json";
 export const GEMELOS_COPIA_URL = "/windows95/xpaceos-gemelos-copia.json";
 export const GEMELOS_FUENTE_TEXTO = "ainimation.studio → Digital Twins (catalogue.json)";
@@ -317,6 +319,7 @@ export function anadirGemelo(disp, g, catalogo) {
 
 export function quitar(disp, id) {
   if (id === ID_NAVEGADOR_EL) return disp;
+  if (disp.xpace === FP_ID && FP_ID && disp.elementos.some((e) => e.id === id && fpDispositivo(e))) return disp;
   if (!disp.elementos.some(e=>e.id===id)) return disp;
   let els = disp.elementos.filter((e) => e.id !== id);
   if (!els.some((e) => e.principal) && els.length) els = els.map((e, i) => ({ ...e, principal: i === 0 }));
@@ -363,6 +366,7 @@ export function marcarPrincipal(disp, id) {
 /** Cambia el panel conservando rotación y borde inferior. Si no cabe, aplica la misma regla que al girar. */
 export function cambiarFold(disp, id, estado, gemelo) {
   const e = disp.elementos.find((x) => x.id === id);
+  if (disp.xpace === FP_ID && fpDispositivo(e)) return cambiarPanelFoldPhones(disp, id, estado);
   if (e?.gemelo !== "samsung-fold" || gemelo?.id !== e.gemelo || !gemelo.pantallas ||
       (estado !== "abierto" && estado !== "cerrado")) return disp;
   const nuevo = { ...e, nombre: gemelo.nombre, estadoFold: estado, resolucion: { ...gemelo.pantallas[estado] } };
@@ -374,6 +378,7 @@ export function cambiarFold(disp, id, estado, gemelo) {
 
 /** Actualiza disposiciones anteriores al Fold 8 sin borrar medidas que el usuario escribió a mano. */
 export function sincronizarFold(disp, gemelo) {
+  if (disp.xpace === FP_ID) return disp;
   if (!gemelo?.pantallas || gemelo.id !== "samsung-fold") return disp;
   let d = disp;
   for (const e of disp.elementos) {
@@ -454,6 +459,7 @@ export function completarPlaneta(d) {
 /** Disposición inicial de un Xpace: este navegador y, si es externo, sus elementos en fila. */
 export function disposicionInicial(xpaceId, medida, elementosXpace) {
   if (xpaceId === XPACE_PLANETA) return disposicionPlaneta();
+  if (xpaceId === FP_ID) return disposicionFoldPhones();
   let els = [elNavegador(medida)];
   if (xpaceId !== "navegador") {
     els = [];
@@ -492,7 +498,7 @@ function limpiarD(e) {
   if (!e || !ID_OK.test(String(e.id || ""))) return null;
   const r = e.resolucion && entero(e.resolucion.ancho) && entero(e.resolucion.alto) ? { ancho: entero(e.resolucion.ancho), alto: entero(e.resolucion.alto) } : null;
   return { id: e.id, tipo: String(e.tipo || "otro").replace(/[^a-z]/g, "").slice(0, 20) || "otro", nombre: texto(e.nombre, 80) || "Elemento",
-    ...(e.gemelo === "samsung-fold" && ["abierto", "cerrado"].includes(e.estadoFold) && { estadoFold: e.estadoFold }),
+    ...((e.gemelo === "samsung-fold" || fpDispositivo(e)) && ["abierto", "cerrado"].includes(e.estadoFold) && { estadoFold: e.estadoFold }),
     ...(entero(e.ancho) && entero(e.alto) && { ancho: entero(e.ancho), alto: entero(e.alto) }),
     ...(() => { const c = e.esquinas; if (!Array.isArray(c) || (c.length !== 4 && c.length !== 6) || !c.every((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1]))) return {}; const pts = c.map((q) => [Math.round(+q[0] * 10) / 10, Math.round(+q[1] * 10) / 10]); if (pts.length === 6) return { esquinas: pts }; const [tl, tr, br, bl] = pts; const mid = (a, b) => [Math.round(((a[0] + b[0]) / 2) * 10) / 10, Math.round(((a[1] + b[1]) / 2) * 10) / 10]; return { esquinas: [tl, mid(tl, tr), tr, br, mid(bl, br), bl] }; })(),
     gemelo: e.gemelo && ID_OK.test(String(e.gemelo)) ? String(e.gemelo) : null, resolucion: r, rot: e.rot === 90 ? 90 : 0,
@@ -503,7 +509,7 @@ function limpiarD(e) {
 
 export function leerDisposicion(storage, xpaceId) {
   const d = leerDisposicionCruda(storage, xpaceId);
-  return d && xpaceId === XPACE_PLANETA ? completarPlaneta(d) : d;
+  return d && xpaceId === XPACE_PLANETA ? completarPlaneta(d) : d && xpaceId === FP_ID ? completarFoldPhones(d) : d;
 }
 function leerDisposicionCruda(storage, xpaceId) {
   try {

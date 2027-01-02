@@ -44,6 +44,8 @@ const PUBLICO_EXACTO = new Set([
   '/version.json', '/releases.json', '/robots.txt', '/sitemap.xml', '/favicon.ico', '/council-icon.ico', '/council-icon.png',
   '/ubicacion/invitado', '/ubicacion/invitado.html', '/ubicacion/manifest.webmanifest',
   '/admira-logo-retro.svg', '/app/apple-touch-icon.png',
+  '/windows95/manifest.webmanifest', '/windows95/pwa-sesion.js',
+  '/windows95/icons/apple-touch-icon-180.png', '/windows95/icons/win95-192.png', '/windows95/icons/win95-512.png',
 ]);
 const PUBLICO_PREFIJO = ['/api/', '/auth/', '/puerta/'];
 const MEDIA = /^\/(?:assets|presentaciones)\/[^?#]+\.(?:mp4|webm|m4v|mov|mp3|m4a|wav|ogg|png|jpe?g|gif|webp|avif)$/i;

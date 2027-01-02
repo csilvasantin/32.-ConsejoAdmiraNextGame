@@ -15,7 +15,7 @@ import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,c
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261229-mando1";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
-import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContextual, callar } from "./win95-xpaceos-mando.mjs?v=20270102-foldphones";
+import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContextual, callar } from "./win95-xpaceos-mando.mjs?v=20270102-fp-latido";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261229-mando1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
 import * as D from "./win95-xpaceos-lib.mjs?v=20270102-foldphones";
@@ -31,7 +31,7 @@ import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=2
 import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20270101-amp-en";
 import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261231-previo-limpio";
 
-import { montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-foldphones";
+import { datosNavegadorFoldPhones, asociarFoldPhones, montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-latido";
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const resTxt = (el) => { const t = D.tamano(el); return t.desconocido ? "resolución desconocida" : t.w + "×" + t.h; };
@@ -298,22 +298,40 @@ function mostrarEstado(cuerpo, d) {
     const s = datos?.[id], pedido = v.arranques.get(id);
     const estado = pedido ? "solicitado" : s?.puente && s.estado !== "emitiendo" ? "puente" :
       s?.falloTaza === 11303 ? "desconectado" : s?.estado || "desconocido";
-    etiqueta.dataset.estado = estado;
-    const texto = pedido ? (pedido.aceptado ? "Esperando señal" : "Solicitando…") :
+    const ef=d.xpace===D.FP_ID?(etiqueta.closest(".xo-el,.xo-fila")?.dataset.el):null;
+    const fp=ef?datosNavegadorFoldPhones(d.elementos.find(x=>x.id===ef)):null;
+    etiqueta.dataset.estado = fp?.canal==="win95"&&fp.conectado?"conectado":estado;
+    const texto = fp?.canal==="win95" ? fp.texto : fp?.propio ?
+      (pedido ? (pedido.aceptado ? "Esperando señal" : "Solicitando…") : estadoVisible(s)||(datos?"Sin datos":"Buscando…"))+" · "+(/Este navegador$|This browser$/.exec(fp.texto)?.[0]||"") :
+      pedido ? (pedido.aceptado ? "Esperando señal" : "Solicitando…") :
       estadoVisible(s)||(datos?"Sin datos":"Buscando…");
     if (etiqueta.textContent !== texto && !etiqueta.closest(".xo-fila")) etiqueta.textContent = texto;
-    etiqueta.title = [s?.pantalla, texto, s?.titulo].filter(Boolean).join(" · ");
+    etiqueta.title = [fp?.canal==="win95"?"Win95":s?.pantalla, texto, fp?.senal, s?.titulo].filter(Boolean).join(" · ");
     const rect = etiqueta.closest(".xo-el");
     const fila=etiqueta.closest(".xo-fila");
+    if (fila && rect===null) {
+      fila.classList.toggle("fp-fila-navegador",!!fp);
+      etiqueta.closest("td")?.classList.toggle("fp-estado-navegador",!!fp);
+    }
+    if (rect) rect.classList.toggle("fp-lienzo-navegador",!!fp);
+    if (rect && fp) {
+      // En el lienzo pequeño se muestra «Online» sin ocultar el estado.
+      const corto=fp.canal==="win95"&&fp.conectado?"Online":texto;
+      etiqueta.textContent=fp.propio&&rect.clientWidth>=125?texto:corto;
+      etiqueta.style.flexWrap="wrap";
+    }
     if (fila) { fila.title=etiqueta.title; etiqueta.removeAttribute("title"); }
     if (rect) {
       // La etiqueta LIVE hereda el mismo indicador que la fila, incluso en Sincro y Extendido.
-      rect.dataset.estado = estado;
+      rect.dataset.estado = etiqueta.dataset.estado;
       const e=d.elementos.find(x=>x.id===rect.dataset.el);
       if(e) identificar(rect,e,texto,s?.titulo);
       etiqueta.removeAttribute("title");
       etiqueta.style.display = "";
-      if (rect.clientHeight < 54 || etiqueta.scrollWidth > rect.clientWidth - 8) etiqueta.style.display = "none";
+      if (fp) {
+        etiqueta.style.display = rect.clientHeight >= 22 && rect.clientWidth >= 38 ? "" : "none";
+        if (fp.propio) rect.style.outlineOffset="1px";
+      } else if (rect.clientHeight < 54 || etiqueta.scrollWidth > rect.clientWidth - 8) etiqueta.style.display = "none";
     }
   }
   actualizarHoja(cuerpo,d,v);
@@ -332,7 +350,8 @@ function mostrarEstado(cuerpo, d) {
   }
   const anuncio = cuerpo.querySelector('[data-xo="tv-resumen"]');
   if (!anuncio) return;
-  const activos = new Set(externos.filter((e) => ["emitiendo", "pausa", "conectado"].includes(datos?.[D.canal(e.gemelo)]?.estado)).map(e => D.canal(e.gemelo)));
+  const activos = new Set(externos.filter((e) => ["emitiendo", "pausa", "conectado"].includes(datos?.[D.canal(e.gemelo)]?.estado) ||
+    (d.xpace===D.FP_ID && datosNavegadorFoldPhones(e)?.canal==="win95" && datosNavegadorFoldPhones(e)?.conectado)).map(e => D.canal(e.gemelo)));
   const elegido = datos?.[v.modo?v.fuente:D.canal(externos.find((e) => e.id === S.sel)?.gemelo)];
   const resumen = !datos ? "Buscando monitores externos…" : v.error || (S.gem && !S.gem.gemelos.length ?
     "Catálogo no disponible. Pulsa Detectar monitores para reintentar." :
@@ -989,7 +1008,7 @@ export function pintar(cuerpo, ctx) {
       },
       marcarPantalla:(e,valor)=>cambiarPantallaManual(cuerpo,ctx,e.id,valor),
       ampliar:e=>ampliar(e),
-      foldphones:(e,accion)=>accion==="ficha"?abrirFichaFoldPhones(cuerpo,ctx,e.id):abrirInstruccionFoldPhones(cuerpo,ctx,e.id,accion)
+      foldphones:(e,accion)=>accion==="asociar"?asociarFoldPhones(e):accion==="ficha"?abrirFichaFoldPhones(cuerpo,ctx,e.id):abrirInstruccionFoldPhones(cuerpo,ctx,e.id,accion)
     });
     mostrarEstado(cuerpo,d);
     sincronizarVentanasTelefonos(vista,d);
@@ -1564,10 +1583,14 @@ function actualizarHoja(cuerpo,d,v) {
     const entregada=acuse && entregaFold(v);
     const pedido=!local && v?.arranques.get(id);
     const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?(v?.modo?(v.modo==="sincro"?"Sincro":"Extendido")+(s?.pieza?" · "+(s.estado==="pausa"?"En pausa":"En emisión"):" · Esperando señal"):v?.protector?estadoVisible(s)||"Esperando señal":"Este navegador"):estadoVisible(s)||(d.xpace===D.FP_ID&&estadoTextoFoldPhones(e))||(v&&!v.datos?"Buscando…":"Sin datos");
+    const fp=d.xpace===D.FP_ID?datosNavegadorFoldPhones(e):null;
+    const fpNav=fp?.canal==="win95";
     escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,...filaModo(d,reparto,e.id),senal:entregada?"emitiendo":s?.falloTaza===11303?"desconectado":s?.estado,puente:s?.puente,
       ...resumen,...(comun&&(local||web||entregada)?{playlist:local?"#IoT · previo":"#IoT · salida web",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false,cola:false,inventario:null}:{}),
       hora:entregada?acuse.ts:s?.visto,envio:s?.envio,res:t.desconocido?null:t.w*t.h,resTxt:resTxt(e),orientacion:D.orientacionD(e),
-      tipo:(d.xpace===D.FP_ID&&D.fpDispositivo(e))?"Móvil plegable":ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo});
+      tipo:(d.xpace===D.FP_ID&&D.fpDispositivo(e))?"Móvil plegable":ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo,
+      ...(fp?{estado:fpNav?fp.texto:estado+" · "+(/Este navegador$|This browser$/.exec(fp.texto)?.[0]||"")}:{}),
+      ...(fpNav?{senal:fp.conectado?"conectado":"desconectado",puente:false,hora:fp.ultimaSenal}:{})});
     const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);
     const tipo=local||entregada?"":usaSalida(v,id)?"salida":tipoArranque(id,s);
     const destino=tipo==="salida"?"reabrir la salida #IoT del Fold":tipo==="player"?"arrancar el player":tipo==="local"?"consultar cómo arrancarlo":

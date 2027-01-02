@@ -4,6 +4,78 @@ import { estadoDuo, estadoFold } from "./monitores.js";
 import { onRequestGet as leerMando } from "./mando-iot.js";
 import { contieneSecretoArq } from "../../../win95-arquitecto-lib.mjs";
 import { FP_DISPOSITIVOS, fpOrden, fpInterpretar, fpUrl } from "../../../win95-foldphones-lib.mjs";
+import { FP_VIGENCIA, fpOrdenNavegador } from "../../../win95-foldphones-navegador-lib.mjs";
+
+const NAV = "foldphones:navegador:";
+const FOTO = "foldphones:captura:";
+const ESPERA_NAV = "En espera de que Win95 del móvil recoja la instrucción.";
+
+/** R2 privado y de lectura inmediata; conserva las instrucciones anteriores guardadas en KV. */
+function almacen(env) {
+  const legacy = kv(env), r2 = env?.OJOS_R2;
+  if (!r2) return legacy;
+  const pref = "foldphones-privado/v1/";
+  return {
+    async get(k) {
+      const o = await r2.get(pref + k);
+      if (o) return await o.text();
+      return legacy ? await legacy.get(k) : null;
+    },
+    async put(k, v, op = {}) {
+      await r2.put(pref + k, v, { customMetadata: op.expirationTtl ? { caduca: String(Date.now() + op.expirationTtl * 1000) } : {} });
+    },
+    async list({ prefix }) {
+      const names = new Set(), caducadas = new Set();
+      let cursor;
+      do {
+        const r = await r2.list({ prefix: pref + prefix, cursor, limit: 1000, include: ["customMetadata"] });
+        for (const o of r.objects) {
+          const k = o.key.slice(pref.length);
+          if (Number(o.customMetadata?.caduca) && Number(o.customMetadata.caduca) < Date.now()) {
+            caducadas.add(k);
+            await r2.delete(o.key);
+          } else names.add(k);
+        }
+        cursor = r.truncated ? r.cursor : undefined;
+      } while (cursor);
+      if (legacy) {
+        do {
+          const r = await legacy.list({ prefix, ...(cursor ? { cursor } : {}) });
+          for (const k of r.keys) if (!caducadas.has(k.name)) names.add(k.name);
+          cursor = r.list_complete === false ? r.cursor : undefined;
+        } while (cursor);
+      }
+      return { keys: [...names].map(name => ({ name })), list_complete: true };
+    },
+  };
+}
+
+async function jsonStore(store, k) {
+  const raw = await store.get(k);
+  return raw ? JSON.parse(raw) : null;
+}
+const reciente = (at, ahora = Date.now()) => Number.isFinite(at) && ahora - at <= FP_VIGENCIA;
+async function huella(id) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
+  return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, "0")).join("");
+}
+function navegadorActivo(n) {
+  const ahora = Date.now();
+  const activos = Object.entries(n?.clientes || {}).filter(([, c]) => reciente(c.at, ahora));
+  activos.sort((a, b) => Number(!!b[1].manual) - Number(!!a[1].manual) ||
+    (a[1].manual && b[1].manual ? b[1].desde - a[1].desde : a[1].desde - b[1].desde));
+  return activos[0]?.[0] || null;
+}
+function esperarNavegador(o) {
+  const b = fpOrdenNavegador(o.equipo, o.accionOriginal, o.valorOriginal);
+  if (!b) return false;
+  o.navegadorPendiente = true;
+  o.soportada = true;
+  o.motivo = ESPERA_NAV;
+  return true;
+}
+const pendiente = o => o.estado === "en_cola" && !o.transferida;
+
 
 const PREFIJO = "foldphones:orden:";
 const CMD = "https://api.admira.store/locations/cmd";
@@ -49,7 +121,7 @@ async function guardar(store, o) {
   const fin = ["ejecutada", "fallida", "cancelada"].includes(d.estado);
   await store.put(clave, JSON.stringify(d), fin ? { expirationTtl: 30 * 86400 } : undefined);
 }
-function publica({ clave, orden, acuse, ...d }) { return d; }
+function publica({ clave, orden, acuse, receptor, ...d }) { return d; }
 
 async function dispositivos(f) {
   const [duo, fold, censo] = await Promise.all([
@@ -65,9 +137,32 @@ async function dispositivos(f) {
   const fs = estadoFold(fold, FOLD, censo);
   const online = (s) => ["emitiendo", "pausa", "conectado"].includes(s?.estado);
   return {
-    [DUO]: { conectado: online(ds), estado: ds.estado, pantalla: "iphone-duo", ack: ev?.from === "duo" && Number.isInteger(ev.ack) ? ev.ack : null },
-    [FOLD]: { conectado: online(fs), estado: fs.estado, pantalla: online(fs) && ["samsung-fold", "fold-carlos-pruebas"].includes(fs.pantalla) ? fs.pantalla : "samsung-galaxy-fold-8-mupi" },
+    [DUO]: { conectado: online(ds), estado: ds.estado, pantalla: "iphone-duo", ultimaSenal: Number.isFinite(ev?.at) ? ev.at : null, ack: ev?.from === "duo" && Number.isInteger(ev.ack) ? ev.ack : null },
+    [FOLD]: { conectado: online(fs), estado: fs.estado, ultimaSenal: senalFold(fold, fs), pantalla: online(fs) && ["samsung-fold", "fold-carlos-pruebas"].includes(fs.pantalla) ? fs.pantalla : "samsung-galaxy-fold-8-mupi" },
   };
+}
+
+function senalFold(fold, fs) {
+  const pantallas = Array.isArray(fold?.screens) ? fold.screens : [];
+  const s = pantallas.find(x => x.screen === fs.pantalla && Number.isFinite(x.age_s)) ||
+    pantallas.filter(x => Number.isFinite(x.age_s)).sort((a, b) => a.age_s - b.age_s)[0];
+  const ahora = Date.parse(fold?.at || "") || Date.now();
+  return s ? ahora - s.age_s * 1000 : null;
+}
+
+async function todosDispositivos(store, f) {
+  const [devs, navs] = await Promise.all([
+    dispositivos(f),
+    Promise.all([DUO, FOLD].map(e => jsonStore(store, NAV + e))),
+  ]);
+  [DUO, FOLD].forEach((equipo, i) => {
+    const n = navs[i], d = devs[equipo];
+    d.navegadorActivo = !!navegadorActivo(n);
+    if (d.navegadorActivo) {
+      d.conectado = true; d.estado = "conectado"; d.ultimaSenal = n.ultimo;
+    } else if (n?.ultimo && (!d.ultimaSenal || n.ultimo > d.ultimaSenal)) d.ultimaSenal = n.ultimo;
+  });
+  return devs;
 }
 
 /** Capacidades reales según el player registrado. El player web del Fold admite más órdenes que su app Android. */
@@ -173,11 +268,11 @@ async function etiquetaContenido(id, f) {
 
 async function procesar(ctx, f, escribir) {
   const { env, request } = ctx;
-  const store = kv(env);
-  const [todas, devs] = await Promise.all([lista(store), dispositivos(f)]);
+  const store = almacen(env);
+  const [todas, devs] = await Promise.all([lista(store), todosDispositivos(store, f)]);
   for (const o of todas) {
     if (!escribir) break;
-    if (o.transferida && ["en_cola", "entregada"].includes(o.estado)) {
+    if (!o.navegador && o.transferida && ["en_cola", "entregada"].includes(o.estado)) {
       let estado = null;
       if (o.equipo === DUO) {
         const d = devs[DUO];
@@ -200,14 +295,21 @@ async function procesar(ctx, f, escribir) {
     for (const p of FP_DISPOSITIVOS) {
       const d = devs[p.gemelo];
       if (!d.conectado) continue;
-      for (const o of todas.filter((x) => x.equipo === p.gemelo && x.estado === "en_cola" && !x.transferida && x.soportada)) {
-        await transmitir(store, o, d, f);
+      for (const o of todas.filter((x) => x.equipo === p.gemelo && pendiente(x))) {
+        if (d.navegadorActivo) {
+          if ((!o.navegadorPendiente || !o.soportada) && esperarNavegador(o)) await guardar(store, o);
+        } else if (o.soportada) {
+          await transmitir(store, o, d, f);
+        }
       }
     }
   }
   return {
     ok: true,
-    dispositivos: Object.fromEntries(Object.entries(devs).map(([k, d]) => [k, { conectado: d.conectado, estado: d.estado, pantalla: d.pantalla }])),
+    dispositivos: Object.fromEntries(Object.entries(devs).map(([k, d]) => [k, {
+      conectado: d.conectado, estado: d.estado, pantalla: d.navegadorActivo ? "win95" : d.pantalla,
+      canal: d.navegadorActivo ? "win95" : "admira.tv", ultimaSenal: d.ultimaSenal || null,
+    }])),
     ordenes: todas.map(publica).reverse(),
   };
 }
@@ -224,7 +326,7 @@ export async function onRequestGet(ctx) {
   const { request, env, fetchImpl: f = fetch } = ctx;
   const u = await sesion(request, env, f);
   if (!u.ok) return respuesta({ ok: false }, u.status);
-  const store = kv(env);
+  const store = almacen(env);
   if (!store) return respuesta({ ok: false, error: "No hay almacenamiento disponible para la cola." }, 503);
   try {
     const q = new URL(request.url).searchParams;
@@ -243,6 +345,13 @@ export async function onRequestGet(ctx) {
       const equipo = q.get("captura");
       const p = FP_DISPOSITIVOS.find((d) => d.gemelo === equipo);
       if (!p) return respuesta({ ok: false }, 400);
+      const foto = await jsonStore(store, FOTO + equipo);
+      if (q.get("navegador") === "1" || (!q.has("web") && !q.has("player") && foto)) {
+        if (!foto || (q.has("id") && q.get("id") !== foto.id)) return respuesta({ ok: false, error: "No hay una captura disponible." }, 404);
+        const bytes = Uint8Array.from(atob(foto.datos), c => c.charCodeAt(0));
+        return new Response(bytes, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow", "X-FoldPhones-Captura": foto.tipo } });
+      }
       const pantalla = p.gemelo === FOLD && q.get("web") === "1" ? "samsung-fold" : p.canal;
       const r = await f("https://api.admira.store/signage/shot?screen=" + encodeURIComponent(pantalla), opts());
       const tipo = r.headers.get("content-type") || "";
@@ -256,19 +365,170 @@ export async function onRequestGet(ctx) {
   }
 }
 
+async function medioNavegador(request, env, f, o, accion) {
+  const equipo = o.equipo;
+  if (accion === "contenido" || accion === "etiqueta") {
+    const items = await inventarioStock(f);
+    let x;
+    if (accion === "contenido" && o.idContenido) x = items.find(y => idStock(y) === String(o.idContenido).replace(/^(?:stock-|default:)/, ""));
+    if (accion === "etiqueta") {
+      const listaTags = String(fpOrdenNavegador(equipo, o.accionOriginal, o.valorOriginal)?.valor || "").toLowerCase().split(",");
+      x = items.find(y => !y.oculto && Array.isArray(y.tags) && y.tags.some(t => listaTags.includes(String(t).toLowerCase())));
+    }
+    const u = x && fpUrl(x.url);
+    if (u) return { url: u, tipo: x.type || "", titulo: String(x.title || x.titulo || "").slice(0, 160) };
+  }
+  // Instrucciones numéricas: elegir de la playlist y resolver su archivo.
+  if (accion === "contenido" || accion === "next" || accion === "prev") {
+    const datos = await contenido(request, env, f, equipo);
+    const plan = datos?.items || [];
+    if (!plan.length) return null;
+    let i = 0;
+    if (accion === "contenido") {
+      i = o.idContenido ? plan.findIndex(x => x.id === o.idContenido) :
+        equipo === DUO ? plan.findIndex(x => Number(x.tecla) === Number(fpOrdenNavegador(equipo, o.accionOriginal, o.valorOriginal)?.valor)) :
+        Number(fpOrdenNavegador(equipo, o.accionOriginal, o.valorOriginal)?.valor);
+    } else {
+      const nav = await jsonStore(almacen(env), NAV + equipo);
+      const previo = Number.isInteger(nav?.indice) ? nav.indice : -1;
+      i = accion === "next" ? (previo + 1) % plan.length : (previo <= 0 ? plan.length - 1 : previo - 1);
+    }
+    const item = plan[i];
+    if (!item) return null;
+    const x = (await inventarioStock(f)).find(y => idStock(y) === String(item.id).replace(/^(?:stock-|default:)/, ""));
+    const u = x && fpUrl(x.url);
+    if (!u) return null;
+    const store = almacen(env), nav = await jsonStore(store, NAV + equipo);
+    if (nav) { nav.indice = i; await store.put(NAV + equipo, JSON.stringify(nav)); }
+    return { url: u, tipo: x.type || "", titulo: String(item.titulo || "").slice(0, 160) };
+  }
+  return null;
+}
+
+const DETALLES = {
+  mensaje: "Aviso mostrado en Win95 del móvil.",
+  win95: "Captura de la vista de Win95; el navegador no permite capturar automáticamente la pantalla real.",
+  pantalla: "Captura de la pantalla real del móvil.",
+  ejecutada: "Confirmado por Win95 del móvil.",
+  interaccion: "Entregada a Win95; el móvil espera que pulses para reproducir el contenido.",
+  enlace: "Enlace entregado a Win95 del móvil; puedes abrirlo desde el aviso.",
+  url: "Página abierta en una ventana de Win95 del móvil.",
+  fallo: "El móvil no pudo ejecutar la instrucción en Win95.",
+};
+
+async function canalNavegador(ctx, store, b, f) {
+  const { request, env } = ctx;
+  const equipo = b.equipo;
+  if (![DUO, FOLD].includes(equipo) || !UUID.test(String(b.cliente || ""))) return respuesta({ ok: false }, 400);
+  const cliente = await huella(b.cliente), ahora = Date.now();
+
+  if (b.navegador === "acuse") {
+    const todas = await lista(store);
+    const o = todas.find(x => x.id === b.id && x.equipo === equipo);
+    if (!o || !o.navegador || o.receptor !== cliente) return respuesta({ ok: false, error: "Instrucción desconocida." }, 409);
+    if (!["entregada", "ejecutada", "fallida"].includes(b.estado)) return respuesta({ ok: false }, 400);
+    if (["ejecutada", "fallida", "cancelada"].includes(o.estado)) {
+      if (o.estado === b.estado) return respuesta({ ok: true });
+      return respuesta({ ok: false, error: "La instrucción ya terminó." }, 409);
+    }
+    if (b.estado === "ejecutada" && o.accionNavegador === "captura") {
+      const m = typeof b.captura === "string" && b.captura.length <= 1100000 && /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(b.captura);
+      if (!m) return respuesta({ ok: false, error: "Captura no válida." }, 400);
+      let bytes;
+      try { bytes = atob(m[1]); } catch { return respuesta({ ok: false }, 400); }
+      if (bytes.length < 100 || bytes.charCodeAt(0) !== 255 || bytes.charCodeAt(1) !== 216 || bytes.charCodeAt(2) !== 255)
+        return respuesta({ ok: false, error: "Captura no válida." }, 400);
+      o.tipoCaptura = b.tipoCaptura === "pantalla" ? "pantalla" : "win95";
+      await store.put(FOTO + equipo, JSON.stringify({ id: o.id, datos: m[1], tipo: o.tipoCaptura, at: ahora }));
+    }
+    o.estado = b.estado;
+    if (b.estado === "entregada") {
+      o.entregado ||= ahora;
+      o.motivo = b.detalle === "interaccion" || b.detalle === "enlace" ? DETALLES[b.detalle] : "Entregada a Win95 del móvil.";
+    } else {
+      o.fin = ahora;
+      o.motivo = b.estado === "fallida" ? DETALLES.fallo :
+        o.accionNavegador === "captura" ? DETALLES[o.tipoCaptura] :
+        o.accionNavegador === "mensaje" ? DETALLES.mensaje :
+        o.accionNavegador === "url" ? DETALLES.url : DETALLES.ejecutada;
+    }
+    await guardar(store, o);
+    return respuesta({ ok: true });
+  }
+
+  if (!["latido", "recoger"].includes(b.navegador)) return respuesta({ ok: false }, 400);
+  let n = await jsonStore(store, NAV + equipo) || { ultimo: null, clientes: {} };
+  if (b.navegador === "latido") {
+    for (const otro of [DUO, FOLD]) {
+      if (otro === equipo) continue;
+      const prev = await jsonStore(store, NAV + otro);
+      if (prev?.clientes?.[cliente]) {
+        delete prev.clientes[cliente];
+        await store.put(NAV + otro, JSON.stringify(prev));
+      }
+    }
+    const antes = n.clientes[cliente];
+    for (const [k, c] of Object.entries(n.clientes)) if (ahora - c.at > 86400000) delete n.clientes[k];
+    n.clientes[cliente] = { at: ahora, manual: b.manual === true,
+      desde: antes && antes.manual === (b.manual === true) && reciente(antes.at) ? antes.desde : ahora };
+    // Limita los navegadores asociados simultáneamente.
+    const ordenados = Object.entries(n.clientes).sort((a, c) => c[1].at - a[1].at);
+    n.clientes = Object.fromEntries(ordenados.slice(0, 8));
+    n.ultimo = ahora;
+    await store.put(NAV + equipo, JSON.stringify(n));
+  } else if (!reciente(n.clientes[cliente]?.at)) {
+    return respuesta({ ok: true, requiereLatido: true, ordenes: [] });
+  }
+  if (navegadorActivo(n) !== cliente) return respuesta({ ok: true, ordenes: [] });
+
+  const todas = await lista(store), salida = [];
+  for (const o of todas) {
+    if (o.equipo !== equipo) continue;
+    const propia = o.navegador && o.estado === "en_cola" &&
+      (o.receptor === cliente || !reciente(n.clientes[o.receptor]?.at));
+    if (!pendiente(o) && !propia) continue;
+    const accion = fpOrdenNavegador(equipo, o.accionOriginal, o.valorOriginal);
+    if (!accion) continue;
+    if (propia && o.receptor === cliente) {
+      salida.push({ id: o.id, ...accion, ...(o.medio ? { medio: o.medio } : {}) });
+    } else {
+      let medio = null;
+      if (["contenido", "etiqueta", "next", "prev"].includes(accion.accion)) {
+        try { medio = await medioNavegador(request, env, f, o, accion.accion); } catch {}
+      }
+      Object.assign(o, { navegador: true, navegadorPendiente: false, transferida: true, soportada: true,
+        receptor: cliente, pantalla: "win95", accionNavegador: accion.accion, enviado: ahora,
+        motivo: "Recogida por Win95 del móvil; esperando confirmación.", ...(medio ? { medio } : {}) });
+      await guardar(store, o);
+      salida.push({ id: o.id, ...accion, ...(medio ? { medio } : {}) });
+    }
+    if (salida.length >= 10) break;
+  }
+  return respuesta({ ok: true, ordenes: salida });
+}
+
 export async function onRequestPost(ctx) {
   const { request, env, fetchImpl: f = fetch } = ctx;
   if (request.headers.get("Origin") !== new URL(request.url).origin ||
       request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return respuesta({ ok: false }, 403);
   const u = await sesion(request, env, f, { escritura: true });
   if (!u.ok) return respuesta({ ok: false }, u.status);
-  const store = kv(env);
+  const store = almacen(env);
   if (!store) return respuesta({ ok: false, error: "No hay almacenamiento disponible para la cola." }, 503);
   const raw = await request.text();
-  if (raw.length > 4000) return respuesta({ ok: false, error: "La instrucción es demasiado larga." }, 413);
+  if (raw.length > 1110000) return respuesta({ ok: false, error: "La instrucción es demasiado larga." }, 413);
   let b;
   try { b = JSON.parse(raw); } catch { return respuesta({ ok: false }, 400); }
   if (!b || typeof b !== "object" || Array.isArray(b)) return respuesta({ ok: false }, 400);
+  if (raw.length > 4000 && !(b.navegador === "acuse" && typeof b.captura === "string"))
+    return respuesta({ ok: false, error: "La instrucción es demasiado larga." }, 413);
+  if (b.navegador != null) {
+    if (u.tipo !== "persona" && u.tipo !== "google") return respuesta({ ok: false }, 403);
+    return exclusivo(async () => {
+      try { return await canalNavegador(ctx, store, b, f); }
+      catch { return respuesta({ ok: false, error: "No se pudo registrar la señal del navegador." }, 503); }
+    });
+  }
   return exclusivo(async () => {
     try {
       const todas = await lista(store);
@@ -297,7 +557,7 @@ export async function onRequestPost(ctx) {
       if (todas.filter((x) => ["en_cola", "entregada", "enviando"].includes(x.estado)).length >= 60)
         return respuesta({ ok: false, error: "La cola está llena. Cancela alguna instrucción pendiente." }, 409);
 
-      const devs = await dispositivos(f);
+      const devs = await todosDispositivos(store, f);
       const d = devs[equipo];
       const r = resolver(equipo, accion, v, d.pantalla);
       let texto = v, idContenido = null, orden = r.orden;
@@ -324,6 +584,10 @@ export async function onRequestPost(ctx) {
           accion === "instruccion" ? fpInterpretar(equipo, v)?.valor : v)),
         estado: "en_cola", transferida: false, creado, motivo: r.motivo || "",
       };
+      if (d.navegadorActivo && esperarNavegador(o)) {
+        await guardar(store, o);
+        return respuesta({ ok: true, orden: publica(o) }, 202);
+      }
       await guardar(store, o);
       if (d.conectado && o.soportada) {
         // Respeta el orden de las instrucciones anteriores del mismo móvil.

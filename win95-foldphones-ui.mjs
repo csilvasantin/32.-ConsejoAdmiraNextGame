@@ -1,5 +1,22 @@
 /** Fichas, instrucciones y demo de FoldPhones. */
 import { FP_DISPOSITIVOS, fpDispositivo, fpResolucion } from "./win95-foldphones-lib.mjs?v=20270102-foldphones";
+import { fpEsteNavegador, fpAsociarNavegador } from "./win95-foldphones-navegador.mjs?v=20270102-fp-latido";
+
+export function datosNavegadorFoldPhones(e) {
+  const p = fpDispositivo(e), d = p && ultimoEstado?.dispositivos?.[p.gemelo];
+  if (!d) return null;
+  const propio = fpEsteNavegador() === p.gemelo;
+  return d.canal === "win95" || propio ? { ...d, propio, texto: estadoConexion(d) + (propio ? " · " + t("Este navegador", "This browser") : ""),
+    senal: d.ultimaSenal ? t("Última señal: ", "Last signal: ") + hora(d.ultimaSenal) + " (Madrid)" : "" } : null;
+}
+export async function asociarFoldPhones(e) {
+  const p = fpDispositivo(e);
+  if (!p) return;
+  const ok = await fpAsociarNavegador(p.gemelo);
+  try { await pedir(fetch); } catch {}
+  window.dispatchEvent(new Event("foldphones-cambio"));
+  if (!ok) window.alert(t("No se pudo enviar la señal. Revisa tu sesión y vuelve a intentarlo.", "Could not send the signal. Check your session and try again."));
+}
 
 const en = () => /^en\b/i.test(globalThis.document?.documentElement?.getAttribute?.("lang") || "");
 export const t = (es, inglés) => {
@@ -29,6 +46,17 @@ const dic = {
   "Confirmado por el móvil.": "Confirmed by the phone.",
   "El móvil indica que la instrucción falló.": "The phone reports that the instruction failed.",
   "Cancelada en Win95.": "Cancelled in Win95.",
+  "En espera de que Win95 del móvil recoja la instrucción.": "Waiting for the phone's Win95 to collect the instruction.",
+  "Recogida por Win95 del móvil; esperando confirmación.": "Collected by the phone's Win95; waiting for confirmation.",
+  "Entregada a Win95 del móvil.": "Delivered to the phone's Win95.",
+  "Aviso mostrado en Win95 del móvil.": "Notice shown in the phone's Win95.",
+  "Captura de la vista de Win95; el navegador no permite capturar automáticamente la pantalla real.": "Capture of the Win95 view; the browser cannot automatically capture the actual screen.",
+  "Captura de la pantalla real del móvil.": "Capture of the phone's actual screen.",
+  "Confirmado por Win95 del móvil.": "Confirmed by the phone's Win95.",
+  "Entregada a Win95; el móvil espera que pulses para reproducir el contenido.": "Delivered to Win95; the phone is waiting for you to press play.",
+  "Enlace entregado a Win95 del móvil; puedes abrirlo desde el aviso.": "Link delivered to the phone's Win95; you can open it from the notice.",
+  "Página abierta en una ventana de Win95 del móvil.": "Page opened in a Win95 window on the phone.",
+  "El móvil no pudo ejecutar la instrucción en Win95.": "The phone could not execute the instruction in Win95.",
   "Móvil sin conexión. Se enviará cuando vuelva a estar conectado y Win95 consulte la cola.": "Phone offline. It will be sent when the phone reconnects and Win95 checks the queue.",
 };
 function traducir(s) {
@@ -74,6 +102,8 @@ function estilos() {
     '.fp-moviles{display:flex;justify-content:space-around;align-items:center;gap:12px;background:#008080;padding:16px;min-height:230px;border:2px solid;border-color:#808080 #fff #fff #808080}' +
     '.fp-movil{border:7px solid #333;background:#111;color:#fff;padding:8px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;font:12px Tahoma,Arial,sans-serif;border-radius:10px;outline:none;flex-shrink:0}' +
     '.fp-movil[aria-pressed=true]{border-color:#000080;box-shadow:0 0 0 2px #ffff80}.fp-movil .fp-luz{display:block;margin-top:6px}' +
+    '#xpw .xo-el.fp-lienzo-navegador .xo-tv{font-size:7px;line-height:9px;gap:1px;flex-wrap:nowrap;justify-content:center;max-width:100%;overflow:hidden}#xpw .xo-el.fp-lienzo-navegador .xo-tv::before{width:4px;height:4px}' +
+    '#xpw .fp-fila-navegador [data-monitor],#xpw .fp-fila-navegador td.fp-estado-navegador{white-space:normal;overflow-wrap:anywhere;line-height:12px}' +
     '.fp-dlg .tb{flex:none}.fp-dlg .tb .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fp-dlg .tb .fp-cerrar:not(:first-child){display:inline-flex;align-items:center;justify-content:center}.fp-nota{margin:6px 0;color:#333}.fp-captura{max-width:100%;max-height:300px;display:block;margin:8px auto}';
   document.head.append(s);
 }
@@ -196,14 +226,16 @@ function abrirDialogo(cuerpo, titulo, ancho = 900, alto = 520) {
 
 function estadoConexion(d) {
   if (!d) return t("Sin datos", "No data");
-  return d.conectado ? t("Conectado", "Connected") : d.estado === "desconectado" ? t("Sin conexión", "Offline") : t("Sin datos", "No data");
+  return d.conectado ? (d.canal === "win95" ? "Online" : t("Conectado", "Connected")) : d.estado === "desconectado" ? t("Sin conexión", "Offline") : t("Sin datos", "No data");
 }
 function filasFichas(datos, demo = false) {
   return FP_DISPOSITIVOS.map((p) => ({
     equipo: p.gemelo,
     celdas: [
       p.nombre,
-      demo ? t("Simulación", "Simulation") : estadoConexion(datos?.dispositivos?.[p.gemelo]),
+      demo ? t("Simulación", "Simulation") : estadoConexion(datos?.dispositivos?.[p.gemelo]) +
+        (typeof window !== "undefined" && fpEsteNavegador() === p.gemelo ? " · " + t("Este navegador", "This browser") : ""),
+      demo ? "—" : datos?.dispositivos?.[p.gemelo]?.ultimaSenal ? hora(datos.dispositivos[p.gemelo].ultimaSenal) : "—",
       panelTexto(p.plegada), panelTexto(p.desplegada),
       t("Móvil plegable", "Foldable phone"),
       demo ? p.canal : enlace(p.player, p.canal),
@@ -213,7 +245,8 @@ function filasFichas(datos, demo = false) {
   }));
 }
 const columnasFichas = () => [
-  { titulo: t("Equipo", "Device"), ancho: 190 }, { titulo: t("Estado", "Status"), ancho: 90 },
+  { titulo: t("Equipo", "Device"), ancho: 190 }, { titulo: t("Estado", "Status"), ancho: 150 },
+  { titulo: t("Última señal (Madrid)", "Last signal (Madrid)"), ancho: 155 },
   { titulo: t("Pantalla plegada", "Folded screen"), ancho: 150 }, { titulo: t("Pantalla desplegada", "Unfolded screen"), ancho: 160 },
   { titulo: t("Tipo", "Type"), ancho: 105 }, { titulo: t("Player de admira.tv", "admira.tv player"), ancho: 190 },
   { titulo: t("Encargo", "Task"), ancho: 70 }, { titulo: t("Datos", "Data"), ancho: 105 },
@@ -230,6 +263,9 @@ function pintarOrdenes(caja, ordenes, opciones = {}) {
       const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = t("Cancelar", "Cancel");
       b.onclick = () => opciones.cancelar(o);
       action = { nodo: b, texto: b.textContent, orden: b.textContent };
+    }
+    if (o.navegador && o.accionNavegador === "captura" && o.estado === "ejecutada") {
+      action = enlace(API + "?captura=" + encodeURIComponent(o.equipo) + "&navegador=1&id=" + encodeURIComponent(o.id), t("Ver captura", "View capture"));
     }
     return { equipo: o.equipo, celdas: [
       fpDispositivo(o.equipo)?.nombre || o.equipo, transTexto(o.texto), textoEstado(o), traducir(o.motivo), action,
@@ -311,19 +347,19 @@ export async function abrirInstruccionFoldPhones(cuerpo, ctx, id, accion = "inst
   if (accion === "instruccion") {
     label.textContent = t("Instrucción para el móvil", "Instruction for the phone");
     campo = document.createElement("textarea"); campo.maxLength = 1000; campo.required = true;
-    nota.textContent = t("Por ejemplo: silenciar, activar sonido, siguiente, pausa, reanudar o reproducir el contenido 1. Si el texto no corresponde a una orden del player, se guardará y se indicará que no se ha enviado.",
-      "For example: mute, unmute, next, pause, resume or play content 1. If the text does not match a player command, it will be saved and marked as not sent.");
+    nota.textContent = t("Por ejemplo: silenciar, activar sonido, siguiente, pausa, reanudar o reproducir el contenido 1. Si el móvil tiene Win95 abierto en el navegador, cualquier otro texto se mostrará allí como aviso.",
+      "For example: mute, unmute, next, pause, resume or play content 1. If the phone has Win95 open in the browser, any other text will appear there as a notice.");
   } else if (accion === "url") {
     label.textContent = t("Dirección HTTPS", "HTTPS address");
     campo = document.createElement("input"); campo.type = "url"; campo.required = true; campo.maxLength = 1000; campo.placeholder = "https://";
-    nota.textContent = t("Disponible en el player web del Fold para direcciones de hasta 73 caracteres. Las aplicaciones nativas no admiten abrir una URL por este canal.",
-      "Available in the Fold web player for addresses up to 73 characters. Native apps cannot open a URL through this channel.");
+    nota.textContent = t("La página se abre en Win95 si el móvil está conectado por el navegador. El player web del Fold admite direcciones de hasta 73 caracteres.",
+      "The page opens in Win95 if the phone is connected through the browser. The Fold web player supports addresses up to 73 characters.");
   } else if (accion === "girar") {
     label.textContent = t("Giro de la pantalla", "Screen rotation");
     campo = document.createElement("select");
     for (const a of ["0", "90", "180", "270"]) { const o = document.createElement("option"); o.value = a; o.textContent = a + "°"; campo.append(o); }
     campo.value = "90";
-    nota.textContent = t("Giro remoto disponible en el player web del Fold.", "Remote rotation is available in the Fold web player.");
+    nota.textContent = t("Gira la vista de Win95 en el navegador del móvil o la pantalla del player web del Fold.", "Rotates the Win95 view in the phone's browser or the screen of the Fold web player.");
   } else if (accion === "contenido") {
     label.textContent = t("Contenido de la playlist", "Playlist content");
     campo = document.createElement("select"); campo.required = true;
@@ -384,6 +420,7 @@ export async function abrirInstruccionFoldPhones(cuerpo, ctx, id, accion = "inst
     try {
       const d = await pedir(f, "", body);
       enviado = true;
+      window.dispatchEvent(new Event("foldphones-orden"));
       if (dialogo !== x.d) return;
       let ultimo = "";
       const mostrar = (o) => {
@@ -400,7 +437,7 @@ export async function abrirInstruccionFoldPhones(cuerpo, ctx, id, accion = "inst
           mostrar(o);
           if (accion === "captura" && o.estado === "ejecutada" && ultimo !== o.estado) {
             ultimo = o.estado;
-            const r = await f(API + "?captura=" + encodeURIComponent(p.gemelo) + (o.pantalla === "samsung-fold" ? "&web=1" : ""), { credentials: "same-origin", cache: "no-store" });
+            const r = await f(API + "?captura=" + encodeURIComponent(p.gemelo) + (o.navegador ? "&navegador=1&id=" + encodeURIComponent(o.id) : o.pantalla === "samsung-fold" ? "&web=1" : "&player=1"), { credentials: "same-origin", cache: "no-store" });
             if (r.ok && dialogo === x.d) {
               x.d.imagen = URL.createObjectURL(await r.blob());
               const img = document.createElement("img"); img.className = "fp-captura"; img.src = x.d.imagen; img.alt = t("Captura del móvil", "Phone screenshot");
@@ -423,6 +460,7 @@ export function opcionesFoldPhones(disp, e) {
   if (!p) return [];
   const out = [
     { accion: "fp-instruccion", fp: "instruccion", etiqueta: t("Enviar instrucción…", "Send instruction…"), separadorAntes: true },
+    { accion: "fp-asociar", fp: "asociar", etiqueta: t("Este navegador es este móvil", "This browser is this phone") },
     { accion: "fp-contenido", fp: "contenido", etiqueta: t("Reproducir contenido…", "Play content…") },
     { accion: "fp-mute", fp: "mute", etiqueta: t("Silenciar", "Mute") },
     { accion: "fp-unmute", fp: "unmute", etiqueta: t("Activar sonido", "Unmute") },
@@ -449,6 +487,7 @@ export function montarFoldPhones(cuerpo, ctx, ops = {}) {
     grupo.style.cssText = "display:inline-flex;gap:2px;align-items:center;margin-right:6px";
     const nombre = boton(p.nombre, () => abrirFichaFoldPhones(cuerpo, contexto, p.id));
     nombre.dataset.fpFicha = p.id;
+    if (fpEsteNavegador() === p.gemelo) nombre.textContent += " · " + t("Este navegador", "This browser");
     nombre.addEventListener("contextmenu", (ev) => { ev.preventDefault(); ev.stopPropagation(); ops.menu?.(p.id, ev); });
     grupo.append(nombre);
     const abierto = actual?.estadoFold !== "cerrado";
@@ -467,6 +506,17 @@ export function montarFoldPhones(cuerpo, ctx, ops = {}) {
   const contexto = { ...ctx, abrirMenu: ops.menu };
   const lista = cuerpo.querySelector(".xo-lista");
   if (lista) lista.after(barra); else cuerpo.append(barra);
+  const refrescar = () => {
+    if (!cuerpo.isConnected || v?.fpCerrado || !document.querySelector(".fp-barra")?.isConnected || !barra.isConnected) {
+      window.removeEventListener("foldphones-cambio", refrescar); return;
+    }
+    for (const p of FP_DISPOSITIVOS) {
+      const b = barra.querySelector('[data-fp-ficha="' + p.id + '"]');
+      if (b) b.textContent = p.nombre + (fpEsteNavegador() === p.gemelo ? " · " + t("Este navegador", "This browser") : "");
+    }
+    pedir(ctx.fetch || fetch).then(() => ops.actualizar?.()).catch(() => {});
+  };
+  window.addEventListener("foldphones-cambio", refrescar);
   if (v && !v.fpTimer) {
     const tick = async () => {
       if (!cuerpo.isConnected || v.fpCerrado) { clearInterval(v.fpTimer); v.fpTimer = null; return; }
@@ -558,6 +608,10 @@ export function abrirDemoFoldPhones(abrirReal) {
       const b = boton(it.etiqueta, (e) => {
         e.stopPropagation(); cerrarMenu();
         if (it.fp === "ficha") { fichas.scrollIntoView({ block: "nearest" }); return; }
+        if (it.fp === "asociar") {
+          aviso.textContent = t("Simulación: este navegador es ", "Simulation: this browser is ") + p.nombre + ".";
+          return;
+        }
         instrucciones(p, it.fp);
       }, "mi2");
       b.setAttribute("role", "menuitem"); b.dataset.xoMenu = it.accion; menu.append(b);

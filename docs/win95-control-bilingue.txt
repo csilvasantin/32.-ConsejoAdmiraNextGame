@@ -49,6 +49,11 @@ ICQGram:
   tooltips y diálogos de confirmación. Repite las comprobaciones tras cambiar de idioma
   con Ejecutar en ambos sentidos. El contenido escrito por las personas se conserva.
   Las traducciones propias de ICQGram están en windows95/icqgram-idioma.js.
+  En las conversaciones privadas espera a que esté abierta la conversación del contacto
+  correcto, cargado su historial y terminadas las tareas pendientes de los traductores.
+  Si ese paso no llega a estar listo en 8 segundos, vuelve a abrir la conversación una
+  sola vez y espera como máximo otros 8 segundos. Los textos sin traducir bloquean el
+  despliegue sin reintentos.
 
 Mando de admira.tv:
   Abre el reproductor a pantalla completa y el mando, y comprueba sus textos,

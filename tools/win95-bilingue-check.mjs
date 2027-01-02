@@ -76,6 +76,12 @@ const server = http.createServer((req, res) => {
       res.writeHead(200,{'content-type':MIME['.js'],'cache-control':'no-store'});
       return res.end(js.replace(marker,()=>hook+marker));
     }
+    if (['/win95-idioma-ampliado.js','/win95-idioma-escritorio.js','/windows95/icqgram-idioma.js','/windows95/icqgram-telegram-v2.js'].includes(p)) {
+      const js=fs.readFileSync(path.join(ROOT,p.slice(1)),'utf8');
+      res.writeHead(200,{'content-type':MIME['.js'],'cache-control':'no-store'});
+      const nl=String.fromCharCode(10);
+      return res.end(['(function(setTimeout){',js,'}).call(window,(window.__gateAsync&&window.__gateAsync.timer)||window.setTimeout);','//# sourceURL='+p].join(nl));
+    }
     const f = path.resolve(ROOT, '.' + p);
     if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end('nf'); }
     res.writeHead(200, {'content-type':MIME[path.extname(f)] || 'application/octet-stream', 'cache-control':'no-store'});
@@ -143,7 +149,53 @@ async function launch() {
   });
 }
 
-const PRELOAD="window.__gatePairs=[];window.open=function(){return null;};";
+// Solo en la prueba: seguir las lecturas del chat y las tareas de traducción y decoración.
+function instalarSeguimientoIcq(){
+  if(window!==window.top)return;
+  const nativeTimeout=window.setTimeout.bind(window),nativeClear=window.clearTimeout.bind(window);
+  const timers=new Set(),requests=new Set();
+  const channel=new MessageChannel(),queue=[];
+  channel.port1.onmessage=()=>{const fn=queue.shift();if(fn)fn();};
+  const turno=()=>new Promise(resolve=>{queue.push(resolve);channel.port2.postMessage(0);});
+  const timer=function(cb,delay,...args){
+    if(typeof cb!=='function'||Number(delay)>1000)return nativeTimeout(cb,delay,...args);
+    let id;
+    id=nativeTimeout(function(...a){
+      try{return cb.apply(this,a);}finally{timers.delete(id);}
+    },delay,...args);
+    timers.add(id);return id;
+  };
+  window.clearTimeout=function(id){timers.delete(id);return nativeClear(id);};
+  const watchResponse=r=>{
+    const token={};requests.add(token);
+    const done=()=>turno().then(()=>requests.delete(token));
+    for(const method of ['json','text']){
+      const original=r[method].bind(r);
+      r[method]=function(...args){return original(...args).finally(done);};
+    }
+    const clone=r.clone.bind(r);
+    r.clone=function(){const c=clone();watchResponse(c);return c;};
+  };
+  const nativeFetch=window.fetch;
+  window.fetch=function(input,init){
+    const result=nativeFetch.apply(this,arguments);
+    let tracked=false;
+    try{
+      const u=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);
+      const method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+      tracked=method==='GET'&&u.origin===location.origin&&['/api/chat/hilo','/api/chat/sala-comun','/api/chat/icqgram-meta'].includes(u.pathname);
+    }catch(_){}
+    if(!tracked)return result;
+    const token={};requests.add(token);
+    result.then(r=>{
+      if(r.ok)watchResponse(r);
+      requests.delete(token);
+    },()=>{requests.delete(token);});
+    return result;
+  };
+  window.__gateAsync={timer,turno,pending:()=>timers.size+requests.size};
+}
+const PRELOAD='window.__gatePairs=[];window.open=function(){return null;};('+instalarSeguimientoIcq.toString()+')();';
 
 async function newPage() {
   const {browserContextId}=await send('Target.createBrowserContext');
@@ -155,7 +207,7 @@ async function newPage() {
   });
   await call('Page.enable'); await call('Runtime.enable'); await call('Network.enable');
   await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
-  await call('Page.addScriptToEvaluateOnNewDocument',{source:PRELOAD});
+  await call('Page.addScriptToEvaluateOnNewDocument',{source:PRELOAD+';window.__gateIcqSnapshot='+icqSnapshot.toString()+';'});
   async function evaluate(fn,...a) {
     const expression=typeof fn==='function' ? '('+fn.toString()+')(...'+JSON.stringify(a)+')' : fn;
     const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,timeout:15000});
@@ -763,6 +815,108 @@ async function runIcq(route,initial) {
     for(let i=0;i<60;i++){try{if(await page.evaluate(fn,...a))return;}catch(_){}await sleep(100);}
     throw new Error(current+': no se pudo abrir o comprobar '+label+'.');
   };
+  // Abre el contacto indicado y captura la conversación solo cuando han terminado la carga,
+  // la decoración y los traductores. Un único reintento si no llega a estar lista.
+  // Los errores de traducción se comprueban después y nunca provocan un reintento.
+  const snapPrivado=async(opts)=>{
+    let detalle='';
+    for(let intento=1;intento<=2;intento++){
+      let estado=null;
+      let recuperado=false;
+      const limite=Date.now()+8000;
+      while(Date.now()<limite){
+        try{
+          const r=await page.evaluate(async(o,estado,intento,recuperado,origin)=>{
+            const g=window.__bilingueGate,asyncIcq=window.__gateAsync;
+            if(!g||!asyncIcq)return {detalle:'la página aún no está preparada'};
+            if(!estado){
+              if(intento>1&&!recuperado){
+                g.get('openIcq')(true);
+                g.get('renderContacts')();
+              }
+              if(!g.get('icqgLive')())return {recuperado:intento>1,detalle:'ICQGram Live aún no está conectado'};
+              const icq=g.get('ICQ'),antes=icq.chatId;
+              let persona=o.persona;
+              if(o.cid){
+                const c=g.get('contact')(o.cid);
+                const list=document.querySelector('#clist');
+                let row=list&&[...list.querySelectorAll('.crow[data-id]')].find(e=>e.getAttribute('data-id')===o.cid);
+                if(!c||!row)return {recuperado:intento>1,detalle:'falta la fila del contacto '+o.cid};
+                persona=c.deep?g.get('deepPersona1a1')(c):c.persona;
+                if(o.cid.startsWith('d-')){
+                  const grupo=list.querySelector('.cgrp[data-grp="deepagents"]');
+                  if(grupo&&grupo.parentNode.classList.contains('col'))grupo.click();
+                }
+                row=[...list.querySelectorAll('.crow[data-id]')].find(e=>e.getAttribute('data-id')===o.cid);
+                if(!row)return {recuperado:intento>1,detalle:'falta la fila del contacto '+o.cid};
+                row.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));
+              }else if(o.modo==='sinCanal'){
+                g.get('abrirPrivadoSinCanal')({deep:true,persona:'AgenteGate',name:'AgenteGate'});
+              }else if(o.modo==='pestana'){
+                g.get('openIcq')(true);
+                g.get('openSalaChat')('consejo');
+                g.get('salaPrivadaAbrir')('huang');
+              }
+              return {estado:{antes,persona,sesion:icq.chatId},recuperado:intento>1};
+            }
+            await asyncIcq.turno();
+            const puente=window.IcqgramInternosPuente;
+            const a=puente?.actual(),icq=g.get('ICQ'),sala=g.get('SALA');
+            const w=document.querySelector('#icqc'),hist=document.querySelector('#icqHist');
+            const fallo=detalle=>({estado,detalle});
+            if(!w||w.style.display==='none'||!hist)return fallo('la ventana de conversación no está abierta');
+            if(o.modo==='sinCanal'){
+              if(!puente.privado()||icq.chatId===estado.antes||!document.querySelector('#privSinCanal'))return fallo('falta el aviso de conversación sin canal');
+            }else{
+              if(!a||a.tipo!=='hilo'||a.persona!==estado.persona)return fallo('conversación actual: '+JSON.stringify(a||null));
+              if(o.modo==='pestana'){
+                if(a.privado||!sala.hilos[estado.persona])return fallo('falta la pestaña privada de '+estado.persona);
+                const st=document.querySelector('#icqSt');
+                if(!st||!String(st.__icqOriginal||'').startsWith('Privado con '))return fallo('falta el estado de la conversación privada');
+              }else{
+                if(!a.privado||a.sesion===estado.antes)return fallo('no se ha abierto una conversación privada nueva');
+                if(typeof sala.privFirma!=='string'||!sala.privFirma.startsWith(icq.chatId+'|'))return fallo('el historial de la conversación aún no se ha cargado');
+                const aviso=document.querySelector('#salaPrivAviso'),titulo=document.querySelector('#icqcT');
+                if(!aviso||!aviso.textContent.trim()||!titulo||!titulo.textContent.trim())return fallo('falta el aviso o el título privado');
+              }
+              if(!hist.children.length)return fallo('el historial aún está vacío');
+            }
+            if(o.entrega){
+              const entregas=[...document.querySelectorAll('#icqHist .priv-entrega,#privEntregaResumen')].map(e=>e.textContent).join('').trim();
+              if(!entregas)return fallo('faltan los estados de entrega y lectura');
+            }
+            if(o.lang&&document.documentElement.lang.slice(0,2)!==o.lang)return fallo('el idioma todavía no es '+o.lang);
+            if(asyncIcq.pending()>0)return fallo('quedan lecturas del chat, decoraciones o traducciones pendientes');
+            return {estado,listo:true,records:window.__gateIcqSnapshot(origin)};
+          },opts,estado,intento,recuperado,current);
+          if(r.estado)estado=r.estado;
+          if(r.recuperado)recuperado=true;
+          if(r.listo){records.push(...r.records);return;}
+          if(r.detalle)detalle=r.detalle;
+        }catch(e){detalle=String(e&&e.message||e).split(String.fromCharCode(10))[0];}
+        await sleep(50);
+      }
+      const label=opts.cid||opts.persona||'sin canal';
+      if(intento===1){
+        console.error('ICQGram: '+current+': '+label+' no está lista ('+detalle+'). Único reintento.');
+      }else{
+        throw new Error(current+': no se pudo abrir o comprobar la conversación privada de '+label+' tras 2 intentos ('+detalle+').');
+      }
+    }
+  };
+  const snapSinCanal=async(lang)=>{
+    const limite=Date.now()+8000;
+    while(Date.now()<limite){
+      const r=await page.evaluate(async(lang,origin)=>{
+        await window.__gateAsync.turno();
+        if(!document.querySelector('#privSinCanal')||document.documentElement.lang.slice(0,2)!==lang||window.__gateAsync.pending()>0)return null;
+        return window.__gateIcqSnapshot(origin);
+      },lang,current);
+      if(r){records.push(...r);return;}
+      await sleep(50);
+    }
+    throw new Error(current+': el aviso de conversación privada sin canal no está listo.');
+  };
   const open=async(kind)=>{
     current=route+' ('+initial+') · ICQGram '+kind;
     await page.evaluate(async kind=>{
@@ -941,11 +1095,8 @@ async function runIcq(route,initial) {
       }
       covered.push('lista escribiendo');
       for(const id of ['c-jobs','c-lucas','c-musk','c-ive','d-neo','d-trinity']){
-        await page.evaluate((cid)=>{if(cid.startsWith('d-')){const g=document.querySelector('#clist .cgrp[data-grp="deepagents"]');if(g&&g.parentNode.classList.contains('col'))g.click();}const r=document.querySelector('#clist .crow[data-id="'+cid+'"]');if(!r)throw new Error('sin fila '+cid);r.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));},id);
-        await wait(()=>{const a=document.querySelector('#salaPrivAviso');return document.querySelector('#icqc').style.display!=='none'&&a&&/\p{L}/u.test(a.textContent)&&/privada|Private/.test(document.querySelector('#icqcT').textContent);},'la conversación privada de '+id);
-        await sleep(500);
         current=route+' ('+initial+') · ICQGram conversación privada 1:1 · '+id;
-        await snap();
+        await snapPrivado({cid:id,modo:'dedicado',lang:initial});
         const v=await page.evaluate(()=>({t:document.querySelector('#icqcT').textContent,aviso:document.querySelector('#salaPrivAviso').textContent,estado:document.querySelector('#icqSt').textContent,tabs:(()=>{const b=document.querySelector('#salaTabs');return !!(b&&!b.hidden);})()}));
         if(v.tabs)throw new Error(current+': la conversación privada muestra las pestañas de la sala.');
         const en=initial==='en';
@@ -953,26 +1104,21 @@ async function runIcq(route,initial) {
         if(en&&/privada|Conversación/.test(v.t+v.aviso+v.estado))throw new Error(current+': texto en español en inglés: '+v.t+' / '+v.aviso+' / '+v.estado);
       }
       for(const [id,nombre] of [['d-whiterabbit','WhiteRabbit'],['d-smith','Smith'],['d-merovingio','Merovingio'],['d-niobe','Niobe'],['d-cypher','Cypher']]){
-        await page.evaluate((cid)=>{const g=document.querySelector('#clist .cgrp[data-grp="deepagents"]');if(g&&g.parentNode.classList.contains('col'))g.click();const r=document.querySelector('#clist .crow[data-id="'+cid+'"]');if(!r)throw new Error('sin fila '+cid);r.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));},id);
-        await sleep(600);
         current=route+' ('+initial+') · ICQGram DeepAgent privado · '+id;
-        await snap();
+        await snapPrivado({cid:id,modo:'dedicado',entrega:true,lang:initial});
         const v=await page.evaluate(()=>({t:document.querySelector('#icqcT').textContent,a:window.IcqgramInternosPuente.actual(),estados:[...document.querySelectorAll('#icqHist .priv-entrega,#privEntregaResumen')].map(e=>e.textContent).join(' | ')}));
         if(!v.a||v.a.tipo!=='hilo'||v.a.persona!==id.slice(2)||!v.t.startsWith(nombre))throw new Error(current+': no abre su conversación privada: '+JSON.stringify(v));
         if(!v.estados)throw new Error(current+': faltan los estados de entrega y lectura.');
         if(!(initial==='en'?/Delivered|Read and replied/:/Entregado|Leído y respondido/).test(v.estados))throw new Error(current+': estado de entrega en el idioma equivocado: '+v.estados);
       }
-      await page.evaluate(()=>window.__bilingueGate.get('abrirPrivadoSinCanal')({deep:true,persona:'AgenteGate',name:'AgenteGate'}));
-      await sleep(500);
       current=route+' ('+initial+') · ICQGram privado sin canal';
-      await snap();
+      await snapPrivado({modo:'sinCanal',lang:initial});
       for(const lang of [initial,initial==='es'?'en':'es',initial]){
         const actual=await page.evaluate(()=>document.documentElement.lang.slice(0,2));
         if(actual!==lang)await switchRun(page,lang);
-        await sleep(300);
         current=route+' ('+lang+') · ICQGram privado sin canal';
-        await snap();
-        const t=await page.evaluate(()=>document.querySelector('#privSinCanal')?.textContent||'');
+        await snapSinCanal(lang);
+      const t=await page.evaluate(()=>document.querySelector('#privSinCanal')?.textContent||'');
         if(!(lang==='en'?/has no private channel available/:/no tiene ahora un canal privado disponible/).test(t))throw new Error(current+': aviso sin canal ausente o sin traducir: '+t);
       }
       covered.push('DeepAgents privados, estados y sin canal');
@@ -984,9 +1130,9 @@ async function runIcq(route,initial) {
       await switchRun(page,lang);
       current=route+' → Ejecutar '+(lang==='es'?'win95':'windows95')+' ('+lang+') · ICQGram Live';
       await snap();
-      await page.evaluate(()=>{window.__bilingueGate.get('openIcq')(true);window.__bilingueGate.get('openSalaChat')('consejo');window.__bilingueGate.get('salaPrivadaAbrir')('huang');});
+
       current=route+' → Ejecutar '+(lang==='es'?'win95':'windows95')+' ('+lang+') · ICQGram 1:1';
-      await sleep(600);await snap();
+      await snapPrivado({persona:'huang',modo:'pestana',lang});
       await page.evaluate(()=>document.querySelector('#icqTgBarra .icqtg-gif')?.click());
       await snap();
     }

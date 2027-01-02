@@ -214,6 +214,7 @@ export function cerrarDialogoFoldPhones() {
   if (d.imagen) URL.revokeObjectURL(d.imagen);
   d.el.remove();
 }
+export function estilosFoldPhones() { estilos(); }
 function abrirDialogo(cuerpo, titulo, ancho = 900, alto = 520) {
   estilos();
   cerrarDialogoFoldPhones();

@@ -14,7 +14,7 @@ function almacen(inicial = {}) {
 
 test("Planeta es el Xpacio inicial y va primero en el selector, seguido de «Este navegador»", () => {
   const lista = X.listaXpacios({ ancho: 1280, alto: 800 }, []);
-  assert.deepEqual(lista.map((x) => x.nombre), ["Planeta", "FoldPhones", "Mix", "Este navegador"]);
+  assert.deepEqual(lista.map((x) => x.nombre), ["Planeta", "FoldPhones", "Mix", "Este navegador", "Custom"]);
   assert.equal(X.leerElegido(almacen()), "planeta");
   assert.equal(X.elegirActivo(lista, X.leerElegido(almacen())).id, "planeta");
   assert.deepEqual(lista[0].elementos.map((e) => e.nombre), ["AdmiraNeXT01", "AdmiraNeXT02", "AdmiraNeXT03", "AdmiraNeXT04", "AdmiraNeXT05"]);

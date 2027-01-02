@@ -105,7 +105,7 @@ async function mix() {
 
 test("Mix aparece en el selector sin sacar dispositivos de otros Xpace", () => {
   const l = listaXpacios({ ancho: 1280, alto: 720 }, [{ id: "mix", nombre: "Otro", elementos: [{ tipo: "pantalla", nombre: "Otro" }] }]);
-  assert.deepEqual(l.map((x) => x.id), ["planeta", "foldphones", "mix", "navegador"]);
+  assert.deepEqual(l.map((x) => x.id), ["planeta", "foldphones", "mix", "navegador", "custom"]);
   assert.equal(elegirActivo(l, "mix").nombre, "Mix");
   assert.ok(l.find((x) => x.id === "foldphones").elementos.some((e) => e.gemelo === "samsung-fold"));
   assert.equal(l.find((x) => x.id === "planeta").elementos.length, 5);

@@ -249,6 +249,7 @@ export const DEMOS = Object.freeze([
   // Presentaciones (Carlos, 1-ene-2027): proyectos fijos, hoy y archivo por mes y día.
   Object.freeze({id:'presentaciones-fecha',label:'Presentaciones · por mes y día',labelEn:'Presentations · by month and day',url:'/windows95/demo-presentaciones-fecha.html',action:'demo-presentaciones-fecha',ico:'folder'}),
   // Carlos 2-ene-2027: demo aislada del Xpacio FoldPhones.
+  Object.freeze({id:'xpacio-custom-iot',label:'Xpacio Custom IoT',labelEn:'Custom IoT Xpacio',url:null,action:'demo-xpacio-custom-iot',ico:'demoAdmira'}),
   Object.freeze({id:'xpacio-foldphones',label:'Xpacio FoldPhones',labelEn:'Xpacio FoldPhones',url:null,action:'demo-xpacio-foldphones',ico:'demoAdmira'}),
 ]);
 
@@ -290,6 +291,7 @@ export function demoById(id) {
  * Módulo puro: la ventana de Admirito (windows95/index.html) solo lanza lo que devuelve.
  */
 const ALIAS_DEMO = Object.freeze({
+  'xpacio-custom-iot': ['xpacio custom iot', 'custom iot', 'editor custom', 'xpacio custom'],
   'xpacio-foldphones': ['xpacio foldphones', 'foldphones', 'fold phones', 'moviles plegables', 'móviles plegables'],
   admiranext: ['admira next', 'admira'],
   portaventuranext: ['portaventura next', 'port aventura next', 'port aventura', 'portaventura', 'pan'],

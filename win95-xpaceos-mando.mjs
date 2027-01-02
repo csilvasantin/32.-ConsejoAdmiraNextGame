@@ -3,7 +3,7 @@ import {pantalla,destino,externo,fijo} from "./win95-xpaceos-canales.mjs?v=20261
 import {posicion} from "./win95-xpaceos-live.mjs?v=20261215-iot12";
 import {opcionesMenuContextual,textoIdioma} from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu1";
 
-import { opcionesFoldPhones, datosNavegadorFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-remoto1";
+import { opcionesFoldPhones, datosNavegadorFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-custom1";
 
 const API="/api/win95/mando-iot";
 const INK="eink-sy11-ab", DUO="iphone-duo-fisico";
@@ -324,7 +324,7 @@ function abrirMenuContextual(v,e,origen,ev,acciones){
   cerrarMenuContextual(v);
   try{ globalThis.closeDeskMenu?.(); }catch{}
   const idCanal=canal(e.gemelo);
-  const items=opcionesMenuContextual({
+  const items=m.customItems ? m.customItems.slice() : opcionesMenuContextual({
     elemento:e,
     gemelos:acciones?.gemelos?.()||[],
     estado:v.datos?.[idCanal]||null,
@@ -355,7 +355,8 @@ function abrirMenuContextual(v,e,origen,ev,acciones){
   const ejecutarItem=item=>{
     if(item.deshabilitado)return;
     cerrar(false);
-    if(item.accion==="lanzar")acciones?.lanzar?.(e);
+    if(m.customEjecutar)m.customEjecutar(item);
+    else if(item.accion==="lanzar")acciones?.lanzar?.(e);
     else if(item.accion==="ventana")acciones?.abrirVentana?.(e,item.url);
     else if(item.accion==="gemelo")acciones?.abrirGemelo?.(e,origen);
     else if(item.accion==="ampliar")acciones?.ampliar?.(e);
@@ -429,6 +430,15 @@ function abrirMenuContextual(v,e,origen,ev,acciones){
   }};
   (botones.find(x=>!x.disabled)||botones[0])?.focus?.({preventScroll:true});
 }
+let menuCustom=null;
+export function cerrarMenuCustom(){ if(menuCustom)cerrarMenuContextual(menuCustom); menuCustom=null; }
+export function abrirMenuCustom(cuerpo,e,origen,ev,items,ejecutar){
+  cerrarMenuCustom();
+  menuCustom={cuerpo,disp:{xpace:"custom"},mando:{menu:null,customItems:items,customEjecutar:ejecutar}};
+  abrirMenuContextual(menuCustom,e,origen,ev,{});
+  if(menuCustom.mando.menu)menuCustom.mando.menu.el.style.zIndex="6980";
+}
+
 export function cerrarMando(v){
   cerrarMenuContextual(v);
   callar(v);v.mando?.dialogo?.cerrar();v.mando=null;

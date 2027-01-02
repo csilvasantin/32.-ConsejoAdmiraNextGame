@@ -51,6 +51,11 @@ const server = http.createServer((req, res) => {
   const json = (o, s=200) => { res.writeHead(s, {'content-type':'application/json'}); res.end(JSON.stringify(o)); };
   try {
     const u = new URL(req.url, 'http://127.0.0.1');
+    if (u.pathname === '/__mando-gate/descargando.mp4') {
+      res.writeHead(200, {'content-type':'video/mp4'});
+      res.write(Buffer.from([0]));
+      return;
+    }
     if (u.pathname === '/puerta/estado') return json({ok:true, tipo:'persona'});
     if (u.pathname.startsWith('/puerta/')) return json({ok:true});
     if (u.pathname === '/api/win95/emision') return json({ok:true, tags:[{tag:'win95',piezas:[PIEZA],total:1}], playlist:[PIEZA]});
@@ -408,6 +413,129 @@ async function switchRun(page,lang) {
   if(!got.lang.toLowerCase().startsWith(lang))throw new Error('Ejecutar no cambió el idioma a '+lang+': '+JSON.stringify(got));
 }
 
+async function checkMando(page,lang,collect,actual=false) {
+  const result=await page.evaluate(async (lang,actual)=>{
+    const M=window.Win95TvMando,C=window.Win95MediaCache,g=window.__bilingueGate;
+    if(!M||!C)throw new Error('No se cargó el mando de admira.tv o su caché.');
+    const wait=()=>new Promise(r=>setTimeout(r,30));
+    const es=lang==='es';
+    const E=es?
+      {window:'admira.tv · Información y mando',close:'Cerrar información y mando',remote:'Mando remoto',playlist:'Lista de reproducción',
+       prev:'Anterior',play:'Reproducir',pause:'Pausa',next:'Siguiente',mute:'Silenciar',unmute:'Activar sonido',volume:'Volumen',
+       exit:'Salir de pantalla completa',empty:'La lista de reproducción está vacía',thumb:'Miniatura del contenido',seek:'Posición de reproducción',
+       artist:'Artista',image:'Imagen fija',descargada:'Descargado',descargando:'Descargándose',pendiente:'Pendiente',download:'Descarga',
+       channel:'Canal de admira.tv',noContent:'Sin contenido abierto',channelHint:'El canal integrado se controla desde admira.tv.',
+       sync:'Cualquier selección desde aquí reproduce en este dispositivo.'}:
+      {window:'admira.tv · Information and remote control',close:'Close information and remote control',remote:'Remote control',playlist:'Playlist',
+       prev:'Previous',play:'Play',pause:'Pause',next:'Next',mute:'Mute',unmute:'Unmute',volume:'Volume',
+       exit:'Exit fullscreen',empty:'The playlist is empty',thumb:'Content thumbnail',seek:'Playback position',
+       artist:'Artist',image:'Still image',descargada:'Downloaded',descargando:'Downloading',pendiente:'Pending',download:'Download',
+       channel:'admira.tv channel',noContent:'No content open',channelHint:'The embedded channel is controlled from admira.tv.',
+       sync:'Selecting an item here plays it on this device.'};
+    if(actual){
+      g.get('openMedia')(true);
+      if(!document.getElementById('mpStage').classList.contains('mp-fs-css'))document.getElementById('mpMax').click();
+      await wait();
+      const stage=document.getElementById('mpStage');
+      stage.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
+      const o=document.getElementById('admiraTvMando');
+      if(!o||!stage.classList.contains('mp-fs-css'))throw new Error('El doble clic no abrió el mando en el reproductor a pantalla completa.');
+      if(o.querySelector('.atv-heading').textContent!==E.window)throw new Error('Idioma incorrecto en el mando del reproductor: '+lang);
+    }else{
+      const urls={descargada:location.origin+'/__mando-gate/descargado.mp4',descargando:location.origin+'/__mando-gate/descargando.mp4',pendiente:location.origin+'/__mando-gate/pendiente.mp4'};
+      if(!await C.estaEnDisco(urls.descargada))await C.guardarEnDisco(urls.descargada,new Blob(['video'],{type:'video/mp4'}),'video/mp4');
+      if(M.status(urls.descargando)!=='descargando')M.prefetch([{url:urls.pendiente.replace('pendiente','inicio')},{url:urls.descargando}],0);
+      for(let i=0;i<100&&M.status(urls.descargando)!=='descargando';i++)await wait();
+      await M.refresh(true);
+      const host=document.createElement('div');host.id='__mandoGateHost';document.body.appendChild(host);
+      const items=Object.keys(urls).map((k,i)=>({id:'gate-'+i,url:urls[k],titulo:'',duracion:10}));
+      const st={current:{...items[0],titulo:'Elephants Dream',artista:'Blender',tags:['#AdmiraMediaPlayer']},items,index:0,playlist:'#AdmiraMediaPlayer',tags:['#AdmiraMediaPlayer'],duration:10,elapsed:2,playing:true,muted:false,volume:.5,audio:true};
+      const adapter={active:()=>true,host:()=>host,state:()=>st,exit:()=>{}};
+      window.__mandoGate={host,st,items,urls,adapter,E};
+      if(!M.show(adapter))throw new Error('No se pudo abrir el mando de admira.tv.');
+    }
+    return true;
+  },lang,actual);
+  if(!result)throw new Error('No se abrió el mando de admira.tv.');
+  await collect();
+  if(actual){
+    await page.evaluate(()=>{window.Win95TvMando.hide();window.__bilingueGate.get('closeMedia')();});
+    return;
+  }
+  const variants=['muted','download1','download2','image','empty','channel','sync','final'];
+  for(const variant of variants){
+    await page.evaluate(async variant=>{
+      const M=window.Win95TvMando,f=window.__mandoGate,E=f.E;
+      let o=document.getElementById('admiraTvMando');
+      const fail=msg=>{throw new Error('Mando admira.tv ('+document.documentElement.lang+'): '+msg);};
+      const eq=(got,want,what)=>{if(got!==want)fail(what+' = '+JSON.stringify(got)+'; esperado '+JSON.stringify(want));};
+      const q=sel=>{const e=o&&o.querySelector(sel);if(!e)fail('falta '+sel);return e;};
+      const txt=sel=>q(sel).querySelector('.atv-btn-text')?.textContent;
+      const colors={descargada:'rgb(0, 208, 0)',descargando:'rgb(255, 32, 32)',pendiente:'rgb(255, 255, 255)'};
+      function checkCurrent(){
+        M.render();o=document.getElementById('admiraTvMando');
+        eq(q('.atv-heading').textContent,E.window,'título');
+        eq(q('.atv-close').title,E.close,'cerrar');
+        for(const [sel,k] of [['.atv-volume','volume'],['.atv-seek','seek'],['.atv-thumb','thumb']]){
+          eq(q(sel).title,E[k],sel);eq(q(sel).getAttribute('aria-label'),E[k],sel+' aria-label');
+        }
+        for(const k of ['prev','play','next','mute','exit']){
+          const key=k==='play'?(f.st.playing?'pause':'play'):k==='mute'?(f.st.muted?'unmute':'mute'):k;
+          const sel='[data-action="'+k+'"]';
+          eq(txt(sel),E[key],sel);eq(q(sel).title,E[key],sel+' title');eq(q(sel).getAttribute('aria-label'),E[key],sel+' aria-label');
+        }
+        const current=q('.atv-current-download');
+        if(f.st.current.url){
+          const k=M.status(f.st.current.url);
+          eq(current.dataset.download,k,'descarga actual');
+          eq(current.title,E[k],'tooltip descarga actual');
+          eq(current.textContent,E[k],'descarga actual visible');
+          eq(getComputedStyle(current.querySelector('.atv-dot')).backgroundColor,colors[k],'color descarga actual');
+        }
+        for(const d of o.querySelectorAll('.atv-download')){
+          const k=d.dataset.download;
+          if(!E[k])fail('estado desconocido '+k);
+          eq(d.title,E[k],'tooltip '+k);
+          eq(getComputedStyle(d.querySelector('.atv-dot')).backgroundColor,colors[k],'color '+k);
+        }
+      }
+      checkCurrent();
+      if(variant==='muted'){
+        const states=[...o.querySelectorAll('.atv-item .atv-download')].map(d=>d.dataset.download);
+        eq(states.join(','),'descargada,descargando,pendiente','estados de la lista');
+        eq(q('.atv-tag').textContent,'#AdmiraMediaPlayer','hashtag');
+        eq(q('.atv-artist').textContent,E.artist+': Blender','artista');
+        if(!o.innerText.includes(E.playlist)||!o.innerText.includes(E.remote))fail('faltan la lista o el mando');
+        f.st.playing=false;f.st.muted=true;
+      }else if(variant==='download1'||variant==='download2'){
+        const i=variant==='download1'?1:2;f.st.index=i;f.st.current={...f.items[i],titulo:'Elephants Dream'};
+      }else if(variant==='image'){
+        f.st.image=true;
+      }else if(variant==='empty'){
+        if(variant==='empty')eq(q('.atv-time').textContent,E.image,'imagen');
+        f.st.image=false;f.st.items=[];f.st.index=-1;f.st.current={};
+      }else if(variant==='channel'){
+        eq(q('.atv-title').textContent,E.noContent,'sin contenido');
+        eq(q('.atv-empty').textContent,E.empty,'lista vacía');
+        f.st.channel=true;f.st.audio=false;
+      }else if(variant==='sync'){
+        eq(q('.atv-title').textContent,E.channel,'canal');
+        if(!o.textContent.includes(E.channelHint))fail('falta aviso del canal');
+        f.st.channel=false;f.st.audio=true;f.st.sync=true;
+      }else{
+        if(!o.textContent.includes(E.sync))fail('falta aviso de sincronización');
+        f.st.sync=false;f.st.items=f.items;f.st.index=0;f.st.current={...f.items[0],titulo:'Elephants Dream'};
+      }
+      M.render();
+      checkCurrent();
+    },variant);
+    await collect();
+  }
+  const T=await page.evaluate(()=>window.Win95TvMando.texts);
+  const keys=Object.keys(T.es).sort().join(','),other=Object.keys(T.en).sort().join(',');
+  if(keys!==other||Object.keys(T.es).some(k=>!T.es[k]||!T.en[k]))throw new Error('Faltan traducciones en el mando de admira.tv.');
+}
+
 async function runRoute(route,initial) {
   const page=await newPage();
   await page.call('Page.navigate',{url:BASE+route});
@@ -437,6 +565,13 @@ async function runRoute(route,initial) {
     const s=await page.evaluate(()=>document.documentElement.lang);
     if(!s.toLowerCase().startsWith(lang))throw new Error(current+': idioma esperado '+lang+', encontrado '+s);
   }
+  async function closeMando(){
+    await page.evaluate(()=>{
+      window.Win95TvMando?.hide();
+      window.__mandoGate?.host.remove();
+      delete window.__mandoGate;
+    });
+  }
   await verify(initial);
   await collect();
   await page.evaluate(()=>{document.querySelector('#start').click();});
@@ -462,7 +597,14 @@ async function runRoute(route,initial) {
   current=route+' ('+initial+')';
   await collect();
   await verify(initial);
+  const previous=current;
+  current=route+' ('+initial+') · mando admira.tv';
+  await checkMando(page,initial,collect,true);
+  // La conexión del reproductor real no debe dejar abierto el mando.
+  await checkMando(page,initial,collect,false);
   await finish();
+  await closeMando();
+  current=previous;
   const openWindows=[...windows];
   // Ejecuta ambos cambios conservando el estado de la página.
   const other=initial==='es'?'en':'es';
@@ -477,7 +619,13 @@ async function runRoute(route,initial) {
     });
     await sleep(200);await collect();
     await page.evaluate(()=>{document.querySelector('#rundlg [data-cancel]')?.click();});
+    await collect();
+    const before=current;
+    current+=' · mando admira.tv';
+    await checkMando(page,lang,collect,false);
     await finish();
+    await closeMando();
+    current=before;
   }
   return {route,records,windows:[...windows],openWindows,items:items.map(x=>x.name),pairs,errors};
 }

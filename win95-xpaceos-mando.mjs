@@ -3,7 +3,7 @@ import {pantalla,destino,externo,fijo} from "./win95-xpaceos-canales.mjs?v=20261
 import {posicion} from "./win95-xpaceos-live.mjs?v=20261215-iot12";
 import {opcionesMenuContextual,textoIdioma} from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu1";
 
-import { opcionesFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-foldphones";
+import { opcionesFoldPhones, datosNavegadorFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-latido";
 
 const API="/api/win95/mando-iot";
 const INK="eink-sy11-ab", DUO="iphone-duo-fisico";
@@ -114,9 +114,10 @@ export function actualizarMando(v,sel) {
   const bar=v.cuerpo.querySelector(".xo-mando");
   if(!bar)return;
   bar.querySelector("select").value=e&&EQUIPOS.includes(e.gemelo)?sel:"";
-  const bloqueado=bloquear(v,k,s);
+  const nav=movilNavegador(v,e);
+  const bloqueado=nav?v.mando.pendientes.has(k):bloquear(v,k,s);
   const infoActual=m.informes.get(k);
-  const msg=m.aviso||(v.modo?estado(v,k,s):infoActual||estado(v,k,s));
+  const msg=m.aviso||(v.modo?estado(v,k,s):infoActual||(nav?nav.texto+" · Win95"+(nav.senal?" · "+nav.senal:""):estado(v,k,s)));
   for(const zona of [bar,m.dialogo?.el].filter(Boolean)){
     const info=zona.querySelector(".xo-respuesta");
     info.title=info.textContent=msg;
@@ -157,8 +158,35 @@ export function vecino(items,id,delta) {
   return (i+delta+items.length)%items.length;
 }
 const error=err=>err.name==="TimeoutError"?"Tiempo agotado. Comprueba el equipo.":err.message;
+function movilNavegador(v,e){
+  if(v?.disp?.xpace!=="foldphones"||v.modo||!e)return null;
+  const d=datosNavegadorFoldPhones(e);
+  return d?.canal==="win95"&&d.conectado?d:null;
+}
 async function enviar(v,accion,seleccion) {
   const m=v.mando,{k,s,e}=actual(v);
+  if(movilNavegador(v,e)){
+    if(m.pendientes.has(k))return;
+    const instrucciones={prev:"anterior",next:"siguiente",mute:"silenciar",unmute:"activar sonido"};
+    let body;
+    if(["mute","unmute"].includes(accion))body={equipo:e.gemelo,accion,valor:""};
+    else if(instrucciones[accion])body={equipo:e.gemelo,accion:"instruccion",valor:instrucciones[accion]};
+    else if(accion==="elegir"&&seleccion)body={equipo:e.gemelo,accion:"contenido",valor:"",indice:seleccion.indice,idContenido:seleccion.id};
+    else return;
+    m.pendientes.add(k);
+    try{
+      if(accion==="elegir"){
+        body.valor=e.gemelo===DUO?String(seleccion.tecla|| (await leerLista(v,k)).items[seleccion.indice]?.tecla||""):String(seleccion.indice);
+      }
+      const r=await fetch("/api/win95/foldphones",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,id:crypto.randomUUID()})});
+      const d=await r.json();
+      if(!r.ok||!d.ok)throw Error(d.error||textoIdioma("No se pudo enviar la instrucción.","Could not send the instruction."));
+      window.dispatchEvent(new Event("foldphones-orden"));
+      m.informes.set(k,textoIdioma("Instrucción en cola para Win95 del móvil.","Instruction queued for the phone's Win95."));
+    }catch(err){m.informes.set(k,error(err));}
+    finally{m.pendientes.delete(k);actualizarMando(v,m.sel);}
+    return;
+  }
   if(bloquear(v,k,s))return;
   const operacion=Symbol();
   const vigente=()=>v.mando===m&&m.ultima.get(k)===operacion&&v.cuerpo.isConnected;

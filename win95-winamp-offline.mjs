@@ -426,7 +426,23 @@ export async function guardarEscritorioSinConexion({ cachesApi, fetchFn, perf, o
   const meter = async (url, tipo) => {
     try {
       if (!(await permitido())) return;
-      const res = await f(url, { credentials: 'same-origin' });
+      // Reutilizar la copia que ya guardó la interfaz, sin volver a descargarla.
+      let res = null;
+      if (proteger && typeof cs.match === 'function') {
+        try {
+          const meta = await cs.match(o + '/__win95ui/estado', { cacheName: 'admira-win95-ui-meta' });
+          const st = meta ? await meta.json() : null;
+          if (st && st.activa) {
+            const clave = tipo === 'pagina' ? reglas.PAGINA : new URL(url, o).pathname;
+            res = await cs.match(o + clave, { cacheName: st.activa }) || null;
+          }
+        } catch (_) { res = null; }
+      }
+      if (!res) {
+        // El propio archivo del trabajador no es contenido de la interfaz.
+        if (proteger && new URL(url, o).pathname === '/win95-interfaz-sw.js') return;
+        res = await f(url, { credentials: 'same-origin' });
+      }
       if (!reglas.sePuedeGuardar(res, tipo)) return;
       if (tipo === 'pagina' && !(await res.clone().text()).includes('id="plw"')) return;
       if (!(await permitido())) return;

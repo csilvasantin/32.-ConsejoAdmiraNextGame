@@ -45,6 +45,10 @@
     function pintar() { d.textContent = item(ingles()); }
     pintar();
     function colocar() {
+      if (window.Win95InterfazLocal && window.Win95InterfazLocal.colocarLibre) {
+        window.Win95InterfazLocal.colocarLibre(d);
+        return;
+      }
       var etapa = document.getElementById('stage');
       if (!etapa) return;
       var r = etapa.getBoundingClientRect();

@@ -6258,6 +6258,7 @@ function addIcon(def, root){
 }
 function openMyPcSpecial(d){
   if(!d) return false;
+  if(d.id==='ctl-mypc-interfaz'){ if(window.Win95InterfazLocal)window.Win95InterfazLocal.abrir(); return true; }
   if(d.id==='ctl-mypc-panel'||d.open==='displayProps'){ openDisplayProps('settings'); return true; }
   if(d.id==='drv-mypc-a'||d.open==='notready'){ sfxDing(); msgBox('Disco de 3½ (A:)','La unidad no está lista.\nInserte un disco en la unidad A: y pulse Aceptar.','warn'); return true; }
   return false;
@@ -7588,12 +7589,22 @@ function ensureMyPcFolder(){
   kid({id:'drv-mypc-a',kind:'drive',name:'Disco de 3½ (A:)',ico:'floppy',parent:'fld-mypc',left:8,top:28,open:'notready'});
   kid({id:'fld-mypc-impr',kind:'folder',name:'Impresoras',ico:'printers',parent:'fld-mypc',left:8,top:48});
   kid({id:'ctl-mypc-panel',kind:'control',name:'Panel de control',ico:'control',parent:'fld-mypc',left:8,top:68,open:'displayProps'});
+  kid({id:'ctl-mypc-interfaz',kind:'control',name:window.Win95InterfazLocal?window.Win95InterfazLocal.titulo():'Interfaz guardada en local',ico:'drive',parent:'fld-mypc',left:8,top:88,open:'interfazLocal'});
   kid({id:'fld-mypc-windows',kind:'folder',name:'Windows',ico:'folder',parent:'fld-drive-c',left:8,top:8});
   kid({id:'fld-mypc-archivos',kind:'folder',name:'Archivos de programa',ico:'folder',parent:'fld-drive-c',left:8,top:28});
   return root;
 }
 
 function openMyPc(){ ensureMyPcFolder(); openFolder('fld-mypc'); }
+window.addEventListener('win95-interfaz-nombre',function(e){
+  try{
+    var it=typeof FS!=='undefined'&&FS['ctl-mypc-interfaz']; if(!it)return;
+    var nombre=e.detail&&e.detail.nombre; if(!nombre)return;
+    it.name=nombre; it.label=nombre;
+    var icon=document.getElementById('ic-ctl-mypc-interfaz');
+    if(icon){var lab=icon.querySelector('span:last-child');if(lab&&lab.textContent!==nombre)lab.textContent=nombre;}
+  }catch(_){}
+});
 
 function ensureMiscFolder(){
   var found=null;
@@ -26468,6 +26479,7 @@ window.IcqgramInternosPuente={
       </div>
     </div>
   </div>
+<script src="/win95-interfaz-descargas.js" defer></script>
 <script src="/win95-interfaz-aviso.js" defer></script>
 </body>
 </html>

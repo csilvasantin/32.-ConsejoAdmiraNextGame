@@ -60,10 +60,86 @@ for (const f of assets) {
   files[url] = hash(f);
 }
 
+// Dependencias estáticas fuera de /windows95: fondos, avatares, iconos, sonidos y módulos compartidos.
+// Solo se siguen ficheros de código; no se entra en otras páginas, funciones del servidor ni datos privados.
+const EXTRA_EXT = /\.(m?js|css|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|mp3|m4a|aac|ogg|wav|mp4|webm|glb|gltf|wasm)$/i;
+const BLOQUEADO = /^\/(api|auth|puerta|cdn-cgi|login|logout|callback|functions|ops|src|workers|backups|mcp|fleet-control|diario|data)(\/|$)|callback|\/login|\.test\.(m?js)$|\.fixture\.|(^|\/)(sw\.js|[^/]*-sw\.js)$/i;
+function existe(url) {
+  try { return fs.statSync(path.join(ROOT, decodeURIComponent(url))).isFile(); } catch (_) { return false; }
+}
+function referencias(url) {
+  if (!/\.(html|m?js|css)$/i.test(url)) return [];
+  let texto = '';
+  try { texto = fs.readFileSync(path.join(ROOT, url), 'utf8'); } catch (_) { return []; }
+  const salida = new Set();
+  const re = /["'\x60(=]\s*((?:\.{1,2}\/|\/)?[A-Za-z0-9_@.~/-]+\.(?:m?js|css|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|mp3|m4a|aac|ogg|wav|mp4|webm|glb|gltf|wasm))(?:[?#][^"'\x60\s)]*)?["'\x60\s)]/g;
+  for (const m of texto.matchAll(re)) {
+    const v = m[1];
+    const candidatos = v.startsWith('/') ? [path.posix.normalize(v)] : [
+      path.posix.normalize(path.posix.join(path.posix.dirname(url), v)),
+      path.posix.normalize(path.posix.join('/windows95', v)),
+      path.posix.normalize('/' + v),
+    ];
+    for (const c of candidatos) {
+      if (existe(c)) { salida.add(c); break; }
+    }
+  }
+  return [...salida];
+}
+for (const dir of ['wallpapers', 'avatars']) {
+  const lista = [];
+  walk(path.join(ROOT, dir), lista);
+  for (const f of lista) {
+    const url = '/' + path.relative(ROOT, f).split(path.sep).join('/');
+    if (/\.(png|jpe?g|gif|svg|webp|avif)$/i.test(url)) files[url] = hash(f);
+  }
+}
+// Recursos estáticos construidos dinámicamente (iconos, animaciones, voces y vídeos).
+// Solo se guardan cuando se usan, salvo los que ya forman parte de la precarga.
+for (const dir of ['assets', 'img', 'media', 'tutoriales']) {
+  const estaticos = [];
+  walk(path.join(ROOT, dir), estaticos);
+  for (const f of estaticos) {
+    const url = '/' + path.relative(ROOT, f).split(path.sep).join('/');
+    if (!files[url] && EXTRA_EXT.test(url) && !BLOQUEADO.test(url) && !EXCLUIR.some((x) => x.test(url))) files[url] = hash(f);
+  }
+}
+const colaDeps = Object.keys(files);
+const vistasDeps = new Set(colaDeps);
+while (colaDeps.length) {
+  const actual = colaDeps.shift();
+  if (BLOQUEADO.test(actual) && actual !== '/win95-interfaz-sw.js') continue;
+  for (const dep of referencias(actual)) {
+    if (vistasDeps.has(dep)) continue;
+    vistasDeps.add(dep);
+    if (!EXTRA_EXT.test(dep) || BLOQUEADO.test(dep) || EXCLUIR.some((r) => r.test(dep))) continue;
+    files[dep] = hash(path.join(ROOT, dep));
+    colaDeps.push(dep);
+  }
+}
+
+// Lo que el escritorio carga al empezar se guarda también por adelantado, si es pequeño.
+const precarga = new Set();
+const inicial = referencias('/windows95/index.html');
+while (inicial.length) {
+  const dep = inicial.shift();
+  if (precarga.has(dep) || !files[dep]) continue;
+  if (BLOQUEADO.test(dep) || dep === '/app.js' || dep.startsWith('/control/')) continue;
+  if (fs.statSync(path.join(ROOT, dep)).size > 600 * 1024) continue;
+  precarga.add(dep);
+  if (!EXTRA_EXT.test(dep)) continue;
+  // Seguir únicamente módulos importados; las imágenes de las aplicaciones se guardan al usarlas.
+  if (/\.mjs$/i.test(dep)) {
+    for (const sub of referencias(dep)) if (/\.(m?js|css)$/i.test(sub)) inicial.push(sub);
+  }
+}
+
 let version = '';
 try { if (VERSION_JSON) version = JSON.parse(fs.readFileSync(VERSION_JSON, 'utf8')).version || ''; } catch (_) {}
 const ordenado = {};
 for (const k of Object.keys(files).sort()) ordenado[k] = files[k];
 const build = crypto.createHash('sha256').update(JSON.stringify(ordenado)).digest('hex').slice(0, 16);
-fs.writeFileSync(OUT, JSON.stringify({ v: 1, version, build, generado: new Date().toISOString(), files: ordenado }) + '\n');
+const sizes = {};
+for (const k of Object.keys(ordenado)) sizes[k] = fs.statSync(path.join(ROOT, k)).size;
+fs.writeFileSync(OUT, JSON.stringify({ v: 1, version, build, generado: new Date().toISOString(), files: ordenado, sizes, precarga: [...precarga].sort() }) + '\n');
 console.log('win95-manifest.json: ' + Object.keys(ordenado).length + ' ficheros · build ' + build + (version ? ' · ' + version : ''));

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" class="booting">
 <head>
+<script>(function(){try{/* 2-ene-2027 (Carlos): entrando por /win95 las rutas relativas (icons/…) se resolvían contra la raíz y daban 404: el logotipo del fondo salía como imagen rota. Misma base que /windows95/. */if(/^\/win95\/?$/i.test(location.pathname)&&!document.querySelector('base')){var b=document.createElement('base');b.href='/windows95/';document.head.appendChild(b);}}catch(e){}})();</script>
 <style>
 /* t1409u: primera pintura = preloader de Windows, antes de auth-gate, CSS del CRT o JS. */
 html.booting,html.booting body{margin:0;width:100%;height:100%;background:#1d5cc0!important;overflow:hidden}
@@ -5438,6 +5439,56 @@ function reflowDesktopIcons(prevW, prevH){
     el.style.left=Math.round(p.left)+'px'; el.style.top=Math.round(p.top)+'px';
     if(el._def){ el._def.left=Math.round(p.left); el._def.top=Math.round(p.top); }
   });
+  try{ iconosEscritorioSeparar(); }catch(e){}
+}
+
+/* 2-ene-2027 (Carlos): iconos del escritorio siempre en rejilla y sin pisarse, también en el Fold.
+   Si dos iconos (con su rótulo) se solapan, o uno queda fuera del escritorio, se recolocan en la celda libre más cercana. */
+function iconosEscritorioSeparar(){
+  if(typeof desk==='undefined'||!desk) return false;
+  var icons=qsa('#desk > .icon').filter(function(el){ return el.style.display!=='none' && el.offsetParent!==null; });
+  if(icons.length<1) return false;
+  var W=desk.clientWidth||DESK_W, H=desk.clientHeight||DESK_H;
+  var COL=78, ROW=76, ML=4, MT=6;
+  function caja(el){ return {l:el.offsetLeft, t:el.offsetTop, w:Math.max(el.offsetWidth,72), h:Math.max(el.offsetHeight,48)}; }
+  function chocan(a,b){ return a.l < b.l+b.w-2 && b.l < a.l+a.w-2 && a.t < b.t+b.h-2 && b.t < a.t+a.h-2; }
+  var cajas=icons.map(caja), problema=false;
+  for(var i=0;i<cajas.length&&!problema;i++){
+    var c=cajas[i];
+    if(c.l<0||c.t<0||c.l+c.w>W+2||c.t+c.h>H+2) problema=true;
+    for(var j=i+1;j<cajas.length&&!problema;j++) if(chocan(c,cajas[j])) problema=true;
+  }
+  if(!problema) return false;
+  var cols=Math.max(1, Math.floor((W-ML)/COL)), rows=Math.max(1, Math.floor((H-MT)/ROW));
+  var orden=icons.map(function(el,i){ return {el:el, c:cajas[i]}; }).sort(function(a,b){ return (a.c.l-b.c.l)||(a.c.t-b.c.t); });
+  var puestos=[];
+  function libre(p, yo){
+    if(p.l<0||p.t<0||p.l+72>W+2||p.t+48>H+2) return false;
+    var q={l:p.l,t:p.t,w:Math.max(yo.w,72),h:Math.max(yo.h,48)};
+    for(var k=0;k<puestos.length;k++) if(chocan(q,puestos[k])) return false;
+    return true;
+  }
+  orden.forEach(function(o){
+    var c=o.c;
+    if(libre({l:c.l,t:c.t}, c) && c.l+c.w<=W+2 && c.t+c.h<=H+2){ puestos.push(c); return; }
+    var mejor=null, dist=Infinity;
+    for(var col=0; col<cols; col++) for(var row=0; row<rows; row++){
+      var p={l:ML+col*COL, t:MT+row*ROW};
+      if(!libre(p,c)) continue;
+      var d=Math.abs(p.l-c.l)+Math.abs(p.t-c.t);
+      if(d<dist){ dist=d; mejor=p; }
+    }
+    if(!mejor){
+      // Sin hueco en la rejilla visible: se busca hacia la derecha por columnas extra dentro del escritorio.
+      for(var x=ML; x+72<=W && !mejor; x+=COL) for(var y=MT; y+48<=H && !mejor; y+=Math.round(ROW/2)){ var p2={l:x,t:y}; if(libre(p2,c)) mejor=p2; }
+    }
+    if(mejor){
+      o.el.style.left=mejor.l+'px'; o.el.style.top=mejor.t+'px';
+      if(o.el._def){ o.el._def.left=mejor.l; o.el._def.top=mejor.t; }
+      puestos.push({l:mejor.l,t:mejor.t,w:Math.max(c.w,72),h:Math.max(c.h,48)});
+    } else puestos.push(c);
+  });
+  return true;
 }
 function fit(){
   var shell=document.getElementById('crt-shell')||stage, ext=document.documentElement.classList.contains('crt-extended');
@@ -6011,6 +6062,7 @@ function confirmShutdown(){
     if(RUN.token!==tk) return;
     resetDesktop();
     applyIconLayout();
+  try{ iconosEscritorioSeparar(); }catch(e){}   // 2-ene-2027: sin iconos pisados
     applyWinLayout();
   }).catch(function(){});
 }
@@ -6159,6 +6211,7 @@ function buildDesktop(){
   (function(){ var p=DESK_POS.readme||{left:82,top:6}; ICON_DEFS.push({id:'readme',label:'Léeme.txt',ico:'readme',kind:'app',app:'readme',left:p.left,top:p.top,sinEscritorio:true}); })();
   try{ if(window.Win95Escritorio){ window.Win95Escritorio.enlazar({recargar:escRecargar}); window.Win95Escritorio.arrancar({uid:deskUserId()}); } }catch(e){}   // escritorio por usuario: antes de leer iconos y papelera
   applyIconLayout();
+  try{ iconosEscritorioSeparar(); }catch(e){}   // 2-ene-2027: sin iconos pisados
   restoreNoteDocs();
   loadComms(false);
   loadMisiones(false);
@@ -8007,6 +8060,7 @@ function resetIcons(){
   ICON_DEFS.forEach(function(d){ d.parent=null; if(d.sinEscritorio){ var se=qs('#ic-'+d.id); if(se&&se.parentNode===desk) se.parentNode.removeChild(se); return; } if(!qs('#ic-'+d.id)) addIcon(d, desk); });
   ICON_DEFS.forEach(function(d){ var el=qs('#ic-'+d.id); if(el){ el.style.left=d.left+'px'; el.style.top=d.top+'px'; } });
   applyIconLayout();
+  try{ iconosEscritorioSeparar(); }catch(e){}   // 2-ene-2027: sin iconos pisados
   restoreNoteDocs();
   loadComms(true);
   loadMisiones(true);
@@ -26209,7 +26263,7 @@ window.IcqgramInternosPuente={
   window.Win95MediaCacheLib = Win95MediaCacheLib;
   window.Win95MediaCache = Win95MediaCacheLib.crearMediaCache();
   // Winamp sin conexión (2-ene-2027): audio guardado una vez en disco + trabajador sin conexión de /windows95/.
-  import('/win95-winamp-unidades.mjs?v=20270102-duo-unidades').catch(function(){}); import('/win95-winamp-offline.mjs?v=20270102-duo-unidades').then(function(m){ window.Win95WinampOffline = m; try{ if(typeof renderPlaylist==='function') renderPlaylist(); }catch(e){} try{ m.arrancarSinConexion(); }catch(e){} }).catch(function(){}).finally(function(){ if(window.Win95DescargasResolver) window.Win95DescargasResolver(); });
+  import('/win95-winamp-unidades.mjs?v=20270102-duo-unidades').catch(function(){}); import('/win95-winamp-offline.mjs?v=20270102-cache-local').then(function(m){ window.Win95WinampOffline = m; try{ if(typeof renderPlaylist==='function') renderPlaylist(); }catch(e){} try{ m.arrancarSinConexion(); }catch(e){} }).catch(function(){}).finally(function(){ if(window.Win95DescargasResolver) window.Win95DescargasResolver(); });
   window.Win95Pantalla = Win95Pantalla;
   /* /windows95/?pc=macstudio guarda en este navegador de qué ordenador es este Win95 (pantalla del player de admira.tv). */
   try { Win95Pantalla.pcDesdeUrl(location.search, window.localStorage); } catch (e) {}
@@ -26301,5 +26355,6 @@ window.IcqgramInternosPuente={
       </div>
     </div>
   </div>
+<script src="/win95-interfaz-aviso.js" defer></script>
 </body>
 </html>

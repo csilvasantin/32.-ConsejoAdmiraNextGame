@@ -319,7 +319,11 @@ export function recordarSesion(storage) {
 export function registrarSinConexion(nav) {
   const n = nav || (typeof navigator !== 'undefined' ? navigator : null);
   if (!n || !n.serviceWorker || typeof n.serviceWorker.register !== 'function') return Promise.resolve(null);
-  return n.serviceWorker.register('/windows95/sw.js', { scope: '/windows95/', type: 'module' }).catch(() => null);
+  // 2-ene-2027 (Carlos): interfaz guardada en local; solo se descarga lo que cambia (win95-interfaz-sw.js).
+  // /win95 queda fuera del ámbito /windows95/, así que allí se registra con ámbito /win95.
+  const enWin95 = typeof location !== 'undefined' && /^\/win95(\/|$)/i.test(location.pathname);
+  const scope = enWin95 ? '/win95' : '/windows95/';
+  return n.serviceWorker.register('/win95-interfaz-sw.js', { scope }).catch(() => null);
 }
 
 export const CACHE_SHELL = 'admira-win95-shell-v1';

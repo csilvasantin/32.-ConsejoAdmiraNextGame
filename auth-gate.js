@@ -50,11 +50,29 @@
   window.admiraGateCsrf = function () { return gateCsrf; };
   window.admiraGateCredential = function () { return ""; };
   window.admiraGateLogout = function () {
-    return fetch(AUTH_API + "/auth/logout", { method:"POST", credentials:"include", cache:"no-store", headers:{"X-Fleet-CSRF":gateCsrf} })
+    // 2-ene-2027: la interfaz de Win95 guardada en local se borra al cerrar sesión, sin esperar a la red.
+    try { localStorage.removeItem("admira.win95.sesionVista"); } catch (e) {}
+    try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ tipo: "win95-ui-salir" }); } catch (e) {}
+    var borradoLocal = Promise.resolve();
+    try {
+      if (window.caches) borradoLocal = caches.keys().then(function (ks) {
+        return Promise.all(ks.filter(function (k) { return k.indexOf("admira-win95-ui-") === 0 || k === "admira-win95-shell-v1"; }).map(function (k) { return caches.delete(k); }));
+      }).catch(function () {});
+    } catch (e) {}
+    return borradoLocal.then(function () { return fetch(AUTH_API + "/auth/logout", { method:"POST", credentials:"include", cache:"no-store", headers:{"X-Fleet-CSRF":gateCsrf} })
       .catch(function () {})
       // Puerta de servidor (20-11-2026): también se cierra la cookie de www.
       .then(function () { return fetch("/puerta/salir", { method:"POST", credentials:"same-origin", cache:"no-store", redirect:"manual" }).catch(function () {}); })
-      .then(function () { try { localStorage.removeItem("admira.win95.sesionVista"); } catch (e) {} gateUser=null; location.reload(); });
+      .then(function () {
+        try { localStorage.removeItem("admira.win95.sesionVista"); } catch (e) {}
+        // 2-ene-2027: al cerrar sesión se borra la interfaz de Win95 guardada en local.
+        var limpiar = [];
+        try { if (window.caches) limpiar.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf("admira-win95-ui-") === 0 || k === "admira-win95-ui-meta" || k === "admira-win95-shell-v1"; }).map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+        try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ tipo: "win95-ui-salir" }); } catch (e) {}
+        return Promise.all(limpiar.map(function (p) { return p.catch(function () {}); }));
+      })
+      .then(function () { gateUser=null; location.reload(); });
+    });
   };
 
   // ===== estado =====

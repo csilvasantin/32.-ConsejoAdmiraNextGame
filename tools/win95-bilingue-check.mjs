@@ -622,37 +622,21 @@ async function runRoute(route,initial) {
     for(const p of r.pairs)pairs.push(p);
   }
   async function finish(){
-    // Terminar las traducciones programadas con los propios traductores y capturar
-    // en la misma operación. Los textos que sigan sin traducción continúan fallando.
-    const limite=Date.now()+8000;
-    while(Date.now()<limite){
-      const r=await page.evaluate(async(origin)=>{
-        const t=window.__gateAsync;
-        await t.turno();
-        window.__gateEscritorio?.();
-        window.__win95IdiomaAmpliado?.barrer?.();
-        window.IcqgramIdioma?.actualizar?.();
-        await t.turno();
-        if(t.pendingTimers()>0){
-          // Ejecutar el barrido inmediato de los cambios producidos por el primer pase.
-          window.__gateEscritorio?.();
-          window.__win95IdiomaAmpliado?.barrer?.();
-          window.IcqgramIdioma?.actualizar?.();
-          await t.turno();
-          if(t.pendingTimers()>0)return null;
-        }
-        const r=window.__gateSweepFn(origin);
-        return {windows:r.windows,pairs:r.pairs,entries:window.__gateFinishFn()};
-      },current);
-      if(r){
-        for(const w of r.windows)windows.add(w.replace(/[0-9]{10,}/g,''));
-        for(const p of r.pairs)pairs.push(p);
-        records.push(...r.entries);
-        return;
-      }
-      await sleep(50);
-    }
-    throw new Error(current+': las tareas de traducción no han terminado.');
+    // Ejecutar los traductores existentes y capturar sin ceder el control entre ambas
+    // operaciones. Los textos que sigan sin traducción continúan fallando.
+    const r=await page.evaluate(async(origin)=>{
+      await window.__gateAsync.turno();
+      const a=window.__win95IdiomaAmpliado,I=window.IcqgramIdioma;
+      window.__gateEscritorio?.();
+      a?.barrer?.();
+      I?.actualizar?.();
+      a?.barrer?.();
+      const r=window.__gateSweepFn(origin);
+      return {windows:r.windows,pairs:r.pairs,entries:window.__gateFinishFn()};
+    },current);
+    for(const w of r.windows)windows.add(w.replace(/[0-9]{10,}/g,''));
+    for(const p of r.pairs)pairs.push(p);
+    records.push(...r.entries);
   }
   async function verify(lang){
     const s=await page.evaluate(()=>document.documentElement.lang);

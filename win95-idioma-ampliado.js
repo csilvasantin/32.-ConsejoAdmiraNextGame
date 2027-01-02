@@ -2,6 +2,10 @@
    El protector de pantalla pertenece a Mira y queda fuera de este módulo. */
 (function () {
   var D = {
+  "Adjunto listo · escribe un mensaje (opcional) y pulsa Enviar": "Attachment ready · write a message (optional) and press Send",
+  "Entra con tu cuenta de admira.live para adjuntar ficheros": "Sign in to admira.live to attach files",
+  "Abre un chat de la sala o de un consejero para adjuntar": "Open the common room or a councillor chat to attach files",
+  "No se pudo enviar el adjunto": "Could not send the attachment",
   "Pidiendo al AdmiraNeXT04 el navegador partido en el segundo monitor": "Requesting the split browser on the second monitor from AdmiraNeXT04",
   "Móvil plegable": "Foldable phone",
   "Plegada:": "Folded:",

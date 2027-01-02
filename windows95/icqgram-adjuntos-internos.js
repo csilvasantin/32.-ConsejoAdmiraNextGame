@@ -2,12 +2,24 @@
    y en los chats con cada consejero. Usa el puente window.IcqgramInternosPuente definido en windows95/index.html. */
 (function () {
   'use strict';
-  var T = window.IcqgramTG, P = window.IcqgramInternosPuente;
+  var T = window.IcqgramTG, P = null;
   if (!T) return;
+  // El puente se define más abajo en windows95/index.html: se lee cuando hace falta, no al cargar este script.
+  function puente() { P = window.IcqgramInternosPuente || null; return P; }
   var qs = function (s, r) { return (r || document).querySelector(s); };
   var pendiente = null, previa = null, barra = null, enviando = false;
 
-  function estado(t) { if (P && P.estado) P.estado(t); }
+  function enIngles() {
+    try { return !!(window.AdmiraIdioma && window.AdmiraIdioma.lang && window.AdmiraIdioma.lang() === 'en'); } catch (e) { return false; }
+  }
+  function estado(t) {
+    if (enIngles()) {
+      t = String(t || '');
+      if (t.indexOf('Adjunto enviado · ') === 0) t = 'Attachment sent · ' + t.substring('Adjunto enviado · '.length);
+      else if (t.indexOf('Subiendo ') === 0) t = 'Uploading ' + t.substring('Subiendo '.length);
+    }
+    if (puente() && P.estado) P.estado(t);
+  }
   function jwt() { try { var C = window.ChatHiloClient; return (C && C.credencial && C.credencial()) || ''; } catch (e) { return ''; } }
   function cab(extra) { var h = Object.assign({}, extra || {}); var j = jwt(); if (j && j.split('.').length === 3) h.Authorization = 'Bearer ' + j; return h; }
   function nuevoId() { try { var C = window.ChatHiloClient; if (C && C.nuevoId) return C.nuevoId(); } catch (e) {} return 'tg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
@@ -17,7 +29,7 @@
     barra = document.createElement('div'); barra.id = 'icqTgBarra'; barra.className = 'icqtg-barra';
     win.appendChild(barra);
     T.montar({
-      barra: barra, input: qs('#icqReal'), zona: win, panelEn: win, estado: estado,
+      barra: barra, input: qs('#icqReal'), getInput: function () { return qs('#icqReal'); }, zona: win, panelEn: win, estado: estado,
       alAdjuntar: function (f, clase) { poner(f, clase); }
     });
     // El clip antiguo solo admitía imágenes; el nuevo admite cualquier fichero.
@@ -32,7 +44,7 @@
     estado('Adjunto listo · escribe un mensaje (opcional) y pulsa Enviar');
   }
   function quitar() { pendiente = null; if (previa) { previa.remove(); previa = null; } }
-  function activo() { return P && P.actual ? P.actual() : null; }
+  function activo() { return puente() && P.actual ? P.actual() : null; }
   function sincronizar() {
     if (!barra) montarBarra();
     if (!barra) return;
@@ -58,7 +70,7 @@
   function enviar() {
     if (!pendiente || enviando) return;
     var a = activo(); if (!a) { estado('Abre un chat de la sala o de un consejero para adjuntar'); return; }
-    var texto = (qs('#icqReal').value || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    var texto = (qs('#icqReal').value || '').replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 300);
     var p = pendiente, msgId = nuevoId();
     enviando = true; estado('Subiendo ' + (p.file.name || 'el adjunto') + '…');
     subirAdjunto(p).then(function (adj) {
@@ -78,6 +90,7 @@
           if (r.status < 200 || r.status >= 300 || r.d.ok === false) throw new Error((r.d && r.d.error) || ('no se pudo enviar (' + r.status + ')'));
           pintarLocal(texto, adj, msgId);
           qs('#icqReal').value = '';
+          qs('#icqReal').dispatchEvent(new Event('input', { bubbles: true }));
           quitar();
           estado('Adjunto enviado · ' + (adj.nombre || ''));
         });
@@ -111,9 +124,14 @@
 
   function arrancar() {
     montarBarra();
-    var send = qs('#icqSend'), real = qs('#icqReal');
+    var send = qs('#icqSend'), win = qs('#icqc');
     if (send) send.addEventListener('click', function (e) { if (pendiente) { e.preventDefault(); e.stopImmediatePropagation(); enviar(); } }, true);
-    if (real) real.addEventListener('keydown', function (e) { if (e.key === 'Enter' && pendiente) { e.preventDefault(); e.stopImmediatePropagation(); enviar(); } }, true);
+    // Delegado en la ventana: el cuadro de texto se convierte en multilínea después de cargar.
+    if (win) win.addEventListener('keydown', function (e) {
+      if (e.target && e.target.id === 'icqReal' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && pendiente) {
+        e.preventDefault(); e.stopImmediatePropagation(); enviar();
+      }
+    }, true);
     setInterval(sincronizar, 700);
     sincronizar();
   }

@@ -13,11 +13,13 @@ export const IDB_STORE = 'blobs';
 export const MAX_ENTRADAS = 120;
 
 /** Normaliza la URL manteniendo query de versión (?v=...) y quitando #hash. */
-export function urlCanonica(raw) {
+export function urlCanonica(raw, base) {
   const s = String(raw || '').trim();
   if (!s) return '';
   try {
-    const u = new URL(s);
+    // Rutas propias (/api/win95/audio?u=…) se resuelven contra el origen de la página.
+    const b = base || (typeof location !== 'undefined' && location.href ? location.href : 'https://www.admira.live/');
+    const u = new URL(s, b);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
     u.hash = '';
     return u.toString();
@@ -30,13 +32,27 @@ export function urlCanonica(raw) {
 export function baseSinQuery(raw) {
   const c = urlCanonica(raw);
   if (!c) return '';
+  // El proxy de audio del Winamp lleva la canción en ?u=: cada canción es una pieza distinta, no una versión.
+  try { if (new URL(c).pathname === '/api/win95/audio') return c; } catch (_) {}
   const i = c.indexOf('?');
   return i >= 0 ? c.slice(0, i) : c;
 }
 
-/** Solo vídeos e imágenes se reproducen desde Blob URL; los interactivos HTML cargan subrecursos relativos por origen. */
+export const MAX_BYTES = 600 * 1024 * 1024;
+
+/** Vídeos, imágenes y (2-ene-2027, Carlos: «pseudostreaming») el audio del Winamp se reproducen desde Blob URL; los interactivos HTML cargan subrecursos relativos por origen. */
 export function esTipoCacheable(tipo) {
-  return tipo === 'video' || tipo === 'image';
+  return tipo === 'video' || tipo === 'image' || tipo === 'audio';
+}
+
+/** ¿Es una URL del mismo origen que la página? (el proxy de audio pide la sesión). */
+function mismoOrigen(url) {
+  try {
+    const o = typeof location !== 'undefined' && location.origin ? location.origin : 'https://www.admira.live';
+    return new URL(url, o).origin === o;
+  } catch (_) {
+    return false;
+  }
 }
 
 export function formatearTamano(bytes) {
@@ -80,6 +96,7 @@ function crearAlmacenCacheStorage(cachesApi, cacheName = CACHE_NAME) {
       const headers = new Headers();
       if (contentType || blob.type) headers.set('content-type', contentType || blob.type);
       headers.set('x-admira-cached-at', String(Date.now()));
+      headers.set('x-admira-bytes', String(blob.size || 0));
       const res = new Response(blob, { status: 200, headers });
       await cache.put(url, res);
     },
@@ -90,11 +107,14 @@ function crearAlmacenCacheStorage(cachesApi, cacheName = CACHE_NAME) {
       for (const req of reqs) {
         const u = typeof req === 'string' ? req : req.url;
         let at = 0;
+        let bytes = 0;
         try {
           const r = await cache.match(req);
           at = Number(r && r.headers && r.headers.get('x-admira-cached-at')) || 0;
+          bytes = Number(r && r.headers && r.headers.get('x-admira-bytes')) || 0;
+          if (!bytes && r) { try { bytes = (await r.blob()).size; } catch (_) {} }
         } catch (_) {}
-        out.push({ url: u, at });
+        out.push({ url: u, at, bytes });
       }
       return out;
     },
@@ -150,7 +170,7 @@ function crearAlmacenIndexedDB(idbApi, dbName = IDB_NAME, storeName = IDB_STORE)
     },
     async keysWithMeta() {
       const all = await txRun('readonly', (s) => s.getAll());
-      return Array.isArray(all) ? all.map((r) => ({ url: r.url, at: Number(r.at) || 0 })) : [];
+      return Array.isArray(all) ? all.map((r) => ({ url: r.url, at: Number(r.at) || 0, bytes: (r.blob && r.blob.size) || 0 })) : [];
     },
     async del(url) {
       await txRun('readwrite', (s) => s.delete(url));
@@ -169,6 +189,22 @@ export function crearMediaCache(deps = {}) {
   const cachesApi = deps.caches !== undefined ? deps.caches : (typeof caches !== 'undefined' ? caches : null);
   const idbApi = deps.indexedDB !== undefined ? deps.indexedDB : (typeof indexedDB !== 'undefined' ? indexedDB : null);
   const maxEntradas = Math.max(4, Number(deps.maxEntradas) || MAX_ENTRADAS);
+  const maxBytes = Math.max(1024 * 1024, Number(deps.maxBytes) || MAX_BYTES);
+  /** URLs que nunca se borran por límite (p. ej. la lista actual del Winamp). */
+  const fijas = new Set();
+  const CLAVE_FIJAS = 'admira.media.fijas.v1';
+  const kv = deps.localStorage !== undefined ? deps.localStorage : (typeof localStorage !== 'undefined' ? localStorage : null);
+  function fijarUrls(urls) {
+    fijas.clear();
+    for (const u of urls || []) { const c = urlCanonica(u); if (c) fijas.add(c); }
+    // Se recuerda entre recargas: el límite tampoco borra la lista del Winamp después de recargar.
+    try { if (kv) kv.setItem(CLAVE_FIJAS, JSON.stringify([...fijas])); } catch (_) {}
+  }
+  function esFija(u) {
+    if (fijas.has(u)) return true;
+    try { if (kv) { const a = JSON.parse(kv.getItem(CLAVE_FIJAS) || '[]'); return Array.isArray(a) && a.includes(u); } } catch (_) {}
+    return false;
+  }
 
   let almacen = deps.store || null;
   if (!almacen && cachesApi && typeof cachesApi.open === 'function') {
@@ -212,7 +248,7 @@ export function crearMediaCache(deps = {}) {
     try {
       const todas = await almacen.keysWithMeta();
       const candidatas = todas
-        .filter((e) => !urlsProtegidasSet.has(e.url))
+        .filter((e) => !urlsProtegidasSet.has(e.url) && !esFija(e.url))
         .sort((a, b) => a.at - b.at);
       let borradas = 0;
       for (const c of candidatas.slice(0, cantidad)) {
@@ -225,6 +261,28 @@ export function crearMediaCache(deps = {}) {
     }
   }
 
+  async function acotar(protegidas) {
+    if (!almacen) return;
+    try {
+      let todas = await almacen.keysWithMeta();
+      if (todas.length > maxEntradas) {
+        await purgarAntiguas(protegidas, todas.length - maxEntradas);
+        todas = await almacen.keysWithMeta();
+      }
+      let total = todas.reduce((n, e) => n + (Number(e.bytes) || 0), 0);
+      if (total > maxBytes) {
+        const candidatas = todas
+          .filter((e) => !protegidas.has(e.url) && !esFija(e.url) && e.url !== undefined)
+          .sort((a, b) => a.at - b.at);
+        for (const c of candidatas) {
+          if (total <= maxBytes) break;
+          await almacen.del(c.url);
+          total -= Number(c.bytes) || 0;
+        }
+      }
+    } catch (_) {}
+  }
+
   async function guardarConCuota(url, blob, contentType, urlsActivas = []) {
     if (!almacen) return false;
     const protegidas = new Set((urlsActivas || []).map(urlCanonica).filter(Boolean));
@@ -232,11 +290,8 @@ export function crearMediaCache(deps = {}) {
     try {
       await limpiarVersionesViejas(url);
       await almacen.put(url, blob, contentType);
-      // Mantener el total acotado sin tocar la playlist activa
-      const todas = await almacen.keysWithMeta();
-      if (todas.length > maxEntradas) {
-        await purgarAntiguas(protegidas, todas.length - maxEntradas);
-      }
+      // Mantener el total acotado (número y tamaño) sin tocar la playlist activa ni la lista fijada
+      await acotar(protegidas);
       return true;
     } catch (err) {
       if (esErrorCuota(err)) {
@@ -273,11 +328,16 @@ export function crearMediaCache(deps = {}) {
     };
 
     const promise = (async () => {
-      const res = await fetchFn(url, { mode: 'cors', credentials: 'omit' });
+      // Mismo origen (proxy de audio de Winamp): se manda la sesión. Otros orígenes: como siempre, sin credenciales.
+      const res = await fetchFn(url, { mode: 'cors', credentials: mismoOrigen(url) ? 'same-origin' : 'omit' });
       if (!res || !res.ok) {
         throw new Error('HTTP ' + (res ? res.status : 'error'));
       }
       const contentType = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
+      // Una respuesta que no es audio/vídeo/imagen (p. ej. la página de acceso o un error en JSON) nunca se guarda como medio.
+      if (/text\/html|application\/json/i.test(contentType)) {
+        throw new Error('tipo no válido: ' + contentType);
+      }
       const total = Number(res.headers && res.headers.get && res.headers.get('content-length')) || 0;
       let blob;
 
@@ -402,6 +462,24 @@ export function crearMediaCache(deps = {}) {
     return { enDisco, totalCacheables: cacheables.length };
   }
 
+  /** ¿Está guardada en disco esta URL? */
+  async function estaEnDisco(rawUrl) {
+    const url = urlCanonica(rawUrl);
+    if (!almacen || !url) return false;
+    try { return await almacen.has(url); } catch (_) { return false; }
+  }
+
+  /** Lee de disco sin descargar nunca. Devuelve blob URL o ''. */
+  async function leerDeDisco(rawUrl) {
+    const url = urlCanonica(rawUrl);
+    if (!almacen || !url) return '';
+    try {
+      const hit = await almacen.get(url);
+      if (hit && hit.blob && hit.blob.size > 0) return crearBlobUrl(hit.blob);
+    } catch (_) {}
+    return '';
+  }
+
   function cancelarPredescarga() {
     prefetchTok++;
   }
@@ -458,6 +536,9 @@ export function crearMediaCache(deps = {}) {
   return {
     tipoAlmacen: almacen ? almacen.tipo : 'ninguno',
     obtenerMedia,
+    estaEnDisco,
+    leerDeDisco,
+    fijarUrls,
     contarEnDisco,
     predescargarPlaylist,
     cancelarPredescarga,

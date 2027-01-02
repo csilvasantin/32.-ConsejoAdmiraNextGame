@@ -211,6 +211,19 @@
   Content-Type: text/javascript; charset=utf-8
   Cache-Control: private, no-cache, must-revalidate
 
+# Winamp sin conexión (2-ene-2027): módulos y trabajador sin conexión como JavaScript.
+/win95-winamp-offline.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/win95-offline-sw-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/windows95/sw.js
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: no-cache, must-revalidate
+
 
 # XpaceOS comparte el SO y la misma puerta de sesión que /win95.
 /xpaceos

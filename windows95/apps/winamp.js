@@ -62,6 +62,8 @@ function ampTrackFailed(){
   var from=PL.cur; setTimeout(function(){ if(PL.state==='play'&&PL.cur===from) step(1); },900);
 }
 function onAmpAudioError(){
+  var libO=ampOfflineLib();
+  if(libO&&libO.sinConexion()&&PL.state==='play'){ var tO=CONFIG.tracks[PL.cur]; if(tO&&tO.src){ ampSaltarSinConexion(tO,PL.cur); return; } }
   if(A.errFor!==A.trackSrc){ A.errFor=A.trackSrc; A.errN=0; }
   A.errN++;
   if(ampErrorPlan({errN:A.errN})!=='retry'||/^(blob:|file:|data:)/i.test(A.directSrc||'')){ ampTrackFailed(); return; }
@@ -182,9 +184,61 @@ function play(i){
   stopSound();
   PL.cur=i; PL.sel=i; PL.state='play';
   var t=CONFIG.tracks[i];
-  if(t.src){ A.trackSrc=t.src; setAmpSrc(t.src); ampFmtProbe(t.src); try{ A.el.currentTime=0; }catch(e){} ampResumeSeek(i); var p=A.el.play(); if(p&&p.catch) p.catch(function(){}); }
+  if(t.src){ A.trackSrc=t.src; ampPlayDesdeDisco(t,i); }
   else { AMP_RESUME=null; SEQ.track=i; SEQ.spb=60/t.bpm/4; SEQ.step=0; SEQ.next=A.ctx?A.ctx.currentTime+0.06:0; SEQ.vlast=null; SEQ.virtual=!audioRunning(); SEQ.playing=true; }
   MARQ.dirty=true; MARQ.off=0; renderPlaylist(); saveAmpState();
+}
+/* Sin conexión (2-ene-2027, Carlos: «pseudostreaming, una vez descargado no hay que descargarlo más»):
+   la canción se descarga una vez, queda guardada en el disco del navegador y después suena siempre desde ahí.
+   Sin conexión, una canción no guardada se marca y se salta a la siguiente guardada, sin errores. */
+var AMP_PLAY_TOK=0, AMP_OFFLINE_SALTOS=0;
+function ampOfflineLib(){ return (typeof window!=='undefined'&&window.Win95WinampOffline)||null; }
+function ampOfflineCache(){ return (typeof window!=='undefined'&&window.Win95MediaCache)||null; }
+function ampArrancarAudio(t,i){
+  setAmpSrc(t.src); ampFmtProbe(t.src); try{ A.el.currentTime=0; }catch(e){} ampResumeSeek(i); var p=A.el.play(); if(p&&p.catch) p.catch(function(){});
+}
+function ampPlayDesdeDisco(t,i){
+  var lib=ampOfflineLib(), cache=ampOfflineCache();
+  if(!lib||!cache||/^(blob:|file:|data:)/i.test(t.src)||!lib.urlDescargaPista(t.src)){ ampArrancarAudio(t,i); return; }
+  var tok=++AMP_PLAY_TOK;
+  lib.resolverPista(cache,t,{tracks:CONFIG.tracks,onProgress:function(p){
+    if(tok!==AMP_PLAY_TOK||!p||!p.pct) return;
+    if(p.pct===100||p.pct%10===0) overrideMarq('DESCARGANDO '+(t.title||'')+' · '+p.pct+'%');
+  }}).then(function(r){
+    if(tok!==AMP_PLAY_TOK||PL.cur!==i||CONFIG.tracks[i]!==t) return;
+    if(r.accion==='saltar'){ ampSaltarSinConexion(t,i); return; }
+    AMP_OFFLINE_SALTOS=0;
+    if(t.offlineMissing){ t.offlineMissing=false; }
+    if((r.accion==='disco'||r.accion==='descargado')&&r.url){
+      setAmpSrc(r.url); try{ A.el.currentTime=0; }catch(e){} ampResumeSeek(i); var p=A.el.play(); if(p&&p.catch) p.catch(function(){});
+      if(r.accion==='disco') overrideMarq('DESDE EL DISCO · '+(t.title||''));
+      else if(r.accion==='descargado') overrideMarq('GUARDADA EN EL DISCO · '+(t.title||''));
+    } else ampArrancarAudio(t,i);
+    renderPlaylist();
+  }).catch(function(){ if(tok===AMP_PLAY_TOK&&PL.cur===i) ampArrancarAudio(t,i); });
+}
+function ampSaltarSinConexion(t,i){
+  t.offlineMissing=true; renderPlaylist();
+  overrideMarq('SIN CONEXIÓN · NO DESCARGADA: '+(i+1)+'. '+(t.title||''));
+  if(PL.state!=='play') return;
+  AMP_OFFLINE_SALTOS++;
+  var lib=ampOfflineLib();
+  if(!lib||AMP_OFFLINE_SALTOS>CONFIG.tracks.length){ AMP_OFFLINE_SALTOS=0; stop(); overrideMarq('SIN CONEXIÓN · NINGUNA CANCIÓN GUARDADA'); return; }
+  lib.siguienteGuardada(ampOfflineCache(),CONFIG.tracks,i,1).then(function(j){
+    if(PL.state!=='play'||PL.cur!==i) return;
+    if(j<0){ AMP_OFFLINE_SALTOS=0; stop(); overrideMarq('SIN CONEXIÓN · NINGUNA CANCIÓN GUARDADA'); return; }
+    setTimeout(function(){ if(PL.state==='play'&&PL.cur===i) play(j); },700);
+  });
+}
+async function ampDescargarListaOffline(){
+  var lib=ampOfflineLib(), cache=ampOfflineCache();
+  if(!lib||!cache){ overrideMarq('DESCARGA NO DISPONIBLE'); return null; }
+  if(!CONFIG.tracks.length){ overrideMarq('NO HAY CANCIONES PARA DESCARGAR'); return null; }
+  try{ lib.guardarListaLocal(CONFIG.tracks); }catch(e){}
+  overrideMarq('DESCARGANDO LISTA…');
+  var r=await lib.descargarLista(cache,CONFIG.tracks,{onEstado:function(e){ overrideMarq(lib.textoEstadoDescarga(e)); renderPlaylist(); }});
+  overrideMarq(lib.textoEstadoDescarga(r)); renderPlaylist();
+  return r;
 }
 function resume(){ var t=CONFIG.tracks[PL.cur]; if(!t) return; PL.state='play'; if(t.src&&A.el){ var p=A.el.play(); if(p&&p.catch) p.catch(function(){}); } else { SEQ.playing=true; SEQ.next=A.ctx?A.ctx.currentTime+0.05:0; SEQ.vlast=null; } }
 function pause(){ if(PL.state==='play'){ PL.state='pause'; stopSound(); } else if(PL.state==='pause') resume(); }
@@ -636,6 +690,7 @@ function ampPaintPlaylistRows(){
     r.classList.toggle('cur',i===PL.cur);
     r.classList.toggle('sel',i===PL.sel);
     r.classList.toggle('bad',!!(CONFIG.tracks[i]&&CONFIG.tracks[i].broken));
+    r.classList.toggle('nodl',!!(CONFIG.tracks[i]&&CONFIG.tracks[i].offlineMissing));
   });
 }
 // El clic solo marca la fila: un renderPlaylist() aquí destruiría el nodo y el doble clic no llegaría a disparar play().
@@ -650,7 +705,7 @@ function renderPlaylist(){
   box.replaceChildren();
   CONFIG.tracks.forEach(function(t,i){
     var r=document.createElement('div'); r.className='prow'; r.innerHTML='<span class="n"></span><span class="d"></span>';
-    r.firstChild.textContent=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); var qm=ampQueueMark(AMP_QUEUE,ampTrackKey(t)); r.lastChild.textContent=(qm?'['+qm+'] ':'')+trackTime(i);
+    r.firstChild.textContent=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||'')+(t.offlineMissing?' · sin descargar':''); var qm=ampQueueMark(AMP_QUEUE,ampTrackKey(t)); r.lastChild.textContent=(qm?'['+qm+'] ':'')+trackTime(i);
     // Nombre completo y duración al pasar el ratón: la fila recorta los títulos largos (#7932).
     r.title=plRowTitle(i,t,trackTime(i));
     r.addEventListener('pointerdown',function(e){ if(e.button===0&&e.pointerType!=='touch') PL_MOVE={i:i,y:e.clientY,moved:false}; });
@@ -1056,9 +1111,9 @@ function ampToggleSortMenu(){
   var m=qs('#ampSortMenu'); if(!m) return;
   if(!m.hidden){ m.classList.remove('on'); m.hidden=true; return; }
   m.innerHTML='';
-  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)'],['undo','DESHACER QUITAR (CTRL+Z)'],['restore','RESTAURAR QUITADAS ('+AMP_HIDDEN.size+')'],['queue','ENCOLAR / DESENCOLAR (Q)'],['unqueue','VACIAR COLA ('+AMP_QUEUE.length+')'],['m3u','GUARDAR LISTA .M3U (CTRL+S)']].forEach(function(o){
+  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)'],['undo','DESHACER QUITAR (CTRL+Z)'],['restore','RESTAURAR QUITADAS ('+AMP_HIDDEN.size+')'],['queue','ENCOLAR / DESENCOLAR (Q)'],['unqueue','VACIAR COLA ('+AMP_QUEUE.length+')'],['m3u','GUARDAR LISTA .M3U (CTRL+S)'],['offline','DESCARGAR PARA SIN CONEXIÓN']].forEach(function(o){
     var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]!=='undo'&&o[0]!=='restore'&&o[0]!=='queue'&&o[0]!=='unqueue'&&o[0]!=='m3u'&&o[0]===AMP_SORT) d.className='on';
-    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else if(o[0]==='undo') ampUndoRemove(); else if(o[0]==='restore') ampRestoreHidden(); else if(o[0]==='queue') ampToggleQueue(); else if(o[0]==='unqueue') ampClearQueue(); else if(o[0]==='m3u') ampSaveM3u(); else ampSetSort(o[0]); });
+    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else if(o[0]==='undo') ampUndoRemove(); else if(o[0]==='restore') ampRestoreHidden(); else if(o[0]==='queue') ampToggleQueue(); else if(o[0]==='unqueue') ampClearQueue(); else if(o[0]==='m3u') ampSaveM3u(); else if(o[0]==='offline') void ampDescargarListaOffline(); else ampSetSort(o[0]); });
     m.appendChild(d);
   });
   m.hidden=false; m.classList.add('on');
@@ -1379,6 +1434,8 @@ async function readWinampStockRespaldo() {
     readWinampStock('https://stock.admira.store/stock/index.json'),
     readWinampStock('https://api.admira.store/stock/list?limit=200')
   ]), out=[], seen={};
+  // Sin conexión las dos fuentes fallan: eso es un fallo del respaldo, no una lista vacía (así se recupera la lista guardada).
+  if (!results.some(function(x){ return x.status === 'fulfilled'; })) throw Error('Stock');
   for (var r=0;r<results.length;r++) {
     if (results[r].status !== 'fulfilled') continue;
     var items=results[r].value;
@@ -1401,13 +1458,20 @@ async function refreshWinamp() {
   try {
     var tracks = new Map();
     descargasDe('winamp').forEach(function(d){ var t=trackFromDescarga(d); if(t) tracks.set(t.stockId||t.src, t); });
-    var piezas = [];
-    try { piezas = await readWinampEmision(); }
-    catch (e) { try { piezas = await readWinampStockRespaldo(); } catch (e2) { piezas = []; } }
+    var piezas = [], redOk = false;
+    try { piezas = await readWinampEmision(); redOk = true; }
+    catch (e) { try { piezas = await readWinampStockRespaldo(); redOk = true; } catch (e2) { piezas = []; } }
     for (var i=0;i<piezas.length;i++) { var t=trackFromEmision(piezas[i]); if(t) tracks.set(t.stockId||t.src, t); }
     var previous = CONFIG.tracks[PL.cur], selected = CONFIG.tracks[PL.sel];
     if (previous && previous.src && PL.state !== 'stop' && previous.stockId && !tracks.has(previous.stockId) && !AMP_HIDDEN.has(ampTrackKey(previous))) tracks.set(previous.stockId, previous);
+    var libL=ampOfflineLib();
+    if(libL){
+      var red = redOk;
+      if(!red || (typeof navigator!=='undefined' && navigator.onLine===false && !tracks.size)){ var g=libL.leerListaLocal(); var rr=libL.listaConRespaldo([],g); if(rr.desdeGuardada) rr.lista.forEach(function(t){ tracks.set(t.stockId||t.src,t); }); if(rr.desdeGuardada) red = true; }
+      if(typeof navigator!=='undefined' && navigator.onLine===false && !red) red = true;
+    }
     var next = ampMergeList(Array.from(tracks.values()));
+    if(libL&&next.length) libL.guardarListaLocal(next);
     if (JSON.stringify(CONFIG.tracks) === JSON.stringify(next)) return;
     CONFIG.tracks = next;
     function index(track) {
@@ -1441,7 +1505,7 @@ get AMP_UNDO(){ return AMP_UNDO; }, set AMP_UNDO(v){ AMP_UNDO=v; },
 ampRepeatInfo:ampRepeatInfo,
 ampRepeatNext:ampRepeatNext,
 ampRepeatPaint:ampRepeatPaint,
-ampSaveM3u:ampSaveM3u,
+ampSaveM3u:ampSaveM3u, ampDescargarListaOffline:ampDescargarListaOffline,
 ampInfoDialog:ampInfoDialog,
 applyVol:applyVol, applyEq:applyEq, trackDur:trackDur, ampUpdateSeek:ampUpdateSeek, elapsed:elapsed, play:play,
 pause:pause, stop:stop, step:step, onTrackEnd:onTrackEnd, seekTo:seekTo, hSlider:hSlider,

@@ -54,7 +54,7 @@
       .catch(function () {})
       // Puerta de servidor (20-11-2026): también se cierra la cookie de www.
       .then(function () { return fetch("/puerta/salir", { method:"POST", credentials:"same-origin", cache:"no-store", redirect:"manual" }).catch(function () {}); })
-      .then(function () { gateUser=null; location.reload(); });
+      .then(function () { try { localStorage.removeItem("admira.win95.sesionVista"); } catch (e) {} gateUser=null; location.reload(); });
   };
 
   // ===== estado =====
@@ -67,6 +67,7 @@
   // unlock() quitaba los estilos y DOMContentLoaded montaba después la verja sin
   // CSS, que quedaba como franja «CONECTANDO.. 100%» al pie de la home.
   var unlocked = false;
+  var offlineUnlock = false;
 
   // Ocultar la página de inmediato (antes de que se pinte el contenido).
   document.documentElement.classList.add("gate-locked");
@@ -394,8 +395,14 @@
     mostrarFallo(pendingLoginError);
   }
 
+  // Win95 sin conexión (2-ene-2027, Carlos): si este navegador ya entró con conexión, sin conexión se abre el escritorio
+  // guardado. Solo sin conexión y solo en Win95; con conexión manda siempre el servidor.
+  function esWin95SinConexion() {
+    try { return navigator.onLine === false && /^\/(windows95|win95)(\/|$)/.test(location.pathname) && localStorage.getItem("admira.win95.sesionVista") === "1"; } catch (e) { return false; }
+  }
   function unlock() {
     if (manualLoginRequested) return;
+    if (!offlineUnlock) { try { if (/^\/(windows95|win95)(\/|$)/.test(location.pathname)) localStorage.setItem("admira.win95.sesionVista", "1"); } catch (e) {} }
     unlocked = true;
     phase = "unlocked";
     if (loginClickTimer) { clearTimeout(loginClickTimer); loginClickTimer = 0; }
@@ -640,7 +647,8 @@
       })
       .catch(function () {});
   }
-  fetchTope("/puerta/estado", { credentials:"same-origin", cache:"no-store" }, 6000)
+  if (esWin95SinConexion()) { offlineUnlock = true; ready(unlock); }
+  else fetchTope("/puerta/estado", { credentials:"same-origin", cache:"no-store" }, 6000)
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (e) {
       if (e && e.ok === true && e.tipo === "persona") { entrarPersonaPuerta(); csrfFleetEnSegundoPlano(); return; }

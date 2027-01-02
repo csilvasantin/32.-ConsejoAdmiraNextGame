@@ -26121,6 +26121,8 @@ window.IcqgramInternosPuente={
   window.Win95ProtectorHashtag = Win95ProtectorHashtag;
   window.Win95MediaCacheLib = Win95MediaCacheLib;
   window.Win95MediaCache = Win95MediaCacheLib.crearMediaCache();
+  // Winamp sin conexión (2-ene-2027): audio guardado una vez en disco + trabajador sin conexión de /windows95/.
+  import('/win95-winamp-offline.mjs?v=20270102-offline').then(function(m){ window.Win95WinampOffline = m; try{ m.arrancarSinConexion(); }catch(e){} }).catch(function(){});
   window.Win95Pantalla = Win95Pantalla;
   /* /windows95/?pc=macstudio guarda en este navegador de qué ordenador es este Win95 (pantalla del player de admira.tv). */
   try { Win95Pantalla.pcDesdeUrl(location.search, window.localStorage); } catch (e) {}

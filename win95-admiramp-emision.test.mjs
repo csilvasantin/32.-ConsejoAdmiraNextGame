@@ -97,7 +97,7 @@ test("#7751: AdmirAmp carga su lista por /api/win95/emision?lista=winamp; el ras
   assert.match(html, /function trackFromEmision\(p\)/);
   assert.match(html, /descargasDe\('winamp'\)/, "las descargas de Napster siguen entrando en la lista");
   // Camino directo primero; el respaldo solo dentro del catch
-  assert.match(html, /try \{ piezas = await readWinampEmision\(\); \}\n\s*catch \(e\) \{ try \{ piezas = await readWinampStockRespaldo\(\); \} catch \(e2\) \{ piezas = \[\]; \} \}/);
+  assert.match(html, /try \{ piezas = await readWinampEmision\(\); (?:redOk = true; )?\}\n\s*catch \(e\) \{ try \{ piezas = await readWinampStockRespaldo\(\); (?:redOk = true; )?\} catch \(e2\) \{ piezas = \[\]; \} \}/);
   assert.equal((html.match(/readWinampStockRespaldo\(\)/g) || []).length, 2, "definición + una sola llamada (en el catch)");
   assert.equal((html.match(/readWinampStock\('https:/g) || []).length, 2, "el índice del Stock solo se lee dentro del respaldo");
   assert.match(html, /RESPALDO, SOLO si la emisión falla/);

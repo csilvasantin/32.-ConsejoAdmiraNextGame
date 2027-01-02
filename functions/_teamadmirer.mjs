@@ -22,7 +22,7 @@ const IOT = Object.freeze([
   { id: "iphone-14-pro-max-macstudio", screen: "iphone14", name: "iPhone 14 Pro Max" },
   { id: "iphone-duo-fisico", screen: "iphone-duo", name: "iPhone Duo" },
   { id: "samsung-fold", screen: "samsung-galaxy-fold-8-mupi", name: "Samsung Fold 8" },
-  { id: "galaxy-z-fold5", screen: "fold-carlos-pruebas", name: "Samsung Fold 5" },
+  { id: "galaxy-z-fold5", screen: "galaxy-z-fold5", name: "Samsung Fold 5" },
   { id: "iphone-pro-max", screen: "iphone-pro-max", name: "iPhone Pro Max" },
   { id: "apple-watch-ultra", screen: "apple-watch-ultra", name: "Apple Watch Ultra" },
   { id: "galleon-100", screen: "corsair-galleon-100", name: "Corsair Galleon 100" },
@@ -30,6 +30,7 @@ const IOT = Object.freeze([
 ]);
 const IOT_BY_SCREEN = new Map(IOT.map(d => [d.screen, d]));
 IOT_BY_SCREEN.set("samsung-fold", IOT.find(d => d.id === "samsung-fold"));
+IOT_BY_SCREEN.set("fold-carlos-pruebas", IOT.find(d => d.id === "samsung-fold"));
 const CONSOLES = Object.freeze([
   { id: "stream-deck", name: "Stream Deck XL", url: "https://www.admira.store/objeto/stream-deck/api/estado" },
   { id: "admiranext01", name: "AdmiraNeXT01", fans: 7, url: "https://www.admira.store/supercomputer/api/estado" },
@@ -222,10 +223,10 @@ export async function buildSnapshot({ env = {}, fetchImpl = fetch, now = Date.no
   const rows = new Map(), configs = new Map();
   for (const row of (signageOk ? raw.signage.screens : []).slice(0, 1000)) if (screenId(row?.screen)) rows.set(row.screen, row);
   for (const row of (gridOk ? raw.grid.screens : []).slice(0, 1000)) if (screenId(row?.screen)) configs.set(row.screen, row);
-  const screenSet = new Set([...ORIGINAL, ...rows.keys(), ...configs.keys(), ...IOT.map(d => d.screen)]);
+  const screenSet = new Set([...ORIGINAL, ...rows.keys(), ...configs.keys(), ...IOT.map(d => d.screen), "fold-carlos-pruebas"]);
   // Configured-only inventory does not make hundreds of network probes, and does
   // not become online. Current registered channels plus known devices are read.
-  const observed = [...new Set([...ORIGINAL, ...IOT.map(d => d.screen), ...rows.keys()])].slice(0, 36);
+  const observed = [...new Set([...ORIGINAL, ...IOT.map(d => d.screen), "fold-carlos-pruebas", ...rows.keys()])].slice(0, 36);
   const work = [
     ...observed.map(screen => ({ key: "now:" + screen, url: "https://api.admira.store/signage/now?screen=" + encodeURIComponent(screen) })),
     ...CONSOLES.map(c => ({ key: "console:" + c.id, url: c.url,
@@ -238,9 +239,18 @@ export async function buildSnapshot({ env = {}, fetchImpl = fetch, now = Date.no
   const read = await Promise.allSettled(work.map(w => getJSON(fetchImpl, w.url, w.headers)));
   const values = Object.fromEntries(work.map((w, i) => [w.key, read[i].status === "fulfilled" ? read[i].value : null]));
   const devices = [];
+  // The installed Android player uses fold-carlos-pruebas; show one Fold 8 only.
+  const foldSeen = id => {
+    const d = values["now:" + id], row = rows.get(id);
+    return greatest(d?.ok && d.screen === id ? timestamp(d.lastSeen, now) : null,
+      timestamp(row?.last_seen ?? row?.lastSeen, now));
+  };
+  const nativeFold = foldSeen("samsung-galaxy-fold-8-mupi"), testFold = foldSeen("fold-carlos-pruebas");
+  const foldScreen = testFold !== null && (nativeFold === null || testFold > nativeFold)
+    ? "fold-carlos-pruebas" : "samsung-galaxy-fold-8-mupi";
   for (const screen of screenSet) {
-    // Both Fold aliases identify the same physical phone, never two devices.
-    if (screen === "samsung-fold" && screenSet.has("samsung-galaxy-fold-8-mupi")) continue;
+    // All Fold 8 aliases identify the same physical phone, never two devices.
+    if ((screen === "samsung-fold" || screen === "samsung-galaxy-fold-8-mupi" || screen === "fold-carlos-pruebas") && screen !== foldScreen) continue;
     const signal = values["now:" + screen], row = rows.get(screen), cfg = configs.get(screen);
     const signalOk = signal?.ok === true && signal.screen === screen;
     let out = projectScreen(screen, signalOk ? signal : null, row, now, {

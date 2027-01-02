@@ -54,7 +54,7 @@ function publica({ clave, orden, acuse, ...d }) { return d; }
 async function dispositivos(f) {
   const [duo, fold, censo] = await Promise.all([
     leer(f, "https://admira.tv/api/twin-sync?screen=iphone-duo"),
-    leer(f, "https://mcp-tv.admira.store/now?screens=samsung-galaxy-fold-8-mupi,samsung-fold"),
+    leer(f, "https://mcp-tv.admira.store/now?screens=samsung-galaxy-fold-8-mupi,samsung-fold,fold-carlos-pruebas"),
     leer(f, "https://api.admira.store/signage/screens"),
   ]);
   let ds = estadoDuo(duo, null);
@@ -66,7 +66,7 @@ async function dispositivos(f) {
   const online = (s) => ["emitiendo", "pausa", "conectado"].includes(s?.estado);
   return {
     [DUO]: { conectado: online(ds), estado: ds.estado, pantalla: "iphone-duo", ack: ev?.from === "duo" && Number.isInteger(ev.ack) ? ev.ack : null },
-    [FOLD]: { conectado: online(fs), estado: fs.estado, pantalla: online(fs) && fs.pantalla === "samsung-fold" ? "samsung-fold" : "samsung-galaxy-fold-8-mupi" },
+    [FOLD]: { conectado: online(fs), estado: fs.estado, pantalla: online(fs) && ["samsung-fold", "fold-carlos-pruebas"].includes(fs.pantalla) ? fs.pantalla : "samsung-galaxy-fold-8-mupi" },
   };
 }
 

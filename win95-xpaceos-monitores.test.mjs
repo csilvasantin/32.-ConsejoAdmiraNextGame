@@ -15,10 +15,13 @@ const fold = { ok: true, screens: [
 const cat = D.normalizarCatalogo(JSON.parse(readFileSync(new URL("./windows95/xpaceos-gemelos-copia.json", import.meta.url))));
 const estados = { "iphone-duo-fisico": estadoDuo(duo), "samsung-fold": estadoFold(fold), "galaxy-z-fold5": estadoFold(fold,"galaxy-z-fold5") };
 test("Cada Samsung conserva su señal y solo se reutiliza el previo de la misma pieza",()=>{
-  const modelo5 = {...fold.screens[1],screen:"fold-carlos-pruebas"};
+  const modelo5 = {...fold.screens[1],screen:"galaxy-z-fold5"};
   const ambos = {ok:true,screens:[modelo5,...fold.screens]};
   assert.equal(estadoFold(ambos,"galaxy-z-fold5").pantalla,modelo5.screen);
   assert.equal(estadoFold({ok:true,screens:[modelo5]}).estado,"desconectado");
+  const nombreActual = {...fold.screens[1],screen:"fold-carlos-pruebas"};
+  assert.equal(estadoFold({ok:true,screens:[nombreActual]},"samsung-fold").pantalla,"fold-carlos-pruebas");
+  assert.equal(estadoFold({ok:true,screens:[nombreActual]},"galaxy-z-fold5").estado,"desconectado");
   assert.equal(estados["galaxy-z-fold5"].estado,"desconectado");
   const pieza = "1797366321107-71zuvh";
   const senal = {ok:true,screens:[{...fold.screens[1],online:false,age_s:200,playing:{id:pieza,kind:"video"}}]};
@@ -46,7 +49,7 @@ test("Fold8 en bucle: el latido sin ID mantiene el previo y el reloj de la pieza
   assert.equal(consultar({age_s:300}).pieza.id, playing.id);
   assert.equal(consultar({online:true, age_s:2, standby:true}).pieza, undefined);
   assert.equal(consultar({online:true, age_s:2, playing:{...playing, visible:false}}).pieza, undefined);
-  const five = "fold-carlos-pruebas";
+  const five = "galaxy-z-fold5";
   const senal5 = {ok:true, screens:[{screen:five, online:false, age_s:228, playing}]};
   const censo5 = {screens:[{screen:five, online:true, age_seconds:36, showing_id:null}]};
   assert.equal(estadoFold(senal5, "galaxy-z-fold5", censo5).pieza, undefined);
@@ -54,7 +57,7 @@ test("Fold8 en bucle: el latido sin ID mantiene el previo y el reloj de la pieza
       {playing:{...playing, visible:false}}, {playing:{...playing, id:"no-es-stock"}}]) {
     assert.equal(consultar(cambio).pieza, undefined);
   }
-  for (const latido of [{online:false}, {age_seconds:121}, {showing_id:"otra"}, {screen:"fold-carlos-pruebas"}]) {
+  for (const latido of [{online:false}, {age_seconds:121}, {showing_id:"otra"}, {screen:"fold-carlos-pruebas"}, {screen:"galaxy-z-fold5"}]) {
     assert.equal(consultar({}, latido).pieza, undefined);
   }
 });

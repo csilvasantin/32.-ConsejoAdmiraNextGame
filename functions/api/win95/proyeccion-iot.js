@@ -87,6 +87,9 @@ export async function enviarMuro(env,f,b){
       zonas[k]=[x,y,w,h,rot%360];
     }
     if(!Object.keys(zonas).length)return json({ok:false},400);
+    // También para navegadores con la versión anterior: fold-carlos-pruebas es el Fold 8.
+    const fold8=zonas["samsung-galaxy-fold-8-mupi"]||zonas["samsung-fold"];
+    if(fold8)zonas["fold-carlos-pruebas"]=[...fold8];
     if(!b?.media||typeof b.media!=="object")return json({ok:false},400);
     const ttlMs=Math.min(180000,Math.max(15000,Number(b.ttlMs)||90000));
     payload={

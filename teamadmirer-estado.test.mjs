@@ -75,7 +75,7 @@ test("presence never substitutes for measured playback; failure never makes a de
 });
 
 test("Fold legacy adapters cannot promote stale measured playback or overwrite paused/stalled/standby", async () => {
-  for (const [screen, id] of [["samsung-galaxy-fold-8-mupi", "iot:samsung-fold"], ["fold-carlos-pruebas", "iot:galaxy-z-fold5"]]) {
+  for (const [screen, id] of [["samsung-galaxy-fold-8-mupi", "iot:samsung-fold"], ["fold-carlos-pruebas", "iot:samsung-fold"], ["galaxy-z-fold5", "iot:galaxy-z-fold5"]]) {
     for (const [state, changes, expected] of [
       ["playing", { observedAt: NOW - 600000, progressAt: NOW - 600000 }, "online"],
       ["playing", { progressAt: NOW - 600000 }, "online"],

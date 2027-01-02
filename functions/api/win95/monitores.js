@@ -9,8 +9,8 @@ import { inventario } from "./iot.js";
 import { sesionConsejero } from "./ojos-remotos.js";
 
 const DUO = "https://admira.tv/api/twin-sync?screen=iphone-duo";
-const F8 = pantalla("samsung-fold"), F5 = pantalla("galaxy-z-fold5");
-const FOLD = `https://mcp-tv.admira.store/now?screens=${F8},samsung-fold,${F5}`;
+const F8 = pantalla("samsung-fold"), F8_PRUEBAS = pantalla("samsung-fold-pruebas"), F5 = pantalla("galaxy-z-fold5");
+const FOLD = `https://mcp-tv.admira.store/now?screens=${F8},samsung-fold,${F8_PRUEBAS},${F5}`;
 // /now deduplica 240 s la misma pieza. Cubrir otro latido Android y el sondeo.
 const MAX_EDAD_BUCLE_F8 = 240 + 60 + 15;
 const CENSO = "https://api.admira.store/signage/screens";
@@ -51,23 +51,24 @@ export function estadoDuo(datos, protector) {
 }
 
 export function estadoFold(datos, equipo = "samsung-fold", censo = null) {
-  const fuentes = equipo === "samsung-fold" ? [F8, "samsung-fold"] : equipo === "galaxy-z-fold5" ? [F5] : [];
+  const fuentes = equipo === "samsung-fold" ? [F8, "samsung-fold", F8_PRUEBAS] : equipo === "galaxy-z-fold5" ? [F5] : [];
   const senales = datos?.ok && Array.isArray(datos.screens) ? datos.screens : null;
   const flota = Array.isArray(censo?.screens) ? censo.screens : null;
   for (const id of fuentes) {
     const s = senales?.find(x => x?.screen === id);
     // Android puede repetir la misma pieza sin renovar /now. El censo registra cada latido.
     const f = flota?.find(x => x?.screen === id);
-    const oculto = id === F8 && (s?.standby || s?.playing?.visible === false);
+    const androidF8 = id === F8 || id === F8_PRUEBAS;
+    const oculto = androidF8 && (s?.standby || s?.playing?.visible === false);
     if (f?.online === true && Number.isFinite(f.age_seconds) && f.age_seconds >= 0 &&
         f.age_seconds <= 120 && (!s?.online || !Number.isFinite(s.age_s) || f.age_seconds < s.age_s)) {
       const p = s?.playing;
       const coincide = !!f.showing_id && f.showing_id === p?.id;
       // Un latido de arranque del Fold8 puede omitir la pieza aunque siga en bucle.
       // Si indica otra, nunca reutilizar el previo anterior.
-      const sinId = id === F8 && (f.showing_id == null || f.showing_id === "") &&
+      const sinId = androidF8 && (f.showing_id == null || f.showing_id === "") &&
         Number.isFinite(s?.age_s) && s.age_s >= 0 && s.age_s <= MAX_EDAD_BUCLE_F8;
-      const segundos = id === F8 && Number.isFinite(p?.elapsed_s) && p.elapsed_s >= 0 ? p.elapsed_s : f.age_seconds;
+      const segundos = androidF8 && Number.isFinite(p?.elapsed_s) && p.elapsed_s >= 0 ? p.elapsed_s : f.age_seconds;
       const media = previo(p?.id, p?.kind, segundos);
       if (oculto || (!coincide && !(sinId && media.pieza)))
         return {estado:"conectado", pantalla:id, edad:f.age_seconds};

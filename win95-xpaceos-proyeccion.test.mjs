@@ -242,7 +242,8 @@ test("distribuir sincroniza el muro desde cualquier ordenador (sin macStudio) y 
   assert.equal(llamadas[0].url, "/api/win95/proyeccion-iot");
   assert.equal(llamadas[0].body.muro, true);
   assert.equal(llamadas[0].body.modo, "sincro");
-  assert.equal(Object.keys(llamadas[0].body.zonas).length, 3);
+  assert.equal(Object.keys(llamadas[0].body.zonas).length, 4);
+  assert.deepEqual(llamadas[0].body.zonas["fold-carlos-pruebas"], llamadas[0].body.zonas["samsung-galaxy-fold-8-mupi"]);
   assert.equal(v.proyeccion.muroActivo, true);
 
   finalizar(v);
@@ -280,7 +281,8 @@ test("API proyeccion-iot reenvía muro:true servidor-a-servidor a https://admira
   assert.equal(enviadas[0].headers.Authorization, "Bearer secreto-compartido-test");
   assert.equal(enviadas[0].body.group, "xpaceos");
   assert.equal(enviadas[0].body.mode, "extended");
-  assert.equal(Object.keys(enviadas[0].body.zonas).length, 3);
+  assert.equal(Object.keys(enviadas[0].body.zonas).length, 4);
+  assert.deepEqual(enviadas[0].body.zonas["fold-carlos-pruebas"], enviadas[0].body.zonas["samsung-galaxy-fold-8-mupi"]);
 
   const r2 = await enviarMuro(env, fakeFetch, { muro: true, modo: "individual", fin: true });
   assert.equal(r2.status, 200);

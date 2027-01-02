@@ -69,6 +69,8 @@ export function escenaMuro(v) {
     const rot=((Number(e.rot??e.giro??e.rotacion)||0)%360+360)%360;
     zonas[screen]=[Math.round(e.x-plano.x),Math.round(e.y-plano.y),rw,rh,rot];
   }
+  // fold-carlos-pruebas es otro nombre del Fold 8: misma zona en Sincro y Extendido.
+  if(zonas["samsung-galaxy-fold-8-mupi"])zonas["fold-carlos-pruebas"]=[...zonas["samsung-galaxy-fold-8-mupi"]];
   if(!Object.keys(zonas).length)return null;
   const media=mediaMuro(v);
   if(!media)return null;

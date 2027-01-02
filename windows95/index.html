@@ -50,6 +50,7 @@ html.booting #crt-ui{display:none!important}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Win95">
+<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="64x64">
 <link rel="manifest" href="/windows95/manifest.webmanifest">
 <meta name="admiranext-version" content="AdmiraNeXT v.30.11.2026.r390.12:32">
 <title>Vuelta al 95 · AdmiraNeXT</title>
@@ -742,7 +743,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .tbtn.dis{color:#808080;text-shadow:1px 1px #fff}
 .tbtn.dis svg{opacity:.35}
 .throb{position:relative;margin-left:auto;width:40px;height:38px;overflow:hidden;background:#000040;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000}
-.throb .tA{position:absolute;left:9px;top:8px;width:22px;height:22px;z-index:1;border-radius:0;background:#679243 url(icons/admira-nube-22.png) center/22px 22px no-repeat;image-rendering:pixelated;color:transparent;font:0/0 a}
+.throb .tA{position:absolute;left:9px;top:8px;width:22px;height:22px;z-index:1;border-radius:0;background:#679243 url(/windows95/icons/admira-nube-22.png) center/22px 22px no-repeat;image-rendering:pixelated;color:transparent;font:0/0 a}
 .throb i{position:absolute;left:0;width:16px;height:2px;z-index:2;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 40%,#fff);box-shadow:0 0 1px #fff;opacity:0;pointer-events:none}
 .throb i:nth-of-type(1){top:6px}.throb i:nth-of-type(2){top:16px}.throb i:nth-of-type(3){top:26px}
 .throb.on i{animation:meteor .9s linear infinite}
@@ -773,7 +774,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .brtab .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brtab .tx{flex:none;width:13px;height:13px;margin-left:2px;font:bold 10px/12px Arial,sans-serif;text-align:center;border-radius:2px}
 .brtab .tx:hover{background:#000080;color:#fff}
-.brtab .fv{flex:none;width:10px;height:10px;margin-right:4px;border-radius:1px;background:#679243 url(icons/admira-nube-10.png) center/10px 10px no-repeat;image-rendering:pixelated}
+.brtab .fv{flex:none;width:10px;height:10px;margin-right:4px;border-radius:1px;background:#679243 url(/windows95/icons/admira-nube-10.png) center/10px 10px no-repeat;image-rendering:pixelated}
 .brtab.ld .fv{animation:brspin .8s linear infinite;border-radius:50%;background:conic-gradient(#000080 0 25%,transparent 0)}
 @keyframes brspin{to{transform:rotate(360deg)}}
 .brtab-new{flex:none;width:20px;height:17px;margin-left:2px;font:bold 13px/16px Arial,sans-serif;text-align:center;background:#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset -2px -2px #808080;cursor:default}
@@ -4003,7 +4004,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sk tp" id="bEject" title="Abrir archivo(s)… (como en Winamp: añade y reproduce)" style="left:133px;top:74px;width:22px;height:16px"></div>
       <div class="sk tog" id="tShuf" style="left:162px;top:76px;width:42px;height:12px">MEZCLA</div>
       <div class="sk tog on" id="tRep" title="Repetir: no / todas / una (R)" style="left:206px;top:76px;width:30px;height:12px">REP</div>
-      <div class="alogo" style="left:247px;top:70px" title="Winamp"><img src="icons/amp-badge.png" width="20" height="20" alt="Winamp"></div>
+      <div class="alogo" style="left:247px;top:70px" title="Winamp"><img src="/windows95/icons/amp-badge.png" width="20" height="20" alt="Winamp"></div>
       </div>
     </div>
     <!-- AdmirAmp: ecualizador -->
@@ -4668,7 +4669,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
-    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admirito-vectorial.svg" width="16" height="16" alt="" draggable="false"></span><!-- Xpacio (Carlos, 13-12-2026): el entorno desde el que se ve Admira; por defecto, este navegador. --><span id="trayXpacio" role="button" tabindex="0" aria-label="XpaceOS"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
+    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="/windows95/icons/admirito-vectorial.svg" width="16" height="16" alt="" draggable="false"></span><!-- Xpacio (Carlos, 13-12-2026): el entorno desde el que se ve Admira; por defecto, este navegador. --><span id="trayXpacio" role="button" tabindex="0" aria-label="XpaceOS"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
   </div>
   <div id="tbmenu" class="win cmenu" hidden>
     <div class="mi2" id="tm-always">Siempre visible</div>
@@ -4740,7 +4741,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="crt-stand"><div class="neck"></div><div class="base"></div></div>
 </div>
 
-<script src="admira_api_content.js"></script>
+<!-- admira_api_content.js lo puede inyectar el reproductor de Admira; en admira.live no se pide porque no existe. -->
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
 <script>window.Win95DescargasListo=new Promise(function(resolve){ window.Win95DescargasResolver=resolve; setTimeout(resolve,10000); });</script>
 <script src="/windows95/apps/winamp.js?v=20270102-duo-unidades"></script>

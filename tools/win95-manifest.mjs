@@ -104,6 +104,8 @@ for (const dir of ['assets', 'img', 'media', 'tutoriales']) {
     if (!files[url] && EXTRA_EXT.test(url) && !BLOQUEADO.test(url) && !EXCLUIR.some((x) => x.test(url))) files[url] = hash(f);
   }
 }
+// Icono de la pestaña del navegador.
+if (existe('/favicon.ico')) files['/favicon.ico'] = hash(path.join(ROOT, 'favicon.ico'));
 const colaDeps = Object.keys(files);
 const vistasDeps = new Set(colaDeps);
 while (colaDeps.length) {

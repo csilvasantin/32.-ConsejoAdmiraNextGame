@@ -67,6 +67,11 @@ export async function sincronizar(env, persona, doc, doFetch) {
       const item = (await r.json()).item;
       if (!item || Number(item.id) !== Number(t.encargo)) continue;
       if (t.encargo_estado !== item.status) { t.encargo_estado = item.status; cambio = true; }
+      if (item.ack_at && !t.leido_en) {
+        const n = Number(item.ack_at);
+        const ms = Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : Date.parse(String(item.ack_at));
+        if (Number.isFinite(ms)) { t.leido_en = new Date(ms).toISOString(); cambio = true; }
+      }
       const resp = turnoDeEncargo(persona, item);
       if (resp) { const a = anadirTurno(doc.turnos, resp); if (!a.duplicado) { doc.turnos = a.turnos; cambio = true; } }
     } catch (e) { /* sin red: se intenta en la próxima lectura */ }
@@ -76,7 +81,7 @@ export async function sincronizar(env, persona, doc, doFetch) {
     const fresco = await cargarHilo(env, persona);
     for (const t of doc.turnos) {
       const ya = fresco.turnos.find((x) => x.id === t.id);
-      if (ya) { if (t.encargo_estado) ya.encargo_estado = t.encargo_estado; }
+      if (ya) { if (t.encargo_estado) ya.encargo_estado = t.encargo_estado; if (t.leido_en) ya.leido_en = t.leido_en; }
       else fresco.turnos = anadirTurno(fresco.turnos, t).turnos;
     }
     fresco.actualizado = new Date().toISOString();

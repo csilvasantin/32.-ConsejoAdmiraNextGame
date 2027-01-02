@@ -17,7 +17,7 @@
  * Privado: la misma sesión de Google de Carlos (o token de máquina) que /api/chat/hilo.
  * KV: CHAT_KV || RECORTE_KV, clave icqgram:meta:v1:<chat>.
  */
-import { tokenMaquina, emailGoogle, claveHilo } from "../../../chat-hilo-lib.mjs";
+import { OTROS_DEEP_HILO, DEEP_LISTA_HILO, tokenMaquina, emailGoogle, claveHilo } from "../../../chat-hilo-lib.mjs";
 import { cabeceras, json, kv, cargarHilo } from "../../../chat-hilo-http.mjs";
 import { CLAVE_SALA, normalizarDoc } from "../../../icqgram-sala-lib.mjs";
 import { cargarVivo, escribiendoAhora, fundirReacciones, encargosSala, encargosHilo } from "../../../icqgram-vivo-lib.mjs";
@@ -25,7 +25,8 @@ import { cargarVivo, escribiendoAhora, fundirReacciones, encargosSala, encargosH
 const M = "GET, POST, OPTIONS";
 const CLAVE_SALA_DEEPAGENTS = "icqgram:sala:deepagents:v1";
 const HILOS = ["jobs", "wozniak", "disney", "lucas", "musk", "huang", "murati", "lasseter", "ive", "neo", "trinity", "morfeo", "oraculo"];
-const CHATS = new Set(["sala", "sala-deep", ...HILOS.map((p) => "hilo:" + p)]);
+const CHATS = new Set(["sala", "sala-deep", ...[...HILOS, ...DEEP_LISTA_HILO].map((p) => "hilo:" + p)]);
+const CHATS_ABIERTOS = new Set([...CHATS, ...OTROS_DEEP_HILO.map((p) => "hilo:" + p)]);
 const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "👏", "🎉", "🤔"];
 const MID = /^[A-Za-z0-9][A-Za-z0-9._:+-]{0,160}$/;
 const MAX_TEXTO = 3000;
@@ -129,7 +130,7 @@ export async function onRequestGet({ request, env, fetchImpl }) {
     return json({ ok: true, chats }, 200, origin, M);
   }
   const chat = String(url.searchParams.get("chat") || "");
-  if (!CHATS.has(chat)) return json({ ok: false, error: "chat inválido" }, 400, origin, M);
+  if (!CHATS_ABIERTOS.has(chat)) return json({ ok: false, error: "chat inválido" }, 400, origin, M);
   return json({ ok: true, chat, meta: await conVivo(env, chat, publico(await cargarMeta(env, chat))) }, 200, origin, M);
 }
 
@@ -143,7 +144,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   let b;
   try { b = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400, origin, M); }
   const chat = String(b.chat || "");
-  if (!CHATS.has(chat)) return json({ ok: false, error: "chat inválido" }, 400, origin, M);
+  if (!CHATS_ABIERTOS.has(chat)) return json({ ok: false, error: "chat inválido" }, 400, origin, M);
   const accion = String(b.accion || "");
   const mid = b.mid == null ? null : String(b.mid);
   if (mid !== null && !MID.test(mid)) return json({ ok: false, error: "mensaje inválido" }, 400, origin, M);

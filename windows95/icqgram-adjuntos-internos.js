@@ -40,9 +40,14 @@
     // El clip antiguo solo admitía imágenes; el nuevo admite cualquier fichero.
     var viejo = qs('#icqClip'); if (viejo) viejo.style.visibility = 'hidden';
   }
+  function destinoActual() {
+    var a = activo(), p = puente();
+    if (!a) return '';
+    return a.tipo + ':' + (a.persona || '') + ':' + (a.privado && p && p.sesion ? p.sesion() : '');
+  }
   function poner(f, clase) {
     quitar();
-    pendiente = { file: f, clase: clase };
+    pendiente = { file: f, clase: clase, destino: destinoActual() };
     previa = T.vistaPrevia(f, clase, quitar);
     previa.id = 'icqTgPrevia';
     qs('#icqc').appendChild(previa);
@@ -57,6 +62,7 @@
     barra.style.display = a ? 'flex' : 'none';
     var viejo = qs('#icqClip'); if (viejo) viejo.style.visibility = a ? 'hidden' : '';
     if (!a && pendiente) quitar();
+    else if (pendiente && pendiente.destino && pendiente.destino !== destinoActual()) quitar();
   }
 
   function subirAdjunto(p) {
@@ -75,34 +81,46 @@
   function enviar() {
     if (!pendiente || enviando) return;
     var a = activo(); if (!a) { estado('Abre un chat de la sala o de un consejero para adjuntar'); return; }
+    var destino = destinoActual();
+    if (pendiente.destino && pendiente.destino !== destino) { quitar(); return; }
     var texto = (qs('#icqReal').value || '').replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 300);
     var p = pendiente, msgId = nuevoId();
     enviando = true; estado('Subiendo ' + (p.file.name || 'el adjunto') + '…');
     subirAdjunto(p).then(function (adj) {
       estado('Enviando…');
       var url, cuerpo;
+      if (a.tipo === 'hilo' && !a.persona) throw new Error('falta el destinatario de la conversación privada');
+      if (a.tipo === 'sala' && a.persona) {
+        // Una pestaña privada nunca publica en la sala, aunque el contacto no tenga línea directa.
+        if (!salaConHilo(a.persona)) throw new Error(enIngles() ? 'This contact has no private channel available' : 'Este contacto no tiene un canal privado disponible');
+      }
       if (a.tipo === 'sala' && !(a.persona && salaConHilo(a.persona))) {
         url = '/api/chat/sala-comun';
         cuerpo = { texto: texto, destino: a.persona || P.salaDestino(), msg_id: msgId, canal: 'win95', adjunto: adj.id };
         if (P.salaDeep()) cuerpo.sala = 'deepagents';
       } else {
         url = '/api/chat/enviar';
-        cuerpo = { persona: a.persona, texto: texto, msg_id: msgId, canal: 'win95', adjunto: adj.id };
+        cuerpo = { persona: a.persona, texto: texto, msg_id: msgId, canal: 'win95', adjunto: adj.id, privado: true };
       }
       return fetch(url, { method: 'POST', cache: 'no-store', credentials: 'same-origin', headers: cab({ 'content-type': 'application/json' }), body: JSON.stringify(cuerpo) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, d: d }; }); })
         .then(function (r) {
           if (r.status < 200 || r.status >= 300 || r.d.ok === false) throw new Error((r.d && r.d.error) || ('no se pudo enviar (' + r.status + ')'));
+          if (destinoActual() !== destino) {
+            if (pendiente === p) quitar();
+            return;
+          }
           pintarLocal(texto, adj, msgId);
           qs('#icqReal').value = '';
           qs('#icqReal').dispatchEvent(new Event('input', { bubbles: true }));
-          quitar();
+          if (pendiente === p) quitar();
+          if (a.privado && puente() && P.recargarPrivado) P.recargarPrivado(a.sesion);
           estado('Adjunto enviado · ' + (adj.nombre || ''));
         });
     }).catch(function (e) { estado(e && e.message ? e.message : 'No se pudo enviar el adjunto'); })
       .then(function () { enviando = false; });
   }
-  function salaConHilo(p) { return /^(jobs|wozniak|disney|lucas|musk|huang|murati|lasseter)$/.test(p || ''); }
+  function salaConHilo(p) { return /^(jobs|wozniak|disney|lucas|musk|huang|murati|lasseter|ive|neo|trinity|morfeo|oraculo|whiterabbit|smith|merovingio|niobe|cypher|switch|link|persefone|seraph|mouse)$/.test(p || ''); }
 
   function pintarLocal(texto, adj, msgId) {
     var h = qs('#icqHist'); if (!h) return;
@@ -138,6 +156,7 @@
       }
     }, true);
     setInterval(sincronizar, 700);
+    document.addEventListener('icqgram:privado', sincronizar);
     sincronizar();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();

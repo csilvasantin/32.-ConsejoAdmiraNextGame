@@ -66,7 +66,7 @@ test("Win95: DeepAgents comprueba la sesión del servidor antes de pedir login y
   assert.match(html, /function openSalaChat\(modo\)[\s\S]*?if\(!C\|\|!C\.credencial\(\)\)\{ loginPrompt\(salaContacto\(\)\); return; \}/);
   assert.match(html, /window\.addEventListener\('chat-hilo-sesion',icqSesionRevisar\)/);
   assert.match(html, /window\.addEventListener\('storage'/);
-  assert.match(html, /\/assets\/chat-hilo-client\.js\?v=sso2912/);
+  assert.match(html, /\/assets\/chat-hilo-client\.js\?v=20270102-1a1v2/);
 });
 
 const FIRMA = "firma-prueba-icqgram-sso-0123456789abcdef0123456789";

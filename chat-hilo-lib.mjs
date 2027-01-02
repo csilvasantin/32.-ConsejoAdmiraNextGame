@@ -45,9 +45,12 @@ export const nombreDeEmail = (email) => identidadDeEmail(email).corto;
 export const claveHilo = (persona) => `chat:hilo:v1:${persona}`;
 const MSG_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{3,119}$/;
 
+// Otros DeepAgents con su propio hilo privado (Carlos, 02-01-2027). No se añaden a los grupos.
+export const OTROS_DEEP_HILO = Object.freeze(["whiterabbit", "smith", "merovingio", "niobe", "cypher", "switch", "link", "persefone", "seraph", "mouse"]);
+export const DEEP_LISTA_HILO = Object.freeze(["whiterabbit", "smith", "merovingio", "niobe", "cypher"]);
 export function normalizarPersona(p) {
   const s = String(p || "").trim().toLowerCase();
-  return PERSONAS.includes(s) ? s : null;
+  return PERSONAS.includes(s) || OTROS_DEEP_HILO.includes(s) ? s : null;
 }
 
 async function sha(texto) {
@@ -282,8 +285,8 @@ export async function emailSesion(request, env, ahora = Date.now(), fetchImpl = 
 // ── Entrega 2 (09-10-2026): enviar desde admira.live al consejero por el bot-inbox ──
 export const BOT_INBOX = "https://bot.yokup.com/api/bot-inbox";
 export const MARCA_CHAT = "[chat-coetaneos]";
-export const NOMBRES = { jobs: "Steve Jobs", wozniak: "Steve Wozniak", disney: "Walt Disney", lucas: "George Lucas", musk: "Elon Musk", huang: "Jensen Huang", murati: "Mira Murati", lasseter: "John Lasseter", ive: "Jony Ive", neo: "Neo", trinity: "Trinity", morfeo: "Morfeo", oraculo: "Oráculo" };
-export const PERSONA_INBOX = { jobs: "Jobs", wozniak: "Wozniak", disney: "Disney", lucas: "Lucas", musk: "Musk", huang: "Huang", murati: "Murati", lasseter: "Lasseter", ive: "Ive", neo: "Neo", trinity: "Trinity", morfeo: "Morfeo", oraculo: "Oraculo" };
+export const NOMBRES = { jobs: "Steve Jobs", wozniak: "Steve Wozniak", disney: "Walt Disney", lucas: "George Lucas", musk: "Elon Musk", huang: "Jensen Huang", murati: "Mira Murati", lasseter: "John Lasseter", ive: "Jony Ive", neo: "Neo", trinity: "Trinity", morfeo: "Morfeo", oraculo: "Oráculo", whiterabbit: "WhiteRabbit", smith: "Smith", merovingio: "Merovingio", niobe: "Niobe", cypher: "Cypher", switch: "Switch", link: "Link", persefone: "Perséfone", seraph: "Seraph", mouse: "Mouse" };
+export const PERSONA_INBOX = { jobs: "Jobs", wozniak: "Wozniak", disney: "Disney", lucas: "Lucas", musk: "Musk", huang: "Huang", murati: "Murati", lasseter: "Lasseter", ive: "Ive", neo: "Neo", trinity: "Trinity", morfeo: "Morfeo", oraculo: "Oraculo", whiterabbit: "WhiteRabbit", smith: "Smith", merovingio: "Merovingio", niobe: "Niobe", cypher: "Cypher", switch: "Switch", link: "Link", persefone: "Persefone", seraph: "Seraph", mouse: "Mouse" };
 export const idRespuesta = (encargo) => `enc-${Number(encargo)}-resp`;
 const corto = (t, n) => { const s = String(t || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
@@ -300,9 +303,15 @@ export function textoEncargo(persona, turnos, turno, sitio = "https://www.admira
   const cabecera = `${MARCA_CHAT} ${nombreAutor} → ${nombre} · hilo compartido admira.live${via}`;
   const instruccion = `Lee el hilo ${sitio}/api/chat/hilo?persona=${persona} antes de contestar (hilo-jobs.sh leer 20) y responde EN EL HILO con rol ${persona}, origen rutina, msg_id enc-<número de este encargo>-resp (POST /api/chat/hilo). Cierra también este encargo con telegram_responder (done + la misma respuesta). Mensaje: msg_id ${turno.id}.`;
   const img = turno && turno.imagen ? `\nImagen adjunta (ábrela y mírala antes de contestar): ${turno.imagen}` : "";
-  const pie = (win95
+  let pie = (win95
     ? `Mensaje de ${nombreAutor} desde ICQGram (admira.live/windows95):\n${turno.texto}`
     : `Mensaje de ${nombreAutor} desde admira.live:\n${turno.texto}`) + img;
+  if (turno && turno.adjunto && turno.adjunto.id) {
+    pie += "\nAdjunto de este hilo (" + (turno.adjunto.clase || "archivo") + "): " + sitio + "/api/chat/icqgram-archivo?id=" + encodeURIComponent(turno.adjunto.id);
+  }
+  if (turno && turno.privado) {
+    pie += "\nConversación privada 1:1: contesta solo en este hilo y no copies su contenido a la Sala común ni a otros contactos.";
+  }
   let lineas = contexto;
   const montar = () => [cabecera, "Contexto:", lineas.length ? lineas.join("\n") : "(sin historial)", instruccion, pie].join("\n");
   while (montar().length > 3900 && lineas.length) lineas = lineas.slice(1);
@@ -356,6 +365,8 @@ export function mensajeLimpio(persona, turno, autorEmail) {
     para: NOMBRES[persona] || persona,
     ts: turno.ts, hora: horaMadrid(turno.ts), zona: "Europe/Madrid", texto: turno.texto, msg_id: turno.id,
     ...(turno.imagen ? { imagenes: [turno.imagen] } : {}),
+    ...(turno.adjunto && turno.adjunto.id ? { adjunto: { clase: turno.adjunto.clase || "archivo", url: "https://www.admira.live/api/chat/icqgram-archivo?id=" + encodeURIComponent(turno.adjunto.id) } } : {}),
+    ...(turno.privado ? { privado: true } : {}),
   };
 }
 

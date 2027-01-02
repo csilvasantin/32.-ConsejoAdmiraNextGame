@@ -12,12 +12,12 @@
 
 export const TTL_ESCRIBIENDO_MS = 8000;
 export const TTL_AUTO_MS = 10 * 60 * 1000;
-export const CHATS_VIVO = ["sala", "sala-deep", ...["jobs", "wozniak", "disney", "lucas", "musk", "huang", "murati", "lasseter", "ive", "neo", "trinity", "morfeo", "oraculo"].map((p) => "hilo:" + p)];
+export const CHATS_VIVO = ["sala", "sala-deep", ...["jobs", "wozniak", "disney", "lucas", "musk", "huang", "murati", "lasseter", "ive", "neo", "trinity", "morfeo", "oraculo", "whiterabbit", "smith", "merovingio", "niobe", "cypher", "switch", "link", "persefone", "seraph", "mouse"].map((p) => "hilo:" + p)];
 export const EMOJIS_VIVO = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "👏", "🎉", "🤔"];
 export const PERSONAS_VIVO = {
   jobs: "Steve Jobs", wozniak: "Steve Wozniak", disney: "Walt Disney", lucas: "George Lucas", musk: "Elon Musk", huang: "Jensen Huang",
   murati: "Mira Murati", lasseter: "John Lasseter", ive: "Jony Ive", neo: "Neo", trinity: "Trinity", morfeo: "Morfeo", oraculo: "Oráculo",
-  smith: "Smith", merovingio: "Merovingio", niobe: "Niobe", cypher: "Cypher", whiterabbit: "WhiteRabbit", carlos: "Carlos Silva",
+  smith: "Smith", merovingio: "Merovingio", niobe: "Niobe", cypher: "Cypher", whiterabbit: "WhiteRabbit", switch: "Switch", link: "Link", persefone: "Perséfone", seraph: "Seraph", mouse: "Mouse", carlos: "Carlos Silva",
 };
 const ALIAS = { jensen: "huang", elon: "musk", stevejobs: "jobs", stevewozniak: "wozniak", waltdisney: "disney", walt: "disney", georgelucas: "lucas", miramurati: "murati", mira: "murati", johnlasseter: "lasseter", jonyive: "ive", jony: "ive", oráculo: "oraculo", steve: "jobs" };
 

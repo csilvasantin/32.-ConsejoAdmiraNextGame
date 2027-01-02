@@ -9,7 +9,7 @@ const assets = [
   {
     path: '/auth-gate.js',
     file: new URL('../auth-gate.js', import.meta.url),
-    release: '20270101-r17',
+    release: '20270102-cache-v2',
   },
   {
     path: '/control/fleet-mesh.js',

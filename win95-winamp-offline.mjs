@@ -332,20 +332,106 @@ export const CACHE_SHELL = 'admira-win95-shell-v1';
  * Guarda el escritorio para abrirlo sin conexión: la página y todos los ficheros propios que cargó
  * (incluidos los que se cargaron antes de que el trabajador tomara el control, en la primera visita).
  */
+/* Win95 · marca persistente de cierre de sesión (2-ene-2027). No guarda contenido ni datos personales.
+   Se guarda fuera de Cache Storage para que, tras cerrar sesión, no quede ninguna caché de la interfaz. */
+(function (g) {
+  'use strict';
+  var memoria = { cerrado: false, id: '' };
+  function normal(v) { return v || { cerrado: false, id: '' }; }
+  function nuevoId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2); }
+  g.win95Acceso = function (accion, idEsperado) {
+    function aplicar(v) {
+      v = normal(v);
+      if (accion === 'cerrar') return { cerrado: true, id: nuevoId() };
+      if (accion === 'abrir' && v.cerrado && v.id === idEsperado) return { cerrado: false, id: v.id };
+      return v;
+    }
+    return new Promise(function (resolve, reject) {
+      var idb;
+      try { idb = g.indexedDB; } catch (_) {}
+      if (!idb) { memoria = aplicar(memoria); resolve(memoria); return; }
+      var r;
+      try { r = idb.open('admira-win95-acceso', 1); } catch (e) { reject(e); return; }
+      r.onupgradeneeded = function () {
+        if (!r.result.objectStoreNames.contains('acceso')) r.result.createObjectStore('acceso');
+      };
+      r.onerror = function () { reject(r.error); };
+      r.onsuccess = function () {
+        var db = r.result;
+        try {
+          var tx = db.transaction('acceso', accion ? 'readwrite' : 'readonly');
+          var os = tx.objectStore('acceso');
+          var q = os.get('actual');
+          var out;
+          q.onsuccess = function () {
+            out = aplicar(q.result);
+            if (accion) os.put(out, 'actual');
+          };
+          tx.oncomplete = function () { db.close(); resolve(out); };
+          tx.onerror = tx.onabort = function () { db.close(); reject(tx.error || new Error('IndexedDB')); };
+        } catch (e) { db.close(); reject(e); }
+      };
+    });
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+function marcaLocal() {
+  try { return typeof localStorage !== 'undefined' ? localStorage.getItem('admira.win95.salida') : null; } catch (_) { return null; }
+}
+let colaLegada = Promise.resolve();
+
 export async function guardarEscritorioSinConexion({ cachesApi, fetchFn, perf, origen, doc } = {}) {
   const cs = cachesApi || (typeof caches !== 'undefined' ? caches : null);
   const f = fetchFn || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
   const o = origen || location.origin;
   if (!cs || !f) return { guardados: 0 };
+  const proteger = !cachesApi && typeof window !== 'undefined';
+  const inicioMarca = proteger ? marcaLocal() : null;
+  let inicio = null;
+  try { if (proteger) inicio = await globalThis.win95Acceso(); } catch (_) { return { guardados: 0 }; }
+  async function permitido() {
+    if (!proteger) return true;
+    try {
+      if (window.__win95Salida || marcaLocal() !== inicioMarca) return false;
+      const actual = await globalThis.win95Acceso();
+      return !actual.cerrado && !!inicio && !inicio.cerrado && actual.id === inicio.id;
+    } catch (_) { return false; }
+  }
+  async function limpiarSiCerrado() {
+    try {
+      const actual = await globalThis.win95Acceso();
+      if (actual.cerrado || window.__win95Salida || marcaLocal() !== inicioMarca) {
+        if (actual.cerrado) await cs.delete(CACHE_SHELL);
+      }
+    } catch (_) {}
+  }
+  if (!(await permitido())) return { guardados: 0 };
   const reglas = await import('./win95-offline-sw-lib.mjs');
-  const c = await cs.open(CACHE_SHELL);
+  let c;
+  try {
+    if (proteger) {
+      // Serializar con otras copias de esta página.
+      const abrir = async () => {
+        if (!(await permitido())) return null;
+        const cache = await cs.open(CACHE_SHELL);
+        if (!(await permitido())) { await limpiarSiCerrado(); return null; }
+        return cache;
+      };
+      colaLegada = colaLegada.catch(() => {}).then(abrir);
+      c = await colaLegada;
+    } else c = await cs.open(CACHE_SHELL);
+  } catch (_) { return { guardados: 0 }; }
+  if (!c) return { guardados: 0 };
   let guardados = 0;
   const meter = async (url, tipo) => {
     try {
+      if (!(await permitido())) return;
       const res = await f(url, { credentials: 'same-origin' });
       if (!reglas.sePuedeGuardar(res, tipo)) return;
       if (tipo === 'pagina' && !(await res.clone().text()).includes('id="plw"')) return;
+      if (!(await permitido())) return;
       await c.put(tipo === 'pagina' ? reglas.PAGINA : url, res);
+      if (!(await permitido())) { await limpiarSiCerrado(); return; }
       guardados++;
     } catch (_) {}
   };
@@ -360,6 +446,7 @@ export async function guardarEscritorioSinConexion({ cachesApi, fetchFn, perf, o
     d.querySelectorAll('script[src],link[rel="stylesheet"][href]').forEach((el) => urls.add(el.src || el.href));
   } catch (_) {}
   for (const u of urls) {
+    if (!(await permitido())) break;
     let x;
     try { x = new URL(u, o); } catch (_) { continue; }
     if (reglas.decidir({ method: 'GET', url: x.toString(), mode: 'cors', destination: '' }, o) !== 'fichero') continue;
@@ -369,14 +456,26 @@ export async function guardarEscritorioSinConexion({ cachesApi, fetchFn, perf, o
   return { guardados };
 }
 
+function recordarSiActiva() {
+  try {
+    const marca = marcaLocal();
+    globalThis.win95Acceso().then(function (a) {
+      try {
+        if (!a.cerrado && !window.__win95Salida && marcaLocal() === marca && localStorage.getItem(CLAVE_SESION) !== '1' && !document.documentElement.classList.contains('gate-locked')) recordarSesion();
+      } catch (_) {}
+    }).catch(function () {});
+  } catch (_) {}
+}
+
 /** Arranque: registra el trabajador y, con conexión, guarda el escritorio cuando ha terminado de cargar. */
 export function arrancarSinConexion() {
   const reg = registrarSinConexion();
   if (typeof window === 'undefined') return reg;
   const lanzar = () => setTimeout(() => {
     if (sinConexion()) return;
+    if (window.__win95Salida) return;
     guardarEscritorioSinConexion().catch(() => {});
-    try { if (localStorage.getItem(CLAVE_SESION) !== '1' && !document.documentElement.classList.contains('gate-locked')) recordarSesion(); } catch (_) {}
+    recordarSiActiva();
   }, 4000);
   if (document.readyState === 'complete') lanzar();
   else window.addEventListener('load', lanzar, { once: true });

@@ -43,6 +43,8 @@ test("detección del navegador por dispositivo y pantalla completa", () => {
   const android = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36";
   assert.equal(fpDetectarNavegador({ ua: android, ancho: 752, alto: 835 }), "samsung-fold");
   assert.equal(fpDetectarNavegador({ ua: android, ancho: 360, alto: 840 }), "samsung-fold");
+  assert.equal(fpDetectarNavegador({ ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari/604.1 retroComputer95/1.1" }), "iphone-duo-fisico");
+  assert.equal(fpDetectarNavegador({ ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 retroComputer95/1.1" }), "iphone-duo-fisico");
   assert.equal(fpDetectarNavegador({ ua: android + " SM-F976B", ancho: 752, alto: 835 }), "samsung-fold");
   assert.equal(fpDetectarNavegador({ ua: android, model: "SM-F946B", ancho: 752, alto: 835 }), null);
   assert.equal(fpDetectarNavegador({ ua: android, ancho: 412, alto: 915 }), null);

@@ -8,7 +8,7 @@ export const FP_VIGENCIA = 90000;
 
 export function fpDetectarNavegador({ ua = "", platform = "", model = "", ancho = 0, alto = 0 } = {}) {
   ua = String(ua || ""); model = String(model || "");
-  if (/iPhone|iPod/i.test(ua)) return FP_DUO;
+  if (/iPhone|iPod|retroComputer95\//i.test(ua)) return FP_DUO;
   if (!/Android/i.test(ua) && !/^Android$/i.test(platform)) return null;
   const id = model + " " + ua;
   // Otros plegables conocidos (Fold5/6/7, Flip, Pixel Fold) no son el Fold8 Ultra.

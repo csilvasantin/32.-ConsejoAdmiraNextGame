@@ -15,7 +15,7 @@ import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,c
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261229-mando1";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
-import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContextual, callar } from "./win95-xpaceos-mando.mjs?v=20270102-fp-v2";
+import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContextual, callar } from "./win95-xpaceos-mando.mjs?v=20270102-fp-remoto1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261229-mando1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
 import * as D from "./win95-xpaceos-lib.mjs?v=20270102-foldphones";
@@ -31,7 +31,7 @@ import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=2
 import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20270101-amp-en";
 import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261231-previo-limpio";
 
-import { datosNavegadorFoldPhones, asociarFoldPhones, montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones, enviarOrdenFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-tv";
+import { datosNavegadorFoldPhones, asociarFoldPhones, montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones, abrirRemotarFoldPhones, enviarOrdenFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-remoto1";
 import { esFoldPhones, pintarPrevioFoldPhones } from "./win95-foldphones-previo.mjs?v=20270102-fp-previo";
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1010,7 +1010,7 @@ export function pintar(cuerpo, ctx) {
       },
       marcarPantalla:(e,valor)=>cambiarPantallaManual(cuerpo,ctx,e.id,valor),
       ampliar:e=>ampliar(e),
-      foldphones:(e,accion)=>["lanzar_sincro","lanzar_extendido","lanzar_random","matar_tv"].includes(accion)?enviarOrdenFoldPhones(e,accion,ctx.fetch||fetch):accion==="asociar"?asociarFoldPhones(e):accion==="ficha"?abrirFichaFoldPhones(cuerpo,ctx,e.id):abrirInstruccionFoldPhones(cuerpo,ctx,e.id,accion)
+      foldphones:(e,accion)=>["lanzar_sincro","lanzar_extendido","lanzar_random","matar_tv"].includes(accion)?enviarOrdenFoldPhones(e,accion,ctx.fetch||fetch):accion==="asociar"?asociarFoldPhones(e):accion==="ficha"?abrirFichaFoldPhones(cuerpo,ctx,e.id):accion==="remotar"?abrirRemotarFoldPhones(cuerpo,ctx,e.id):abrirInstruccionFoldPhones(cuerpo,ctx,e.id,accion)
     });
     mostrarEstado(cuerpo,d);
     sincronizarVentanasTelefonos(vista,d);

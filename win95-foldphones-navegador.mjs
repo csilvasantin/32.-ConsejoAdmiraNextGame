@@ -608,6 +608,11 @@ async function hacerCiclo(latido) {
     let d = await pedir({ ...base, navegador: latido ? "latido" : "recoger" });
     if (d.requiereLatido) { d = await pedir({ ...base, navegador: "latido" }); latido = true; }
     if (latido) { ultimoLatido = Date.now(); cambio(); }
+    if (d.remotoActivo?.sesionId && !bloqueado()) {
+      import("./win95-foldphones-remoto-agente.mjs?v=20270102-fp-remoto1").then((m) => {
+        m.activarAgenteRemoto({ equipo, cliente: base.cliente, sesionId: d.remotoActivo.sesionId, origen: d.remotoActivo.origen, api: API });
+      }).catch(() => {});
+    }
     for (const o of d.ordenes || []) {
       if (fpEsteNavegador() !== equipo || bloqueado()) break;
       const acuse = extra => ({ ...base, navegador: "acuse", id: o.id, ...extra });
@@ -660,7 +665,7 @@ function activar() {
     if (!fpEsteNavegador()) return;
     const ahora = Date.now();
     if (ahora - ultimoLatido >= FP_LATIDO) void ciclo(true);
-    else if (!document.hidden && ahora - ultimo >= 7500) { ultimo = ahora; void ciclo(false); }
+    else if (!document.hidden && ahora - ultimo >= 3500) { ultimo = ahora; void ciclo(false); }
   }, 2500);
   setInterval(() => { void subirVista(); }, 5000);
 }

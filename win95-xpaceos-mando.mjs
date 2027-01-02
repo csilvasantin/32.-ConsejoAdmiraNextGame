@@ -3,7 +3,7 @@ import {pantalla,destino,externo,fijo} from "./win95-xpaceos-canales.mjs?v=20261
 import {posicion} from "./win95-xpaceos-live.mjs?v=20261215-iot12";
 import {opcionesMenuContextual,textoIdioma} from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu1";
 
-import { opcionesFoldPhones, datosNavegadorFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-v2";
+import { opcionesFoldPhones, datosNavegadorFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-remoto1";
 
 const API="/api/win95/mando-iot";
 const INK="eink-sy11-ab", DUO="iphone-duo-fisico";

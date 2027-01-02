@@ -17647,6 +17647,7 @@ function ssMostrar(kind){
   if(kind==='admiratv' && !ssDuo() && ssHashtagActual()==='admiraDirector') kind='hashtag';
   if(kind==='admiratv' && !ssDuo() && xpUi() && xpUi().prepararProtector()) kind='xpaceos';
   if(kind==='none') return;
+  if(window.Win95MixPantalla) window.Win95MixPantalla.suspender();
   if(!SS.sprite) ssSprite();
   SS.on=true; SS.kind=kind; SS.since=now(); SS.media=false; SS.amp=false;
   qs('#volpop').classList.remove('open'); if(typeof closeStart==='function') closeStart();
@@ -17662,9 +17663,11 @@ function ssMostrar(kind){
   else if(String(kind).indexOf('leyenda-')===0) ssStartLey(kind);
   SS.raf=requestAnimationFrame(ssFrame);
 }
+window.addEventListener('mix-player-abrir',function(){ if(SS.on) ssStop(); });
 function ssStop(){
   if(!SS.on) return;
   SS.on=false;
+  if(window.Win95MixPantalla) queueMicrotask(function(){ if(!SS.on) window.Win95MixPantalla.restaurar(); });
   if(SS.raf) try{ cancelAnimationFrame(SS.raf); }catch(_){}
   SS.raf=0;
   var canvas=qs('#ssaver'); if(canvas) canvas.style.display='none';
@@ -25998,6 +26001,7 @@ function init(){
     var desplegado=window.__admiraDuoDesplegado===true && ssDuo();
     if(desplegado) window.__admiraDuoDesplegado=false;
     if(SS.on) return;
+    if(window.Win95MixPantalla && window.Win95MixPantalla.activo()) return;
     var p=L.leerSs(window.localStorage,ssDuo()); if(!p.activo) return;
     if((desplegado && p.id==='admiratv' && ssKind()==='admiratv') || now()-lastInput>=L.esperaMs(p.waitMin)) ssStart();
   },1000);
@@ -26387,7 +26391,7 @@ window.IcqgramInternosPuente={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20270102-mix2';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-mix2';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-despertar1';
   import('/win95-foldphones-navegador.mjs?v=20270102-lista-offline1').then(function(m){
     return m.iniciarNavegadorFoldPhones();
   }).catch(function(){});

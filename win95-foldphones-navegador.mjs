@@ -828,6 +828,7 @@ let inicio = null;
 export function iniciarNavegadorFoldPhones() {
   if (inicio) return inicio;
   if (window.top !== window.self) return Promise.resolve();
+  import("./win95-xpaceos-despertar-receptor.mjs").then(m => m.iniciarReceptorMix()).catch(() => {});
   inicio = arrancar();
   return inicio;
 }

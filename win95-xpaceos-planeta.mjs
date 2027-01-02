@@ -1,4 +1,4 @@
-import { cargarMix, pintarMix, pintarPrevioMix } from "./win95-xpaceos-mix-ui.mjs";
+import { cargarMix, pintarMix, pintarPrevioMix } from "./win95-xpaceos-mix-ui.mjs?v=20270102-despertar1";
 /**
  * win95-xpaceos-planeta.mjs — Xpacio «Planeta» dentro de XpaceOS (Carlos, 28-12-2026):
  * las cinco máquinas AdmiraNeXT01–05 de la zona interactiva de Planeta, para elegirlas y remotarlas.

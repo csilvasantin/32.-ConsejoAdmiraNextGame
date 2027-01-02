@@ -1,12 +1,12 @@
 /** Fichas, instrucciones y demo de FoldPhones. */
 import { FP_DISPOSITIVOS, fpDispositivo, fpResolucion } from "./win95-foldphones-lib.mjs?v=20270102-foldphones";
-import { fpEsteNavegador, fpAsociarNavegador } from "./win95-foldphones-navegador.mjs?v=20270102-fp-latido";
+import { fpEsteNavegador, fpAsociarNavegador } from "./win95-foldphones-navegador.mjs?v=20270102-fp-v2";
 
 export function datosNavegadorFoldPhones(e) {
   const p = fpDispositivo(e), d = p && ultimoEstado?.dispositivos?.[p.gemelo];
   if (!d) return null;
   const propio = fpEsteNavegador() === p.gemelo;
-  return d.canal === "win95" || propio ? { ...d, propio, texto: estadoConexion(d) + (propio ? " · " + t("Este navegador", "This browser") : ""),
+  return d.canal === "win95" || propio ? { ...d, propio, texto: (propio ? t("Este navegador", "This browser") + " · " : "") + estadoConexion(d),
     senal: d.ultimaSenal ? t("Última señal: ", "Last signal: ") + hora(d.ultimaSenal) + " (Madrid)" : "" } : null;
 }
 export async function asociarFoldPhones(e) {
@@ -57,11 +57,14 @@ const dic = {
   "Enlace entregado a Win95 del móvil; puedes abrirlo desde el aviso.": "Link delivered to the phone's Win95; you can open it from the notice.",
   "Página abierta en una ventana de Win95 del móvil.": "Page opened in a Win95 window on the phone.",
   "El móvil no pudo ejecutar la instrucción en Win95.": "The phone could not execute the instruction in Win95.",
+  "Ventana abierta en Win95 del móvil.": "Window opened in the phone's Win95.",
+  "Demo abierta en Win95 del móvil.": "Demo opened in the phone's Win95.",
   "Móvil sin conexión. Se enviará cuando vuelva a estar conectado y Win95 consulte la cola.": "Phone offline. It will be sent when the phone reconnects and Win95 checks the queue.",
 };
 function traducir(s) {
   if (!s) return "";
   if (dic[s]) return t(s, dic[s]);
+  if (s.includes(" · ")) return s.split(" · ").map((x) => dic[x] ? t(x, dic[x]) : x).join(" · ");
   return s;
 }
 function transTexto(s) {
@@ -103,6 +106,18 @@ function estilos() {
     '.fp-movil{border:7px solid #333;background:#111;color:#fff;padding:8px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;font:12px Tahoma,Arial,sans-serif;border-radius:10px;outline:none;flex-shrink:0}' +
     '.fp-movil[aria-pressed=true]{border-color:#000080;box-shadow:0 0 0 2px #ffff80}.fp-movil .fp-luz{display:block;margin-top:6px}' +
     '#xpw .xo-el.fp-lienzo-navegador .xo-tv{font-size:7px;line-height:9px;gap:1px;flex-wrap:nowrap;justify-content:center;max-width:100%;overflow:hidden}#xpw .xo-el.fp-lienzo-navegador .xo-tv::before{width:4px;height:4px}' +
+    '.fp-movil-barra{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:2px 0}#xpw.fp-estrecho .fp-movil-barra{flex-direction:column;align-items:stretch}' +
+    '.fp-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 5px;padding:2px 5px;background:#dfdfdf;border:1px solid;border-color:#fff #808080 #808080 #fff;font:11px/13px Tahoma,Arial,sans-serif;flex:1 1 240px}' +
+    '.fp-card-info{display:flex;align-items:center;gap:5px;min-width:0;flex:1 1 160px}' +
+    '.fp-dot{width:8px;height:8px;border-radius:50%;border:1px solid #222;flex:none;background:#f77}.fp-dot.on{background:#3cff3c}' +
+    '.fp-card-est{color:#111;font-weight:bold}.fp-card-hora{color:#444;font-size:10px}' +
+    '.fp-card-btns{display:flex;gap:3px;flex-wrap:wrap}' +
+    '#xpw.fp-estrecho .fp-sec-oculto{display:none!important}' +
+    '#xpw.fp-estrecho .xo-lista{overflow-x:auto;-webkit-overflow-scrolling:touch}' +
+    '#xpw.fp-estrecho .xo-hoja{min-width:440px}' +
+    '#xpw.fp-estrecho .xo-hoja th:nth-child(1),#xpw.fp-estrecho .xo-hoja td:nth-child(1){display:none}' +
+    '#xpw.fp-estrecho .xo-hoja th:nth-child(4),#xpw.fp-estrecho .xo-hoja td:nth-child(4){display:none}' +
+    '#xpw.fp-estrecho .xo-hoja td:nth-child(3){min-width:130px}' +
     '#xpw .fp-fila-navegador [data-monitor],#xpw .fp-fila-navegador td.fp-estado-navegador{white-space:normal;overflow-wrap:anywhere;line-height:12px}' +
     '.fp-dlg .tb{flex:none}.fp-dlg .tb .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fp-dlg .tb .fp-cerrar:not(:first-child){display:inline-flex;align-items:center;justify-content:center}.fp-nota{margin:6px 0;color:#333}.fp-captura{max-width:100%;max-height:300px;display:block;margin:8px auto}';
   document.head.append(s);
@@ -347,8 +362,8 @@ export async function abrirInstruccionFoldPhones(cuerpo, ctx, id, accion = "inst
   if (accion === "instruccion") {
     label.textContent = t("Instrucción para el móvil", "Instruction for the phone");
     campo = document.createElement("textarea"); campo.maxLength = 1000; campo.required = true;
-    nota.textContent = t("Por ejemplo: silenciar, activar sonido, siguiente, pausa, reanudar o reproducir el contenido 1. Si el móvil tiene Win95 abierto en el navegador, cualquier otro texto se mostrará allí como aviso.",
-      "For example: mute, unmute, next, pause, resume or play content 1. If the phone has Win95 open in the browser, any other text will appear there as a notice.");
+    nota.textContent = t("Por ejemplo: abre Winamp, abre la demo Matrix, silenciar, captura, girar 90° o cualquier mensaje. Con Win95 abierto en el móvil, la IA traduce el texto libre en acciones reales o lo muestra como aviso.",
+      "For example: open Winamp, open the Matrix demo, mute, screenshot, rotate 90°, or any message. With Win95 open on the phone, AI turns free text into real actions or displays it as a notice.");
   } else if (accion === "url") {
     label.textContent = t("Dirección HTTPS", "HTTPS address");
     campo = document.createElement("input"); campo.type = "url"; campo.required = true; campo.maxLength = 1000; campo.placeholder = "https://";
@@ -477,51 +492,113 @@ export function montarFoldPhones(cuerpo, ctx, ops = {}) {
   estilos();
   if (ctx.activo.id !== "foldphones") return;
   const v = ops.vista;
-  const barra = document.createElement("div");
-  barra.className = "fp-barra";
-  barra.setAttribute("aria-label", "FoldPhones");
-  
-  for (const p of FP_DISPOSITIVOS) {
-    const actual = ops.disp?.elementos.find((e) => e.id === p.id);
-    const grupo = document.createElement("span");
-    grupo.style.cssText = "display:inline-flex;gap:2px;align-items:center;margin-right:6px";
-    const nombre = boton(p.nombre, () => abrirFichaFoldPhones(cuerpo, contexto, p.id));
-    nombre.dataset.fpFicha = p.id;
-    if (fpEsteNavegador() === p.gemelo) nombre.textContent += " · " + t("Este navegador", "This browser");
-    nombre.addEventListener("contextmenu", (ev) => { ev.preventDefault(); ev.stopPropagation(); ops.menu?.(p.id, ev); });
-    grupo.append(nombre);
-    const abierto = actual?.estadoFold !== "cerrado";
-    const panel = abierto ? "cerrado" : "abierto";
-    const bt = boton(abierto ? t("Desplegado", "Unfolded") : t("Plegado", "Folded"), () => ops.panel?.(p.id, panel));
-    bt.dataset.fpPanel = p.id + ":" + panel;
-    bt.title = t("Clic para cambiar entre plegado y desplegado. Solo cambia la vista del lienzo, no el móvil físico.",
-      "Click to switch between folded and unfolded. Only the canvas view changes, not the physical phone.");
-    bt.setAttribute("aria-label", p.nombre + ": " + bt.textContent + ". " + bt.title);
-    grupo.append(bt);
-    barra.append(grupo);
+  const win = cuerpo.closest("#xpw");
+  const estrecho = () => Math.min(win?.getBoundingClientRect?.().width || window.innerWidth, window.innerWidth) <= 620;
+  const barraTop = cuerpo.querySelector(".xo-bar");
+  let verMas = win?.dataset.fpMas === "1";
+  const aplicarEstrecho = () => {
+    if (!win) return;
+    const e = estrecho();
+    win.classList.toggle("fp-estrecho", e);
+    const secundarios = [
+      ...(barraTop ? [...barraTop.children].filter((n) => !n.matches('.xo-lab,[data-xo="xpace"],[data-fp-mas]')) : []),
+      cuerpo.querySelector(".xo-mando"),
+      cuerpo.querySelector(".xo-tv-resumen"),
+      cuerpo.querySelector(".xo-seleccion"),
+    ].filter(Boolean);
+    for (const n of secundarios) n.classList.toggle("fp-sec-oculto", e && !verMas);
+    const btnMas = barraTop?.querySelector("[data-fp-mas]");
+    if (btnMas) {
+      btnMas.hidden = !e;
+      btnMas.textContent = verMas ? t("Menos ▴", "Less ▴") : t("Herramientas ▾", "Tools ▾");
+    }
+  };
+  if (barraTop && !barraTop.querySelector("[data-fp-mas]")) {
+    const btnMas = boton(t("Herramientas ▾", "Tools ▾"), () => {
+      verMas = !verMas;
+      if (win) win.dataset.fpMas = verMas ? "1" : "0";
+      aplicarEstrecho();
+    });
+    btnMas.dataset.fpMas = "1";
+    btnMas.hidden = !estrecho();
+    barraTop.querySelector('[data-xo="xpace"]')?.after(btnMas);
   }
-  const cola = boton(t("Instrucciones…", "Instructions…"), () => abrirFichaFoldPhones(cuerpo, contexto));
-  cola.dataset.fpCola = "1";
-  barra.append(cola);
   const contexto = { ...ctx, abrirMenu: ops.menu };
-  const lista = cuerpo.querySelector(".xo-lista");
-  if (lista) lista.after(barra); else cuerpo.append(barra);
+  const barra = document.createElement("div");
+  barra.className = "fp-barra fp-movil-barra";
+  barra.setAttribute("aria-label", "FoldPhones");
+  const pintarTarjetas = () => {
+    barra.replaceChildren();
+    for (const p of FP_DISPOSITIVOS) {
+      const actual = ops.disp?.elementos.find((e) => e.id === p.id);
+      const d = ultimoEstado?.dispositivos?.[p.gemelo];
+      const propio = fpEsteNavegador() === p.gemelo;
+      const card = document.createElement("div");
+      card.className = "fp-card";
+      card.dataset.fpCard = p.id;
+      const info = document.createElement("div");
+      info.className = "fp-card-info";
+      const dot = document.createElement("span");
+      dot.className = "fp-dot" + (d?.conectado ? " on" : "");
+      const txt = document.createElement("span");
+      const estTxt = (propio ? t("Este navegador", "This browser") + " · " : "") + estadoConexion(d);
+      const horaTxt = d?.ultimaSenal ? hora(d.ultimaSenal) : "";
+      txt.innerHTML = "<b>" + esc(p.nombre) + '</b> <span class="fp-card-est">' + esc(estTxt) + "</span>" +
+        (horaTxt ? ' <span class="fp-card-hora">' + esc(horaTxt) + "</span>" : "");
+      info.append(dot, txt);
+      const btns = document.createElement("div");
+      btns.className = "fp-card-btns";
+      const nombre = boton(t("Ficha", "Details"), () => abrirFichaFoldPhones(cuerpo, contexto, p.id));
+      nombre.dataset.fpFicha = p.id;
+      const inst = boton(t("Instrucción…", "Instruct…"), () => abrirInstruccionFoldPhones(cuerpo, contexto, p.id, "instruccion"));
+      const menuBtn = boton(t("Menú ▾", "Menu ▾"), (ev) => {
+        ev.stopPropagation();
+        const r = menuBtn.getBoundingClientRect();
+        ops.menu?.(p.id, { clientX: r.left, clientY: r.bottom + 2 });
+      });
+      menuBtn.dataset.fpMenuBtn = p.id;
+      const abierto = actual?.estadoFold !== "cerrado";
+      const panel = abierto ? "cerrado" : "abierto";
+      const bt = boton(abierto ? t("Desplegado", "Unfolded") : t("Plegado", "Folded"), () => ops.panel?.(p.id, panel));
+      bt.dataset.fpPanel = p.id + ":" + panel;
+      bt.title = t("Clic para cambiar entre plegado y desplegado. Solo cambia la vista del lienzo, no el móvil físico.",
+        "Click to switch between folded and unfolded. Only the canvas view changes, not the physical phone.");
+      btns.append(inst, menuBtn, bt, nombre);
+      card.append(info, btns);
+      card.addEventListener("contextmenu", (ev) => { ev.preventDefault(); ev.stopPropagation(); ops.menu?.(p.id, ev); });
+      barra.append(card);
+    }
+    const pie = document.createElement("div");
+    pie.style.cssText = "display:flex;gap:4px;align-items:center";
+    const cola = boton(t("Instrucciones y cola…", "Instructions & queue…"), () => abrirFichaFoldPhones(cuerpo, contexto));
+    cola.dataset.fpCola = "1";
+    pie.append(cola);
+    barra.append(pie);
+  };
+  pintarTarjetas();
+  const area = cuerpo.querySelector(".xo-area");
+  if (area) area.before(barra); else cuerpo.append(barra);
+  aplicarEstrecho();
+  if (win && typeof ResizeObserver !== "undefined" && !v?.fpResize) {
+    const ro = new ResizeObserver(() => {
+      if (!barra.isConnected) { ro.disconnect(); return; }
+      aplicarEstrecho();
+    });
+    ro.observe(win);
+    if (v) v.fpResize = ro;
+  }
   const refrescar = () => {
     if (!cuerpo.isConnected || v?.fpCerrado || !document.querySelector(".fp-barra")?.isConnected || !barra.isConnected) {
       window.removeEventListener("foldphones-cambio", refrescar); return;
     }
-    for (const p of FP_DISPOSITIVOS) {
-      const b = barra.querySelector('[data-fp-ficha="' + p.id + '"]');
-      if (b) b.textContent = p.nombre + (fpEsteNavegador() === p.gemelo ? " · " + t("Este navegador", "This browser") : "");
-    }
-    pedir(ctx.fetch || fetch).then(() => ops.actualizar?.()).catch(() => {});
+    pedir(ctx.fetch || fetch).then(() => { pintarTarjetas(); ops.actualizar?.(); }).catch(() => { pintarTarjetas(); });
   };
   window.addEventListener("foldphones-cambio", refrescar);
   if (v && !v.fpTimer) {
     const tick = async () => {
       if (!cuerpo.isConnected || v.fpCerrado) { clearInterval(v.fpTimer); v.fpTimer = null; return; }
       if (document.hidden || dialogo) return;
-      try { await pedir(v.ctx.fetch || fetch); if (!v.fpCerrado) ops.actualizar?.(); } catch {}
+      try { await pedir(v.ctx.fetch || fetch); if (!v.fpCerrado) { pintarTarjetas(); ops.actualizar?.(); } } catch {}
     };
     v.fpTimer = setInterval(tick, 15000);
     v.fpTimer.unref?.();
@@ -530,6 +607,8 @@ export function montarFoldPhones(cuerpo, ctx, ops = {}) {
 }
 export function pararFoldPhones(v) {
   if (v?.fpTimer) { clearInterval(v.fpTimer); v.fpTimer = null; }
+  if (v?.fpResize) { v.fpResize.disconnect(); v.fpResize = null; }
+  document.getElementById("xpw")?.classList.remove("fp-estrecho");
   if (v) v.fpCerrado = true;
   if (v?.ctx?.activo?.id === "foldphones") cerrarDialogoFoldPhones();
 }

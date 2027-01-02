@@ -5,6 +5,7 @@ import { onRequestGet as leerMando } from "./mando-iot.js";
 import { contieneSecretoArq } from "../../../win95-arquitecto-lib.mjs";
 import { FP_DISPOSITIVOS, fpOrden, fpInterpretar, fpUrl } from "../../../win95-foldphones-lib.mjs";
 import { FP_VIGENCIA, fpOrdenNavegador } from "../../../win95-foldphones-navegador-lib.mjs";
+import { interpretarConIA } from "../../../win95-foldphones-ia-lib.mjs";
 
 const NAV = "foldphones:navegador:";
 const FOTO = "foldphones:captura:";
@@ -407,6 +408,8 @@ async function medioNavegador(request, env, f, o, accion) {
 
 const DETALLES = {
   mensaje: "Aviso mostrado en Win95 del móvil.",
+  abrir_app: "Ventana abierta en Win95 del móvil.",
+  abrir_demo: "Demo abierta en Win95 del móvil.",
   win95: "Captura de la vista de Win95; el navegador no permite capturar automáticamente la pantalla real.",
   pantalla: "Captura de la pantalla real del móvil.",
   ejecutada: "Confirmado por Win95 del móvil.",
@@ -447,10 +450,13 @@ async function canalNavegador(ctx, store, b, f) {
       o.motivo = b.detalle === "interaccion" || b.detalle === "enlace" ? DETALLES[b.detalle] : "Entregada a Win95 del móvil.";
     } else {
       o.fin = ahora;
-      o.motivo = b.estado === "fallida" ? DETALLES.fallo :
+      const baseMotivo = b.estado === "fallida" ? DETALLES.fallo :
         o.accionNavegador === "captura" ? DETALLES[o.tipoCaptura] :
+        o.accionNavegador === "abrir_app" ? DETALLES.abrir_app :
+        o.accionNavegador === "abrir_demo" ? DETALLES.abrir_demo :
         o.accionNavegador === "mensaje" ? DETALLES.mensaje :
         o.accionNavegador === "url" ? DETALLES.url : DETALLES.ejecutada;
+      o.motivo = o.ia?.resumen ? "IA (" + o.ia.modelo + "): " + o.ia.resumen + " · " + baseMotivo : baseMotivo;
     }
     await guardar(store, o);
     return respuesta({ ok: true });
@@ -469,7 +475,8 @@ async function canalNavegador(ctx, store, b, f) {
     }
     const antes = n.clientes[cliente];
     for (const [k, c] of Object.entries(n.clientes)) if (ahora - c.at > 86400000) delete n.clientes[k];
-    n.clientes[cliente] = { at: ahora, manual: b.manual === true,
+    const pantallaCss = typeof b.pantalla === "string" && /^\d{2,5}x\d{2,5}$/.test(b.pantalla) ? b.pantalla : "";
+    n.clientes[cliente] = { at: ahora, manual: b.manual === true, ...(pantallaCss ? { pantalla: pantallaCss } : {}),
       desde: antes && antes.manual === (b.manual === true) && reciente(antes.at) ? antes.desde : ahora };
     // Limita los navegadores asociados simultáneamente.
     const ordenados = Object.entries(n.clientes).sort((a, c) => c[1].at - a[1].at);
@@ -487,7 +494,7 @@ async function canalNavegador(ctx, store, b, f) {
     const propia = o.navegador && o.estado === "en_cola" &&
       (o.receptor === cliente || !reciente(n.clientes[o.receptor]?.at));
     if (!pendiente(o) && !propia) continue;
-    const accion = fpOrdenNavegador(equipo, o.accionOriginal, o.valorOriginal);
+    const accion = o.ia ? fpOrdenNavegador(equipo, o.ia.accion, o.ia.valor) : fpOrdenNavegador(equipo, o.accionOriginal, o.valorOriginal);
     if (!accion) continue;
     if (propia && o.receptor === cliente) {
       salida.push({ id: o.id, ...accion, ...(o.medio ? { medio: o.medio } : {}) });
@@ -584,7 +591,17 @@ export async function onRequestPost(ctx) {
           accion === "instruccion" ? fpInterpretar(equipo, v)?.valor : v)),
         estado: "en_cola", transferida: false, creado, motivo: r.motivo || "",
       };
-      if (d.navegadorActivo && esperarNavegador(o)) {
+      if (d.navegadorActivo && accion === "instruccion" && !fpInterpretar(equipo, v)) {
+        const plan = await interpretarConIA(v, { env, fetchImpl: f });
+        if (plan) {
+          o.ia = { modelo: plan.modelo, accion: plan.accion, valor: plan.valor, resumen: plan.resumen };
+          o.accion = plan.accion;
+        }
+      }
+      if (d.navegadorActivo && (o.ia || esperarNavegador(o))) {
+        o.navegadorPendiente = true;
+        o.soportada = true;
+        o.motivo = o.ia ? "IA (" + o.ia.modelo + "): " + o.ia.resumen + " · " + ESPERA_NAV : ESPERA_NAV;
         await guardar(store, o);
         return respuesta({ ok: true, orden: publica(o) }, 202);
       }

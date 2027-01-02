@@ -1,5 +1,6 @@
 /** Presencia y recepción de órdenes de FoldPhones en el navegador de Win95. */
-import { fpDetectarNavegador, FP_LATIDO, FP_DUO, FP_FOLD } from "./win95-foldphones-navegador-lib.mjs?v=20270102-fp-latido";
+import { fpDetectarNavegador, FP_LATIDO, FP_DUO, FP_FOLD } from "./win95-foldphones-navegador-lib.mjs?v=20270102-fp-v2";
+import { DEMOS } from "./win95-demos-lib.mjs?v=20270102-foldphones";
 import { fpUrl } from "./win95-foldphones-lib.mjs?v=20270102-foldphones";
 
 const API = "/api/win95/foldphones";
@@ -361,6 +362,26 @@ async function ejecutar(o, confirmarTarde) {
   switch (o.accion) {
     case "mensaje":
       aviso(o.valor, o); return { estado: "ejecutada" };
+    case "abrir_app": {
+      const id = String(o.valor || ""), br = window.Win95FoldPhonesPuente || window;
+      if (id === "xpaceos" && typeof br.openXpacio === "function") { br.openXpacio(); return { estado: "ejecutada" }; }
+      if ((id === "foldphones" || id === "planeta") && typeof br.openXpacio === "function") {
+        br.openXpacio();
+        if (typeof br.xpElegir === "function") br.xpElegir(id);
+        return { estado: "ejecutada" };
+      }
+      if (id === "energia" && typeof br.openEnergia === "function") { br.openEnergia(); return { estado: "ejecutada" }; }
+      if (id === "verag" && typeof br.openVerAg === "function") { br.openVerAg(); return { estado: "ejecutada" }; }
+      if (typeof br.openApp === "function") { br.openApp(id); return { estado: "ejecutada" }; }
+      aviso(t("No se pudo abrir la aplicación: ", "Could not open app: ") + id, o);
+      return { estado: "fallida" };
+    }
+    case "abrir_demo": {
+      const d = DEMOS.find((x) => x.id === o.valor), br = window.Win95FoldPhonesPuente || window;
+      if (d && typeof br.openStartDemo === "function") { br.openStartDemo(d); return { estado: "ejecutada" }; }
+      aviso(t("No se encontró la demo: ", "Demo not found: ") + String(o.valor || ""), o);
+      return { estado: "fallida" };
+    }
     case "captura": {
       const captura = await capturarVistaWin95();
       return { estado: "ejecutada", captura, tipoCaptura: "win95" };
@@ -457,7 +478,8 @@ async function hacerCiclo(latido) {
   if (!equipo || bloqueado()) return false;
   try {
     await enviarAcuses();
-    const base = { equipo, cliente: cliente(), manual: !!manual() };
+    const pantalla = (window.screen?.width || 0) + "x" + (window.screen?.height || 0);
+    const base = { equipo, cliente: cliente(), manual: !!manual(), pantalla };
     let d = await pedir({ ...base, navegador: latido ? "latido" : "recoger" });
     if (d.requiereLatido) { d = await pedir({ ...base, navegador: "latido" }); latido = true; }
     if (latido) { ultimoLatido = Date.now(); cambio(); }

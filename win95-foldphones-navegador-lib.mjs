@@ -3,15 +3,15 @@ import { fpInterpretar, fpUrl } from "./win95-foldphones-lib.mjs";
 
 export const FP_DUO = "iphone-duo-fisico";
 export const FP_FOLD = "samsung-fold";
-export const FP_LATIDO = 25000;
-export const FP_VIGENCIA = 75000;
+export const FP_LATIDO = 20000;
+export const FP_VIGENCIA = 90000;
 
 export function fpDetectarNavegador({ ua = "", platform = "", model = "", ancho = 0, alto = 0 } = {}) {
   ua = String(ua || ""); model = String(model || "");
   if (/iPhone|iPod/i.test(ua)) return FP_DUO;
   if (!/Android/i.test(ua) && !/^Android$/i.test(platform)) return null;
   const id = model + " " + ua;
-  // Otros plegables conocidos no son este Samsung.
+  // Otros plegables conocidos (Fold5/6/7, Flip, Pixel Fold) no son el Fold8 Ultra.
   if (/SM-F(?:9[0-5]\d|958|96[0-9]|7\d)|Pixel[ ;].*Fold|Pixel Fold/i.test(id)) return null;
   if (/SM-F9\d|Galaxy Z Fold|Z Fold/i.test(id)) return FP_FOLD;
   // Si el navegador declara un modelo distinto, se necesita asociación manual.
@@ -20,9 +20,9 @@ export function fpDetectarNavegador({ ua = "", platform = "", model = "", ancho 
   const max = Math.max(Number(ancho) || 0, Number(alto) || 0);
   if (!min || !max) return null;
   const r = min / max;
-  // Se usa la pantalla completa, no la ventana: la pantalla puede estar dividida.
-  const desplegado = min >= 480 && min <= 1100 && max <= 1400 && r >= 0.72 && r <= 1;
-  const plegado = min >= 260 && min <= 500 && max >= 600 && r >= 0.37 && r <= 0.438;
+  // Pantalla completa del móvil (plegada, desplegada o con pantalla partida).
+  const desplegado = min >= 450 && min <= 1150 && max <= 1450 && r >= 0.65 && r <= 1;
+  const plegado = min >= 260 && min <= 500 && max >= 600 && r >= 0.36 && r <= 0.45;
   return desplegado || plegado ? FP_FOLD : null;
 }
 
@@ -42,6 +42,7 @@ export function fpOrdenNavegador(equipo, accion, valor = "") {
     }
   }
   if (a === "instruccion") return v.trim() ? { accion: "mensaje", valor: v } : null;
+  if (a === "abrir_app" || a === "abrir_demo") return /^[a-z0-9_-]{1,64}$/i.test(v) ? { accion: a, valor: v } : null;
   if (a === "url") { const u = fpUrl(v); return u ? { accion: a, valor: u } : null; }
   if (a === "girar") return ["0", "90", "180", "270"].includes(v) ? { accion: a, valor: v } : null;
   if (a === "contenido") return /^\d{1,3}$/.test(v) ? { accion: a, valor: v } : null;

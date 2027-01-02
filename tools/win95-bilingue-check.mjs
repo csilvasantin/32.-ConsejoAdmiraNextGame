@@ -467,6 +467,9 @@ async function checkMando(page,lang,collect,actual=false) {
     await page.evaluate(async variant=>{
       const M=window.Win95TvMando,f=window.__mandoGate,E=f.E;
       let o=document.getElementById('admiraTvMando');
+      /* La recopilación de textos puede durar más que el cierre automático del mando. */
+      if(!o){M.show(f.adapter);o=document.getElementById('admiraTvMando');}
+      if(o)o.dispatchEvent(new Event('pointermove'));
       const fail=msg=>{throw new Error('Mando admira.tv ('+document.documentElement.lang+'): '+msg);};
       const eq=(got,want,what)=>{if(got!==want)fail(what+' = '+JSON.stringify(got)+'; esperado '+JSON.stringify(want));};
       const q=sel=>{const e=o&&o.querySelector(sel);if(!e)fail('falta '+sel);return e;};
@@ -500,6 +503,13 @@ async function checkMando(page,lang,collect,actual=false) {
         }
       }
       checkCurrent();
+      {
+        const fItems=f.st.items||[];
+        const n=fItems.filter(x=>M.status(x.url)==='descargada').length;
+        const expected=n+'/'+fItems.length+(document.documentElement.lang.startsWith('en')?' saved locally':' en local');
+        eq(q('.atv-info-saved').textContent,expected,'total guardado en información');
+        if(!q('.atv-list-saved').textContent.startsWith(expected))fail('total guardado en la lista');
+      }
       if(variant==='muted'){
         const states=[...o.querySelectorAll('.atv-item .atv-download')].map(d=>d.dataset.download);
         eq(states.join(','),'descargada,descargando,pendiente','estados de la lista');

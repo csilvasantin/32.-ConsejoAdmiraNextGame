@@ -234,6 +234,8 @@ export function crearMediaCache(deps = {}) {
 
   /** Descargas en curso deduplicadas por URL canónica: { promise, listeners: Set } */
   const enCurso = new Map();
+  const limitesFondo = new Map();
+  const fondoFallos = new Set();
   /** Token de cancelación para la cola de predescarga en segundo plano */
   let prefetchTok = 0;
 
@@ -347,6 +349,16 @@ export function crearMediaCache(deps = {}) {
         throw new Error('tipo no válido: ' + contentType);
       }
       const total = Number(res.headers && res.headers.get && res.headers.get('content-length')) || 0;
+      const comprobarLimite = (n) => {
+        if (limitesFondo.has(url) && n > limitesFondo.get(url)) {
+          fondoFallos.add(url);
+          throw new Error('Espacio insuficiente para la descarga en segundo plano');
+        }
+      };
+      try { comprobarLimite(total); } catch (err) {
+        try { if (res.body && res.body.cancel) await res.body.cancel(); } catch (_) {}
+        throw err;
+      }
       let blob;
 
       if (res.body && typeof res.body.getReader === 'function') {
@@ -359,6 +371,10 @@ export function crearMediaCache(deps = {}) {
           if (value) {
             chunks.push(value);
             loaded += value.byteLength || value.length || 0;
+              try { comprobarLimite(loaded); } catch (err) {
+                try { await reader.cancel(); } catch (_) {}
+                throw err;
+              }
             const pct = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : 0;
             emitir({
               loaded,
@@ -379,6 +395,7 @@ export function crearMediaCache(deps = {}) {
         });
       }
 
+      comprobarLimite(blob.size);
       const guardado = await guardarConCuota(url, blob, contentType, urlsActivas);
       return { blob, contentType: contentType || blob.type || '', bytes: blob.size, totalBytes: total || blob.size, guardado };
     })();
@@ -559,6 +576,12 @@ export function crearMediaCache(deps = {}) {
     obtenerMedia,
     estaEnDisco,
     estaDescargando: function(rawUrl){ return enCurso.has(urlCanonica(rawUrl)); },
+    fijarLimiteFondo: function(rawUrl, n){
+      const u = urlCanonica(rawUrl);
+      if (n == null) limitesFondo.delete(u);
+      else { limitesFondo.set(u, Number(n)); fondoFallos.delete(u); }
+    },
+    fondoSinEspacio: function(rawUrl){ return fondoFallos.has(urlCanonica(rawUrl)); },
     leerDeDisco,
     guardarEnDisco,
     listarGuardadas,

@@ -56,6 +56,30 @@ test('el panel no incrusta control y carga el módulo nativo con preferencias co
   assert.doesNotMatch(rcw,/<iframe|id="rcFrame"/);
   assert.match(rcw,/id="taGrid"/);assert.match(rcw,/Abrir \/control antiguo ↗/);
   assert.match(rcw, /id="taPanel"[^>]*data-no-traducir/);
-  assert.match(html,/src="\/admira-idioma\.js\?v=20261224-teamadmirer"/);
+  // La versión de caché cambia cuando cambia el módulo compartido de idioma.
+  // Comprobamos que se carga una única vez, de forma síncrona y antes de sus dependientes.
+  const head=html.slice(0,html.indexOf('</head>')).replace(/<!--[\s\S]*?-->/g,'');
+  const idiomas=[...head.matchAll(/<script src="\/admira-idioma\.js\?v=([A-Za-z0-9._-]+)"><\/script>/g)];
+  assert.equal(idiomas.length,1,'Win95 debe cargar una sola vez el módulo compartido de idioma con versión de caché');
+  assert.notEqual(idiomas[0][1],'20261224-teamadmirer','No debe reutilizarse la caché anterior al cambio bilingüe');
+  const source=readFileSync(new URL('./admira-idioma.js',import.meta.url),'utf8');
+  for(const dep of ['/win95-idioma-escritorio.js','/windows95/teamadmirer.js']){
+    const pos=head.indexOf('src="'+dep+'?v=');
+    assert.ok(pos>idiomas[0].index,'admira-idioma.js debe cargarse antes de '+dep);
+  }
+  for(const [ruta,expected] of [['/win95/','es'],['/windows95/','en']]){
+    const href='https://www.admira.live'+ruta;
+    const url=new URL(href);
+    const storage=new Map();
+    const ctx={URL,location:{href,pathname:url.pathname},
+      localStorage:{getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>storage.set(k,String(v))},
+      document:{readyState:'complete',documentElement:{lang:''},addEventListener(){},querySelectorAll(){return [];}}};
+    vm.createContext(ctx);
+    vm.runInContext(source,ctx);
+    assert.equal(ctx.AdmiraIdioma.lang(),expected,ruta);
+    assert.equal(ctx.document.documentElement.lang,expected,ruta);
+    assert.equal(storage.get('admiranext_expert_lang'),expected,'Preferencia de idioma compartida');
+    assert.equal(storage.get('xtanco_lang'),expected,'Preferencia de idioma compatible');
+  }
   assert.match(html,/src="\/windows95\/teamadmirer\.js\?v=20261224-grupos"/);
 });

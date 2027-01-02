@@ -35,7 +35,8 @@ html.booting #crt-ui{display:none!important}
 <script src="/auth-gate.js"></script>
 <script src="/admira-idioma.js?v=20270101-bilingue-v2"></script>
 <script src="/win95-idioma-escritorio.js?v=20270101-gate-bilingue"></script>
-<script src="/win95-idioma-ampliado.js?v=20270102-barra"></script>
+<script src="/windows95/icqgram-idioma.js?v=20270102-icq-en"></script>
+<script src="/win95-idioma-ampliado.js?v=20270102-icq-en"></script>
 <link rel="stylesheet" href="/windows95/teamadmirer.css?v=20261224-grupos">
 <script defer src="/windows95/teamadmirer-model.js?v=20261224-grupos"></script>
 <script defer src="/windows95/teamadmirer-globe.js?v=20261224-grupos"></script>
@@ -4734,7 +4735,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script type="module" src="/win95-icqgram-legacy-ui.mjs?v=20261229-1-bocadillos-verdes"></script>
 <link rel="stylesheet" href="/windows95/icqgram-telegram-ui.css?v=20261231-1">
 <script src="/windows95/icqgram-telegram-ui.js?v=20270102-barra"></script>
-<script src="/windows95/icqgram-adjuntos-internos.js?v=20270102-barra"></script>
+<script src="/windows95/icqgram-adjuntos-internos.js?v=20270102-icq-en"></script>
 <link rel="stylesheet" href="/windows95/icqgram-telegram-v2.css?v=20270102-barra">
 <script src="/windows95/icqgram-telegram-v2.js?v=20270102-barra"></script>
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
@@ -7797,7 +7798,7 @@ function askBox(title,text,onYes){
   var w=document.createElement('div'); w.className='win dlg'; w.style.width='340px';
   var key='ask'+now(); w.id=key;
   w.innerHTML='<div class="tb"><span class="t"></span><span class="x" data-min="'+key+'">_</span><span class="x" data-max="'+key+'" title="Maximizar">□</span><span class="x gap">×</span></div><div class="body">'+ICONS.trashFull+'<div class="msg"></div></div><div class="acts"><button class="btn" data-yes>Sí</button> <button class="btn" data-no>No</button></div>';
-  qs('.t',w).textContent=title; qs('.msg',w).textContent=text; desk.appendChild(w);
+  qs('.t',w).textContent=title; qs('.msg',w).textContent=title==='ICQGram'?icqTextoIdioma(text):text; desk.appendChild(w);
   w.style.left='150px'; w.style.top=Math.round((DESK_H-w.offsetHeight)/2)+'px';
   function close(){ removeTask(key); if(w.parentNode) w.parentNode.removeChild(w); }
   qs('[data-yes]',w).addEventListener('click',function(){ close(); onYes(); });
@@ -11207,7 +11208,31 @@ function icqIncoming(id){
   if(ICQ.who===id&&qs('#icqc').style.display==='block'){ var s=CONFIG.chat[id]; if(s&&ICQ.ended){ ICQ.ended=false; runNode(s.start,false); } return; }
   ICQ.pending[id]=true; renderContacts(); sfxUhOh();
 }
-function setStatus(s){ qs('#icqSt').textContent=s; }
+function icqTextoIdioma(s){
+  if(s==null)return s;
+  try{if(window.__win95IdiomaAmpliado&&window.__win95IdiomaAmpliado.icq)return window.__win95IdiomaAmpliado.icq(String(s));}catch(e){}
+  return s;
+}
+function setStatus(s){
+  var el=qs('#icqSt'); el.textContent=icqTextoIdioma(s);
+  el.__icqOriginal=s==null?s:String(s); el.__icqMostrado=el.textContent;
+}
+window.addEventListener('admira:languagechange',function(){
+  setTimeout(function(){
+    var el=qs('#icqSt');
+    if(el&&el.__icqOriginal!=null&&(el.textContent===el.__icqMostrado)){
+      var A=window.__win95IdiomaAmpliado;
+      var t=A&&A.icq?A.icq(el.__icqOriginal):el.__icqOriginal;
+      el.textContent=t;el.__icqMostrado=el.textContent;
+    }
+  },40);
+});
+new MutationObserver(function(){
+  var el=qs('#icqSt');
+  if(!el||el.__icqOriginal==null)return;
+  var t=window.__win95IdiomaAmpliado&&window.__win95IdiomaAmpliado.icq?window.__win95IdiomaAmpliado.icq(el.__icqOriginal):el.__icqOriginal;
+  if(el.textContent===el.__icqMostrado){el.textContent=t;el.__icqMostrado=el.textContent;}
+}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 function addMsg(name,text,cls,auto){
   net(cls==='me'?'tx':'rx');
   var d=document.createElement('div'); d.className='im';
@@ -11279,7 +11304,10 @@ async function choose(o){
 // La sesión personal se verifica en Cloudflare; el visor comparte el origen y nunca accede a la red local.
 var ICQ_LIVE_URL='/icqgram-live/', ICQ_LIVE_API='/api/win95/icqgram-live/', ICQ_LIVE_PREF='icqgram.live.prefiereLegacy', ICQ_LIVE_ESPERA=15000;
 var icqLiveGen=0, icqLiveRelojVisor=null;
-function icqLiveIdioma(){ try{ return (localStorage.getItem('admira-idioma')||document.documentElement.lang||'es').slice(0,2)==='en'?'en':'es'; }catch(e){ return 'es'; } }
+function icqLiveIdioma(){
+  try{ if(window.AdmiraIdioma&&typeof window.AdmiraIdioma.lang==='function') return window.AdmiraIdioma.lang()==='en'?'en':'es'; }catch(e){}
+  try{ return (document.documentElement.lang||localStorage.getItem('admira-idioma')||'es').slice(0,2)==='en'?'en':'es'; }catch(e){ return 'es'; }
+}
 function icqLiveTraducir(){
   var en=icqLiveIdioma()==='en', textos={
     icqLiveTitulo:['Telegram personal','Personal Telegram'],
@@ -11295,6 +11323,7 @@ function icqLiveTraducir(){
   };
   Object.keys(textos).forEach(function(id){ var n=qs('#'+id); if(n) n.textContent=textos[id][en?1:0]; });
   var frame=qs('#icqLiveView iframe');
+  if(frame){ var tituloLive=en?'Personal Telegram · read and reply':'Telegram personal · leer y responder'; if(frame.title!==tituloLive)frame.title=tituloLive; }
   if(frame&&frame.contentWindow&&typeof frame.contentWindow.postMessage==='function') frame.contentWindow.postMessage({type:'icqgram-live:language',lang:en?'en':'es'},window.location.origin);
 }
 function icqLivePrefiereLegacy(){ try{ return localStorage.getItem(ICQ_LIVE_PREF)==='1'; }catch(e){ return false; } }
@@ -11383,6 +11412,7 @@ function wireIcqLive(){
   });
   window.addEventListener('storage',function(e){ if(e.key==='admira-idioma') icqLiveTraducir(); });
   window.addEventListener('admira:idioma',icqLiveTraducir);
+  window.addEventListener('admira:languagechange',function(){setTimeout(icqLiveTraducir,40);});
   window.addEventListener('pagehide',icqLiveFold);
   document.addEventListener('visibilitychange',function(){ if(document.hidden) icqLiveFold(); });
   if(typeof MutationObserver==='function') new MutationObserver(icqLiveTraducir).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});

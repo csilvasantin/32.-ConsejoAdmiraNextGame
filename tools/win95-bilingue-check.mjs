@@ -54,6 +54,7 @@ const server = http.createServer((req, res) => {
     if (u.pathname === '/puerta/estado') return json({ok:true, tipo:'persona'});
     if (u.pathname.startsWith('/puerta/')) return json({ok:true});
     if (u.pathname === '/api/win95/emision') return json({ok:true, tags:[{tag:'win95',piezas:[PIEZA],total:1}], playlist:[PIEZA]});
+    if ((u.pathname.startsWith('/api/chat/') || u.pathname.startsWith('/api/win95/icqgram-live/')) && icqApi(u, req, json)) return;
     if (u.pathname.startsWith('/api/') || u.pathname.startsWith('/stockproxy/')) return json({ok:false},404);
     let p = decodeURIComponent(u.pathname);
     if (/^\/(win95|windows95)\/?$/.test(p)) p='/windows95/index.html';
@@ -160,7 +161,8 @@ async function newPage() {
     await call('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:keyCode,nativeVirtualKeyCode:keyCode,...(key==='Enter'?{text:'\r'}:{})});
     await call('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:keyCode,nativeVirtualKeyCode:keyCode});
   }
-  return {call,evaluate,key};
+  async function close(){listeners.delete(sessionId);try{await send('Target.disposeBrowserContext',{browserContextId});}catch(_){}}
+  return {call,evaluate,key,close};
 }
 // Recorre también ventanas ocultas, shadow DOM e iframes locales.
 // Solo omite la copia alternativa, permanentemente oculta, de textos duplicados ES/EN.
@@ -479,12 +481,292 @@ async function runRoute(route,initial) {
   }
   return {route,records,windows:[...windows],openWindows,items:items.map(x=>x.name),pairs,errors};
 }
+// ICQGram real con datos simulados. El servidor de esta prueba nunca reenvía peticiones.
+const ICQ_FIX = { login: false, fail: false, liveLogin: false };
+function icqApi(u, req, json) {
+  if (!u.pathname.startsWith('/api/chat/') && !u.pathname.startsWith('/api/win95/icqgram-live/')) return false;
+  const now = new Date().toISOString();
+  const action = async () => {
+    let body = {};
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    try { body = JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch (_) {}
+    const p = u.pathname;
+    if (p === '/api/chat/sesion') return json({ok:true,exp:Date.now()+86400000,nombre:'Carlos'});
+    if (p === '/api/chat/sala-comun') {
+      if (req.method === 'POST') {
+        if (ICQ_FIX.fail) return json({ok:false},500);
+        return json({ok:true,id:'c:gate',entregados:2,total:2,tema:{para:'Leyendas y Actuales'}});
+      }
+      if (ICQ_FIX.fail) return json({ok:false},500);
+      if (ICQ_FIX.empty) return json({ok:true,mensajes:[],bandeja:'ok'});
+      return json({ok:true,bandeja:'ok',mensajes:[
+        {id:'c:gate1',tipo:'carlos',de:'Carlos Silva',de_bando:'carlos',para:'Leyendas y Actuales',para_bando:'ambos',texto:'OK 1',ts:new Date(Date.now()-90000000).toISOString(),hora:'08:05',entrega:'entregado',entregas:[{persona:'huang',entrega:'entregado',encargo:101,encargo_estado:'done'}]},
+        {id:'r:gate2',tipo:'respuesta',de:'Jensen Huang',persona:'huang',de_bando:'actuales',para:'Carlos Silva',texto:'OK 2',ts:now,hora:'09:00',responde_a:'c:gate1'},
+        {id:'b:gate3',tipo:'consejeros',de:'Steve Jobs',de_bando:'leyendas',para:'Elon Musk',para_bando:'actuales',texto:'OK 3',ts:now,hora:'09:01'}
+      ]});
+    }
+    if (p === '/api/chat/hilo') {
+      const per=u.searchParams.get('persona')||'huang';
+      if(ICQ_FIX.empty)return json({ok:true,persona:per,turnos:[]});
+      return json({ok:true,persona:per,turnos:[
+        {id:'hgate1',rol:'carlos',texto:'OK 4',ts:now,hora:'09:00',entrega:'entregado',encargo:90,encargo_estado:'done',autor_nombre:'Carlos Silva'},
+        {id:'hgate2',rol:'carlos',texto:'OK 5',ts:now,hora:'09:01',entrega:'entregado',encargo:91,encargo_estado:'ack',autor_nombre:'Carlos Silva'},
+        {id:'hgate3',rol:per,texto:'OK 6',ts:now,hora:'09:02'}
+      ]});
+    }
+    if (p === '/api/chat/enviar') {
+      if(ICQ_FIX.fail)return json({ok:false},500);
+      return json({ok:true,turno:{id:String(body.msg_id||'gate'),entrega:'entregado',encargo:200}},201);
+    }
+    if (p === '/api/chat/icqgram-archivo') {
+      if(ICQ_FIX.fail)return json({ok:false},500);
+      return json({ok:true,adjunto:{id:'a'.repeat(24),nombre:'test.png',tipo:'image/png',clase:'imagen',bytes:100}});
+    }
+    if (p === '/api/chat/icqgram-meta') {
+      if(u.searchParams.get('resumen')==='1')return json({ok:true,chats:{}});
+      return json({ok:true,meta:{respuestas:{},reacciones:{},editados:{},borrados:{},fijado:null,leido_ts:null}});
+    }
+    if(p==='/api/win95/icqgram-live/status')return json({ok:true,cloud:true,authorized:true,stage:'ready',configured:true});
+    if(p==='/api/win95/icqgram-live/dialogs')return json({ok:true,search:false,dialogs:[{id:'1',title:'Alex',name:'Alex',type:'user',date:now}]});
+    if(p==='/api/win95/icqgram-live/messages')return json({ok:true,messages:[
+      {id:'1',text:'OK 7',date:now,out:false,sender:'Alex'},
+      {id:'2',text:'OK 8',date:now,out:true,sender:'Carlos',replyTo:1}
+    ]});
+    return json({ok:true});
+  };
+  action().catch(()=>{try{json({ok:false},500);}catch(_){}});
+  return true;
+}
+
+// Captura inmediata del estado actual, independiente de los nodos que desaparecen después.
+function icqSnapshot(origin) {
+  const out=[],I=window.IcqgramIdioma;
+  const add=(v,where)=>{const t=String(v||'').replace(/\s+/g,' ').trim();if(t&&/\p{L}/u.test(t))out.push({t,where,origin});};
+  const loc=e=>{
+    const w=e.closest?.('#icq,#icqc,#icqLegacyW');
+    let s=e.tagName.toLowerCase();
+    if(e.id)s+='#'+e.id;else if(typeof e.className==='string'&&e.className.trim())s+='.'+e.className.trim().split(/\s+/).slice(0,2).join('.');
+    return (w&&w!==e?'#'+w.id+' ':'')+s;
+  };
+  function visit(doc,prefix) {
+    if(!doc||!doc.body)return;
+    const tw=doc.createTreeWalker(doc.body,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+    let n;
+    while((n=tw.nextNode())){
+      const e=n.nodeType===3?n.parentElement:n;
+      if(!e)continue;
+      if(n.nodeType===1&&n.tagName==='IFRAME'){
+        try{if(n.contentDocument&&/^\/icqgram-live\//.test(n.contentDocument.location.pathname))visit(n.contentDocument,'iframe /icqgram-live/ ');}catch(_){}
+      }
+      const scoped=I?I.ambito(e):!!e.closest('#icq,#icqc,#icqLegacyW');
+      if(!scoped)continue;
+      if(n.nodeType===3){
+        if(/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/.test(e.tagName))continue;
+        if(I&&I.contenido(e,n))continue;
+        add(n.nodeValue,prefix+loc(e));
+      }else if(n.nodeType===1){
+        for(const a of ['title','aria-label','placeholder','alt']){
+          if(!n.hasAttribute(a))continue;
+          // Nombres de ficheros y títulos de personas son datos, no rótulos traducibles.
+          if((a==='alt'||a==='title')&&e.matches('.icqtg-media,img.icqtg-media,#icqHist .im img.sala-cara,#icqHist .im a img,#items img,.icqtg-previa img,.sala-cara'))continue;
+          if(e.closest('#items button.chat,#icqHist .iq2-cita-msg,.icqtg-previa-info,.icqtg-ficha-info'))continue;
+          add(n.getAttribute(a),prefix+loc(e)+' @'+a);
+        }
+      }
+    }
+  }
+  visit(document,'');
+  const dialogs=(window.__icqDialogs||[]).splice(0);
+  for(const d of dialogs)add(d,'ICQGram @dialog');
+  return out;
+}
+
+async function runIcq(route,initial) {
+  const page=await newPage();
+  const records=[],pairs=[],covered=[];
+  let current=route+' ('+initial+') · ICQGram';
+  const snap=async()=>{await sleep(450);records.push(...await page.evaluate(icqSnapshot,current));};
+  const wait=async(fn,label,...a)=>{
+    for(let i=0;i<60;i++){try{if(await page.evaluate(fn,...a))return;}catch(_){}await sleep(100);}
+    throw new Error(current+': no se pudo abrir o comprobar '+label+'.');
+  };
+  const open=async(kind)=>{
+    current=route+' ('+initial+') · ICQGram '+kind;
+    await page.evaluate(async kind=>{
+      const g=window.__bilingueGate;
+      g.get('closeChat')();
+      g.get('openIcq')(true);
+      if(kind==='Sala común')g.get('openSalaChat')('consejo');
+      else if(kind==='DeepAgents')g.get('openSalaChat')('deepagents');
+      else if(kind==='1:1')g.get('salaPrivadaAbrir')('huang');
+      else if(kind==='1:1 sin mensajes')g.get('salaPrivadaAbrir')('ive');
+    },kind);
+    await wait(kind=>{
+      const a=window.IcqgramInternosPuente?.actual();
+      if(!a)return false;
+      if(kind==='1:1')return a.tipo==='hilo'&&a.persona==='huang';
+      if(kind==='1:1 sin mensajes')return a.persona==='ive';
+      return a.tipo==='sala'&&!a.persona;
+    },'la conversación',kind);
+    await wait(()=>!!document.querySelector('#icqTgBarra'),'la barra de adjuntos');
+    await sleep(800);
+    await snap();
+  };
+  const attach=async()=>{
+    await wait(()=>!!document.querySelector('#icqTgBarra .icqtg-file'),'el selector de archivos');
+    await page.evaluate(async()=>{
+      const blob=await (await fetch('/windows95/icqgram-stickers/admirito.png')).blob();
+      const input=document.querySelector('#icqTgBarra .icqtg-file'),dt=new DataTransfer();
+      dt.items.add(new File([blob],'test.png',{type:'image/png'}));
+      input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    await wait(()=>!!document.querySelector('#icqTgPrevia'),'la vista previa del adjunto');
+    await snap();
+  };
+  try {
+    await page.call('Page.navigate',{url:BASE+route});
+    await wait(()=>!!(window.__bilingueGate&&document.querySelector('#start')&&document.readyState!=='loading'),route);
+    await sleep(1800);
+    await page.evaluate(async()=>{
+      const g=window.__bilingueGate;
+      if(!window.ChatHiloClient)await new Promise((resolve,reject)=>{
+        const s=document.createElement('script');s.src='/assets/chat-hilo-client.js';s.onload=resolve;s.onerror=()=>reject(new Error('No se cargó el cliente de ICQGram.'));document.head.appendChild(s);
+      });
+      const C=window.ChatHiloClient;
+      if(!await C.comprobarSesion())throw new Error('No se inició la sesión simulada de ICQGram.');
+      if(g.get('MODE')!=='interactive')g.get('takeOver')();
+      g.get('ICQG').on=true;
+      g.get('ICQG').yo='Carlos';
+      window.__icqDialogs=[];
+      const hook=win=>{
+        for(const k of ['alert','confirm','prompt'])win[k]=function(t){window.__icqDialogs.push(String(t||''));return k==='prompt'?null:false;};
+      };
+      hook(window);
+      g.get('openIcq')(true);
+      g.get('renderContacts')();
+    });
+    current=route+' ('+initial+') · ICQGram contactos';
+    await snap();
+    for(const kind of ['Sala común','DeepAgents','1:1','1:1 sin mensajes']){
+      await open(kind);
+      for(const panel of ['emoji','gif','sticker']){
+        await page.evaluate(panel=>document.querySelector('#icqTgBarra .icqtg-'+panel)?.click(),panel);
+        await snap();
+      }
+      await page.evaluate(()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+      await page.evaluate(()=>document.querySelectorAll('#icqc .icqtg-panel').forEach(p=>p.remove()));
+      if(kind==='1:1'){
+        const aviso=await page.evaluate(()=>document.querySelector('#salaPrivAviso')?.textContent.trim()||'');
+        if(!aviso.startsWith(initial==='en'?'Private conversation with ':'Conversación privada con '))throw new Error(current+': aviso de conversación privada ausente o sin traducir: '+aviso);
+      }
+      await attach();
+      await page.evaluate(()=>{document.querySelector('#icqSend').click();});
+      await sleep(650);await snap();
+      await page.evaluate(()=>{document.querySelector('#icqTgPrevia .icqtg-quitar')?.click();const i=document.querySelector('#icqReal');if(i)i.value='';});
+      covered.push(kind);
+    }
+    await open('DeepAgents');
+    // Estados y avisos literales de las rutas que no se provocan con los chats simulados.
+    await page.evaluate(async list=>{
+      // Capturar también el estado inmediato que produce setStatus.
+      const box=document.createElement('div');box.id='icqGateAvisos';box.hidden=true;
+      document.querySelector('#icqc').appendChild(box);
+      for(const t of list){
+        window.IcqgramInternosPuente.estado(t);
+        const direct=document.createElement('div');direct.textContent=document.querySelector('#icqSt').textContent;box.appendChild(direct);
+        const n=document.createElement('div');n.textContent=t;box.appendChild(n);
+      }
+    },icqStaticTexts());
+    current=route+' ('+initial+') · ICQGram avisos dinámicos';
+    await snap();
+    await page.evaluate(()=>{
+      document.querySelector('#icqGateAvisos')?.remove();
+      const g=window.__bilingueGate;
+      g.get('msgBox')('ICQGram',g.get('CONSEJO')[8].name+' (Actuales) no tiene línea directa todavía.\nAún no existe su hilo en admira.live/chat/ive.','info');
+    });
+    await snap();
+    await page.evaluate(()=>{
+      for(const d of document.querySelectorAll('.win.dlg'))if(d.querySelector('.tb .t')?.textContent==='ICQGram')d.querySelector('.x.gap')?.click();
+    });
+
+    current=route+' ('+initial+') · ICQGram Live';
+    await page.evaluate(()=>{
+      const g=window.__bilingueGate;g.get('openIcq')(true);g.get('renderContacts')();
+      const body=document.querySelector('#icqLiveBody');
+      if(body.hidden)document.querySelector('#icqLiveToggle').click();
+      document.querySelector('#icqLiveConnect').click();
+    });
+    await wait(()=>!!document.querySelector('#icqLiveView iframe')?.contentDocument?.querySelector('#items button.chat'),'Live');
+    await snap();
+    await page.evaluate(()=>{
+      const w=document.querySelector('#icqLiveView iframe').contentWindow;
+      w.confirm=t=>{window.__icqDialogs.push(String(t||''));return false;};
+      w.alert=t=>{window.__icqDialogs.push(String(t||''));};
+      w.document.querySelector('#items button.chat').click();
+    });
+    await wait(()=>{const d=document.querySelector('#icqLiveView iframe')?.contentDocument;return d&&!d.querySelector('#composer').hidden;},'el chat de Live');
+    await snap();
+    await page.evaluate(()=>{
+      const d=document.querySelector('#icqLiveView iframe').contentDocument;
+      [...d.querySelectorAll('#items article button')].find(b=>!b.className)?.click();
+      d.querySelector('#draft').value='OK';
+      d.querySelector('#submit').click();
+    });
+    await snap();
+    await page.evaluate(()=>{
+      const d=document.querySelector('#icqLiveView iframe').contentDocument;
+      d.querySelector('#cancel').click();d.querySelector('#draft').value='';
+      d.querySelector('#liveTgBarra .icqtg-sticker').click();
+      d.querySelector('.icqtg-stickers button').click();
+    });
+    await wait(()=>!!document.querySelector('#icqLiveView iframe')?.contentDocument?.querySelector('.icqtg-previa'),'el adjunto de Live');
+    await snap();
+    await page.evaluate(()=>document.querySelector('#icqLiveView iframe').contentDocument.querySelector('#submit').click());
+    await snap();
+    covered.push('Live');
+
+    const other=initial==='es'?'en':'es';
+    for(const lang of [other,initial]){
+      await switchRun(page,lang);
+      current=route+' → Ejecutar '+(lang==='es'?'win95':'windows95')+' ('+lang+') · ICQGram Live';
+      await snap();
+      await page.evaluate(()=>{window.__bilingueGate.get('openIcq')(true);window.__bilingueGate.get('openSalaChat')('consejo');window.__bilingueGate.get('salaPrivadaAbrir')('huang');});
+      current=route+' → Ejecutar '+(lang==='es'?'win95':'windows95')+' ('+lang+') · ICQGram 1:1';
+      await sleep(600);await snap();
+      await page.evaluate(()=>document.querySelector('#icqTgBarra .icqtg-gif')?.click());
+      await snap();
+    }
+    if(!covered.includes('Sala común')||!covered.includes('DeepAgents')||!covered.includes('1:1')||!covered.includes('Live'))throw new Error(route+': cobertura incompleta de ICQGram.');
+    const extra=await page.evaluate(()=>window.IcqgramIdioma?window.IcqgramIdioma.pares():[]);
+    pairs.push(...extra);
+    return {route,records,windows:[],openWindows:[],items:[],pairs,errors:[],icq:covered};
+  } finally { await page.close(); }
+}
+
+function icqStaticTexts() {
+  const out=new Set();
+  const unquote=s=>s.replace(/\\n/g,'\n').replace(/\\(['"\\])/g,'$1');
+  const sources=[HTML,...['windows95/icqgram-adjuntos-internos.js','windows95/icqgram-telegram-ui.js','icqgram-live/adjuntos.js'].map(f=>{
+    try{return fs.readFileSync(path.join(ROOT,f),'utf8');}catch(_){return '';}
+  })];
+  for(const src of sources){
+    for(const m of src.matchAll(/\b(?:setStatus|estado|feedback)\(\s*(['"])((?:\\.|(?!\1)[^\\\n])*)\1\s*\)/g)){
+      const t=unquote(m[2]);if(/\p{L}/u.test(t))out.add(t);
+    }
+  }
+  return [...out];
+}
+
+
 function words(list) {
   return new RegExp('(?<![\\p{L}\\p{N}_])(?:'+list.split(/\s+/).filter(Boolean).join('|')+')(?![\\p{L}\\p{N}_])','iu');
 }
 const ES=words('el la los las de del para por con una unos unas este esta estos estas abrir cerrar buscar guardar enviar ventana ventanas escritorio pantalla pantallas archivo archivos sin se su sus al es que hay ya como más ver nuevo nueva nuevos nuevas ayer hoy todos todas cancion canciones lista modo equipo equipos reinicio volver cargando enviando esperando ninguno ninguna siguiente anterior reproducir ayuda ejecutar inicio apagado conectado conectada desconectado misiones documentos configuración cancelar aceptar mostrar ocultar eliminar borrar quitar agregar añadir seleccionar selecciona pulsa ahora cada todavía contenido contenidos mensaje mensajes usuario usuarios cambiar crear editar copiar pegar cortar restaurar maximizar minimizar salir desactivado activado desde hasta entre cuando pero también puedes esto aquí lunes martes miércoles jueves viernes sábado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre');
 const ES_ACCENT=/[áéíóúñ¿¡]/i;
 const EN=words('the this that these those with without from your you please is are was were and of for to not open close save search send cancel delete remove settings loading waiting show hide back next previous retry play pause stop new file files folder folders window windows screen desktop download upload today yesterday help run start my all none unknown connected disconnected click choose select selected enable enabled disabled edit copy paste cut view go home inbox outbox refresh reload reset restore maximize minimize fullscreen mute unmute playlist details items more less create add failed unavailable available ready done could cannot will have has been when where what which how there here into only before after each every other now then by off out');
+
+const ES_ICQ=words('sala común privada privado privadas privados adjunto adjuntos adjunta adjuntas consejero consejeros consejera recibir recibido respondido entregado entregada enviado enviada enviando subiendo subir listo lista fija fijado pestaña pestañas quitar quita leyendas leyenda actuales datos línea linea todavía leer leídos noleídos abiertos distintos usados usado queda gracias volver detrás aviso avisos escritura escribe puede pudo pueden puedes inicia sesión sesiones cuenta cuentas conectando conexión desconectar actualiza actualizando comprobar comprobando espera esperando elegir elige todos todas ninguno ningunos algunos algún alguna según sólo así demasiado anterior siguientes ninguna ningún fichero ficheros imagen imágenes voz grabar grabando nota notas enlace enlaces pedidos pedido equipos equipo móvil teléfono contraseña código inicio cerrada cerrar cerrado cerrando habla hablar autores autor destinatario destino envía envíes envie haz prueba reintenta reintentar borrado borrar seleccionado muestra ver aquí ahí allí también nunca siempre cada otro otra otros otras sus mis tu tus nuestro nuestra nos les del pero ni desconocido desconocida reintentando reabrir mostrando adjuntar adjuntado guardado guardada guardados copiado copiar descargar descarga descargando respuesta respuestas conversación conversaciones texto avanza reenviado reenviar editado editar eliminado eliminando reaccionar reacción visto vistas última último últimas últimos respondió grabación micrófono cancelado cancelada falló fallo correctamente nuevos nuevo nueva nuevas borrador tamaño máximo máxima mínimo disponible disponibles');
 
 function escapeRe(s){return s.replace(/[.*+?^$|()[\]\\{}]/g,'\\$&').replace(/\$/g,'\\$');}
 const exact=new Set(), patterns=[], phrases=[];
@@ -529,7 +811,7 @@ function classify(rec,dicts){
   for(const p of phraseRes){if((!p.lang||p.lang===lang)&&(!p.where||new RegExp(p.where,'u').test(rec.where)))s=s.replace(p.re,' ');}
   s=s.replace(/\s+/g,' ').trim();
   if(!s||!/\p{L}/u.test(s))return {allowed:true};
-  const detected=lang==='en'?(ES_ACCENT.test(s)||ES.test(s)):EN.test(s);
+  const detected=lang==='en'?(ES_ACCENT.test(s)||ES.test(s)||(rec.origin.includes(' · ICQGram')&&ES_ICQ.test(s))):EN.test(s);
   if(dictHit||detected)return {fail:true,lang,reason:dictHit?'diccionario':'idioma'};
   return {};
 }
@@ -537,8 +819,10 @@ function classify(rec,dicts){
 async function main(){
   try{
     await launch();
-    const results=await Promise.all([runRoute('/win95/','es'),runRoute('/windows95/','en')]);
-    for(const r of results){
+    const results=await Promise.all([runRoute('/win95/','es'),runRoute('/windows95/','en'),runIcq('/win95/','es'),runIcq('/windows95/','en')]);
+    const icq=results.filter(r=>r.icq);
+
+    for(const r of results.filter(r=>!r.icq)){
       const help=r.records.filter(e=>e.where.startsWith('iframe /help/')&&e.where!=='iframe /help/ html @document.title');
       const contents=help.filter(e=>/#comandos|#consejeros/.test(e.where));
       if(contents.length<50)throw new Error(r.route+': no se pudo leer la ayuda integrada /help/; cobertura incompleta.');
@@ -569,7 +853,7 @@ async function main(){
     }
     const windows=new Set(results.flatMap(r=>r.openWindows));
     const seconds=((Date.now()-START)/1000).toFixed(1);
-    const summary={seconds:Number(seconds),windows:windows.size,applications:results[0].items.length,uniqueStrings:unique.size,checked};
+    const summary={seconds:Number(seconds),windows:windows.size,applications:results[0].items.length,uniqueStrings:unique.size,checked,icq:results.filter(r=>r.icq).map(r=>({route:r.route,covered:r.icq,records:r.records.length}))};
     if(arg('--report'))fs.writeFileSync(arg('--report'),JSON.stringify({summary,failures:[...failures.values()],results:results.map(({pairs,...r})=>r),pairs:results[0].pairs},null,1));
     console.log('Win95 ES/EN: '+windows.size+' ventanas, '+results[0].items.length+' aperturas por ruta, '+unique.size+' textos únicos por idioma, '+checked+' comprobaciones, '+seconds+' s.');
     if(failures.size){
@@ -581,6 +865,7 @@ async function main(){
       return 1;
     }
     if(!windows.size||!checked)throw new Error('La comprobación no encontró ventanas o textos.');
+    console.log('✓ ICQGram comprobado en español, inglés y tras cambiar de idioma: Sala común, DeepAgents, 1:1 y Live.');
     console.log('✓ Win95 está completo en español y en inglés.');
     return 0;
   }catch(e){

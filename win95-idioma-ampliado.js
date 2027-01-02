@@ -2,6 +2,16 @@
    El protector de pantalla pertenece a Mira y queda fuera de este módulo. */
 (function () {
   var D = {
+  "Encender todos": "Turn all on",
+  "Redimensionar": "Resize",
+  "Actuales": "Current",
+  "Leyendas": "Legends",
+  "Conectando…": "Connecting…",
+  "Leyendas ↔ Actuales - ICQGram": "Legends ↔ Current - ICQGram",
+  "Leyendas ↔ Actuales - Sala común de ICQGram": "Legends ↔ Current - ICQGram common room",
+  "Leyendas ↔ Actuales": "Legends ↔ Current",
+  "DeepAgents - Grupo de ICQGram": "DeepAgents - ICQGram group",
+  "estado desconocido": "unknown status",
   "Adjunto listo · escribe un mensaje (opcional) y pulsa Enviar": "Attachment ready · write a message (optional) and press Send",
   "Entra con tu cuenta de admira.live para adjuntar ficheros": "Sign in to admira.live to attach files",
   "Abre un chat de la sala o de un consejero para adjuntar": "Open the common room or a councillor chat to attach files",
@@ -1146,6 +1156,34 @@
     var t=null;
     var ayuda=false;
     try{ayuda=e&&e.ownerDocument!==document&&e.ownerDocument.location.pathname==='/help/';}catch(_){}
+    try{
+      if(window.IcqgramIdioma&&e&&window.IcqgramIdioma.ambito(e)){
+        if(lang==='en'){
+          var icq=window.IcqgramIdioma.en(original.trim().indexOf('\n')>=0?original.trim():core,e);
+          if(icq!=null&&icq!==core){
+            if(core.indexOf(' · ')>=0&&original.indexOf('\n')<0){
+              var partesIcq=core.split(' · ');
+              icq=partesIcq.map(function(parte){
+                var ti=window.IcqgramIdioma.en(parte,e);
+                if(ti==null)ti=ingles(parte);
+                return ti==null?parte:ti;
+              }).join(' · ');
+              // Los patrones que abarcan varios segmentos tienen prioridad.
+              var globalIcq=window.IcqgramIdioma.exacto(core);
+              if(globalIcq!=null){
+                var finalesIcq=globalIcq.split(' · '),parcialesIcq=icq.split(' · ');
+                if(finalesIcq.length===partesIcq.length&&parcialesIcq.length===partesIcq.length){
+                  icq=finalesIcq.map(function(v,i){return v===partesIcq[i]?parcialesIcq[i]:v;}).join(' · ');
+                }else icq=globalIcq;
+              }
+            }
+            if(tiene(D,core)&&!e.closest('.who,.icqtg-cita'))icq=D[core];
+            var valorIcq=m[1]+icq+m[3];
+            return {record:{from:original,to:valorIcq,lang:lang},value:valorIcq};
+          }
+        }
+      }
+    }catch(_){}
     if(lang==='en'){
       if(ayuda&&e.closest&&e.closest('.es')){
         var originalAyuda=(r&&v===r.to)?r.from:v;
@@ -1159,6 +1197,7 @@
       if(t==null&&tiene(E,original.trim()))t=original.trim();
     }else{
       t=ayuda&&tiene(H,core)?H[core]:castellano(core);
+      if(t==null&&!ayuda&&window.IcqgramIdioma&&e&&window.IcqgramIdioma.ambito(e))t=window.IcqgramIdioma.es(core,e);
     }
     var value=t==null?original:m[1]+t+m[3];
     return {record:value!==original?{from:original,to:value,lang:lang}:null,value:value};
@@ -1188,7 +1227,9 @@
   function traducirTextoFuente(s){
     s=String(s==null?'':s);
     var lang=idioma();
-    var t=lang==='en'?ingles(s):castellano(s);
+    var t=null;
+    if(lang==='en'&&window.IcqgramIdioma&&arguments.length>1&&arguments[1]==='icq')t=window.IcqgramIdioma.en(s);
+    if(t==null)t=lang==='en'?ingles(s):castellano(s);
     if(t==null&&lang==='es'){
       var veo=s.match(/^I see you have «(.+)» open\. If you need anything, I'm here\.$/);
       if(veo){
@@ -1200,6 +1241,7 @@
     return t==null?s:t;
   }
   comprobar.traducir=traducirTextoFuente;
+  comprobar.icq=function(s){try{return traducirTextoFuente(s,'icq');}catch(_){return s;}};
   comprobar.globoOriginal=null;
 
   function sincronizar(d,lang){
@@ -1241,6 +1283,10 @@
         var e=n.parentElement;
         if(e&&!excluido(e,false)){
           var v=n.nodeValue;
+          if(window.IcqgramIdioma&&window.IcqgramIdioma.ambito(e)&&window.IcqgramIdioma.contenido(e,n)){
+            var recIcq=nodos.get(n);
+            if(!(recIcq&&v===recIcq.to))v='';
+          }
           if(v&&v.length<5000&&/\p{L}/u.test(v)){
             var res=transformar(nodos.get(n),v,lang,e);
             if(res.record)nodos.set(n,res.record);else nodos.delete(n);
@@ -1271,7 +1317,7 @@
           }
           try{
             var fd=n.contentDocument;
-            if(fd&&fd.documentElement&&fd.body&&fd!==document&&fd.location.href!=='about:blank'&&!n.closest(PROTECTOR)&&!/screensaver|salvapantallas/i.test(fd.location.pathname)){
+            if(fd&&fd.documentElement&&fd.body&&fd!==document&&fd.location.href!=='about:blank'&&!n.closest(PROTECTOR)&&!/screensaver|salvapantallas/i.test(fd.location.pathname)&&!(window.IcqgramIdioma&&/^\/icqgram-live(?:\/|$)/.test(fd.location.pathname))){
               sincronizar(fd,lang);
               observar(fd);
               titulo(fd,lang);
@@ -1321,6 +1367,10 @@
             var e=n.parentElement;
             if(e&&!excluido(e,false)){
               var v=n.nodeValue;
+              if(window.IcqgramIdioma&&window.IcqgramIdioma.ambito(e)&&window.IcqgramIdioma.contenido(e,n)){
+            var recIcq=nodos.get(n);
+            if(!(recIcq&&v===recIcq.to))v='';
+          }
               if(v&&v.length<5000&&/\p{L}/u.test(v)){
                 var res=transformar(nodos.get(n),v,lang,e);
                 if(res.record)nodos.set(n,res.record);else nodos.delete(n);

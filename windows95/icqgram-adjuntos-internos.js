@@ -13,6 +13,11 @@
     try { return !!(window.AdmiraIdioma && window.AdmiraIdioma.lang && window.AdmiraIdioma.lang() === 'en'); } catch (e) { return false; }
   }
   function estado(t) {
+    var A = window.__win95IdiomaAmpliado;
+    if (A && A.icq) {
+      if (puente() && P.estado) P.estado(A.icq(String(t || '')));
+      return;
+    }
     if (enIngles()) {
       t = String(t || '');
       if (t.indexOf('Adjunto enviado · ') === 0) t = 'Attachment sent · ' + t.substring('Adjunto enviado · '.length);

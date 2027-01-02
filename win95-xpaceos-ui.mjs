@@ -21,7 +21,7 @@ import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.m
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
 import * as D from "./win95-xpaceos-lib.mjs?v=20270102-foldphones";
 import { screensaverDe } from "./win95-xpaceos-screensaver.mjs?v=20261231-ss1";
-import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261231-ss1";
+import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20270102-despertar1";
 import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
 import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-renombrar1";
 import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261229-mando1";

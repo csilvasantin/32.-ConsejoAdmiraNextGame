@@ -1,4 +1,5 @@
 /** Plano y tabla del Xpacio Mix: un escritorio con el MBP14 en el centro y los Fold a ambos lados. */
+import { montarDespertar } from "./win95-xpaceos-despertar-ui.mjs?v=20270102-despertar1";
 import { dispositivoMix, API_MIX } from "./win95-xpaceos-mix.mjs";
 import { columnas } from "./win95-xpaceos-hoja.mjs?v=20261230-audio1";
 import { consultarEmision } from "./win95-xpaceos-emision.mjs?v=20261229-mando1";
@@ -82,6 +83,7 @@ function cartel(e, p) {
 }
 
 export function pintarMix(cuerpo, d, v) {
+  if (d.xpace === "mix") montarDespertar(cuerpo);
   estilos();
   const p = v?.ctx?.activo?.id === "mix" ? v.planeta : null;
   const area = cuerpo.querySelector('[data-xo="area"]');
@@ -122,6 +124,7 @@ export function pintarMix(cuerpo, d, v) {
         if (nom.textContent !== corto) nom.textContent = corto;
       }
       if (nom) nom.hidden = caja.clientHeight < 34;
+      info.hidden = m.tipo === "movil" ? (caja.clientHeight < 150 || caja.clientWidth < 110) : caja.clientHeight < 85;
       caja.dataset.estado = st.codigo === "en-linea" ? "conectado" : st.codigo === "fuera" ? "desconectado" : "desconocido";
       caja.title = [e.nombre, "Mix", st.texto, x?.titulo, agentes].filter(Boolean).join(" · ");
     }

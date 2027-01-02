@@ -73,8 +73,70 @@ if (!('serviceWorker' in navigator)) return;
     return w > 0 && h > 0 ? w * h : 0;
   }
 
+  function pantallaPequena() {
+    var etapa = document.getElementById('stage');
+    var r = etapa ? etapa.getBoundingClientRect() : null;
+    return window.innerWidth <= 900 || window.innerHeight <= 520 || !!(r && r.width && (r.width <= 900 || r.height <= 520));
+  }
+  function logoTapado(d) {
+    if (!d) return false;
+    var a = d.getBoundingClientRect(), tapado = false;
+    document.querySelectorAll('#wall .art, #wall .art svg, #wall img').forEach(function (e) {
+      if (!visible(e)) return;
+      var b = e.getBoundingClientRect(), etapa = document.getElementById('stage');
+      if (etapa) {
+        var r = etapa.getBoundingClientRect();
+        if (b.width >= r.width * .85 && b.height >= r.height * .85) return;
+      }
+      if (area(a, b) > 0) tapado = true;
+    });
+    return tapado;
+  }
+
   // Busca un hueco dentro del escritorio que no tape iconos, ventanas, el logotipo ni otros avisos.
+  function colocarCompacto(d) {
+    var taskbar = document.getElementById('taskbar');
+    var tray = document.getElementById('tray');
+    var etapa = document.getElementById('stage');
+    var sr = etapa ? etapa.getBoundingClientRect() : null;
+    if (taskbar && etapa) {
+      var br = taskbar.getBoundingClientRect();
+      var auto = etapa.classList.contains('tb-auto') && !taskbar.classList.contains('tb-show');
+      var dentro = br.width > br.height && br.height > 0 && br.top < Math.min(window.innerHeight, sr.bottom) - 2 && br.top >= sr.top;
+      // Integrado en la barra de tareas no puede tapar el fondo de pantalla.
+      if ((dentro || auto) && getComputedStyle(taskbar).display !== 'none' && getComputedStyle(taskbar).display !== '') {
+        if (d.parentNode !== taskbar) {
+          if (tray && tray.parentNode === taskbar) taskbar.insertBefore(d, tray);
+          else taskbar.appendChild(d);
+        }
+        d.style.left = ''; d.style.top = ''; d.style.right = ''; d.style.bottom = ''; d.style.maxWidth = ''; d.style.width = '';
+        return;
+      }
+    }
+    if (d.parentNode !== document.body) document.body.appendChild(d);
+    d.style.width = Math.min(190, Math.max(100, (sr ? sr.width : window.innerWidth) - 12)) + 'px';
+    colocarEnEscritorio(d);
+  }
+
   function colocarLibre(d) {
+    if (d.id === 'win95-ui-descarga') {
+      var compacto = d.classList.contains('w95dl-compacto');
+      if (!compacto && pantallaPequena()) { pintarPanel(); return; }
+      if (compacto) {
+        if (!pantallaPequena() && !d._compactoForzado) { pintarPanel(); return; }
+        colocarCompacto(d); return;
+      }
+      colocarEnEscritorio(d);
+      if (logoTapado(d)) {
+        d._compactoForzado = true;
+        pintarPanel();
+      }
+      return;
+    }
+    colocarEnEscritorio(d);
+  }
+
+  function colocarEnEscritorio(d) {
     var etapa = document.getElementById('stage');
     if (!etapa) return;
     var r = etapa.getBoundingClientRect();
@@ -99,7 +161,7 @@ if (!('serviceWorker' in navigator)) return;
       if (!visible(e)) return;
       var q = e.getBoundingClientRect();
       // Un fondo personalizado puede ocupar toda la pantalla.
-      if (q.width < r.width * .85 || q.height < r.height * .85) obst.push({ r: q, peso: 12 });
+      if (q.width < r.width * .85 || q.height < r.height * .85) obst.push({ r: q, peso: 10000 });
     });
     document.querySelectorAll('#desk .win, #stage > .win, #trayAviso, #win95-ui-aviso, #win95-ui-descarga, #win95-ui-local').forEach(function (e) {
       if (e === d || !visible(e)) return;
@@ -170,7 +232,12 @@ if (!('serviceWorker' in navigator)) return;
     '#trayInterfaz{display:inline-flex;align-items:center;justify-content:center;margin-right:5px;width:16px;height:16px;background:#000;cursor:pointer;border:1px solid #808080;box-sizing:border-box}',
     '#trayInterfaz .w95dl-color{width:9px;height:11px;border:0}',
     '#trayInterfaz:focus-visible{outline:1px dotted #000}',
-    '.w95dl-botones{display:flex;justify-content:flex-end;gap:4px;margin-top:6px}'
+    '.w95dl-botones{display:flex;justify-content:flex-end;gap:4px;margin-top:6px}',
+    '#win95-ui-descarga.w95dl-compacto{display:flex;align-items:center;gap:4px;width:190px;height:22px;padding:1px 3px;border-width:1px;box-shadow:none;background:#000;color:#fff;font:10px/1 Tahoma,Arial,sans-serif;cursor:pointer;overflow:hidden;white-space:nowrap}',
+    '#taskbar>#win95-ui-descarga.w95dl-compacto{position:relative;left:auto!important;top:auto!important;flex:0 1 148px;width:148px;min-width:66px;margin:0 4px 0 0;align-self:center;z-index:1}',
+    '#win95-ui-descarga .w95dl-mini-barra{flex:1;min-width:18px;height:11px;margin:0;border:1px solid #808080;box-sizing:border-box}',
+    '#win95-ui-descarga .w95dl-mini-n{display:inline-flex;align-items:center;flex:none;font-variant-numeric:tabular-nums}',
+    '#win95-ui-descarga.w95dl-compacto:focus-visible{outline:1px dotted #fff;outline-offset:-2px}'
   ].join('\n');
 
   function leyenda(cuenta) {
@@ -215,9 +282,56 @@ if (!('serviceWorker' in navigator)) return;
       panel = el('div'); panel.id = 'win95-ui-descarga'; panel.setAttribute('role', 'status');
       document.body.appendChild(panel);
     }
+    if (ultimoId !== p.id) panel._compactoForzado = false;
     ultimoId = p.id;
     panel.style.visibility = 'visible';
     panel.textContent = '';
+
+    if (pantallaPequena() || panel._compactoForzado) {
+      var miniRojos = p.activo ? Math.min(p.descargando ? p.descargando.length : 0, Math.max(0, p.total - p.hechos)) : 0;
+      if (p.activo && !miniRojos && p.descargando && p.descargando.length) miniRojos = 1;
+      var mini = { descargada: p.hechos, descargando: miniRojos, pendiente: Math.max(0, p.total - p.hechos - miniRojos) };
+      var nombre = p.tipo === 'actualizacion' ? t('Descargando actualización', 'Downloading update') : t('Guardando la interfaz', 'Saving the interface');
+      if (!p.activo) nombre = p.fallidos ? t('Descarga incompleta', 'Download incomplete') : t('Interfaz descargada', 'Interface downloaded');
+      var sv = sello(p.version);
+      var descripcion = nombre + (sv ? ' · ' + sv : '') + ' — ' + p.hechos + ' / ' + p.total + ' ' + t('ficheros', 'files') +
+        ' — ' + nombreEstado('descargada') + ': ' + mini.descargada + ', ' + nombreEstado('descargando') + ': ' + mini.descargando +
+        ', ' + nombreEstado('pendiente') + ': ' + mini.pendiente + '. ' + t('Ver ficheros', 'View files');
+      panel.classList.add('w95dl-compacto');
+      panel.setAttribute('translate', 'no');
+      panel.title = descripcion;
+      panel.setAttribute('aria-label', descripcion);
+      panel.setAttribute('role', 'button');
+      panel.tabIndex = 0;
+      var mb = barraProgreso(mini, p.total);
+      mb.classList.add('w95dl-mini-barra');
+      // Los segmentos conservan un mínimo visible para distinguir los estados presentes.
+      Array.prototype.forEach.call(mb.children, function (seg) {
+        if (mini[seg.getAttribute('data-dl')] > 0) seg.style.minWidth = '3px';
+      });
+      panel.appendChild(mb);
+      ['descargada', 'descargando', 'pendiente'].forEach(function (estado) {
+        var n = el('span', 'w95dl-mini-n', String(mini[estado]));
+        n.setAttribute('data-dl', estado);
+        n.style.color = COLORES[estado];
+        n.title = nombreEstado(estado);
+        panel.appendChild(n);
+      });
+      panel.onclick = function (e) { e.stopPropagation(); abrir(); };
+      panel.onkeydown = function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); abrir(); }
+      };
+      colocarCompacto(panel);
+      return;
+    }
+    if (panel.classList.contains('w95dl-compacto')) {
+      panel.classList.remove('w95dl-compacto');
+      panel.removeAttribute('title'); panel.removeAttribute('aria-label'); panel.removeAttribute('tabindex');
+      panel.setAttribute('role', 'status');
+      panel.onclick = null; panel.onkeydown = null;
+      panel.style.width = ''; panel.style.left = ''; panel.style.top = '';
+    }
+    if (panel.parentNode !== document.body) document.body.appendChild(panel);
     var v = sello(p.version);
     var head = el('div', 'w95dl-tb');
     var tt = p.tipo === 'actualizacion' ? t('Descargando actualización', 'Downloading update') : t('Guardando la interfaz', 'Saving the interface');
@@ -516,7 +630,7 @@ if (!('serviceWorker' in navigator)) return;
     navigator.serviceWorker.addEventListener('controllerchange', function () { programar(200); });
     window.addEventListener('resize', function () {
       if (ventana) pintarVentana();
-      if (panel) colocarLibre(panel);
+      if (panel) { panel._compactoForzado = false; pintarPanel(); }
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ventana) cerrar(); });
     new MutationObserver(function () {

@@ -455,7 +455,10 @@ export async function guardarEscritorioSinConexion({ cachesApi, fetchFn, perf, o
   const urls = new Set();
   try {
     const p = perf || performance;
-    for (const e of p.getEntriesByType('resource')) urls.add(e.name);
+    for (const e of p.getEntriesByType('resource')) {
+      if (e.responseStatus >= 400) continue;
+      urls.add(e.name);
+    }
   } catch (_) {}
   try {
     const d = doc || document;

@@ -45,6 +45,7 @@ function esInterfaz(u) {
   if (/^\/windows95\/(sw\.js|releases\.json)$/.test(u.pathname)) return false;
   if (/\.test\.(m?js)$/i.test(u.pathname)) return false;
   if (u.pathname.indexOf('/windows95/') === 0) return EXT.test(u.pathname);
+  if (u.pathname === '/favicon.ico') return true;
   if (/^\/(win95-[\w.-]+\.(mjs|js)|admira-idioma\.js|auth-gate\.js)$/.test(u.pathname)) return true;
   if (/^\/assets\/(win95|xpaceos|aviso-version)[\w./-]*\.(m?js|css|png|jpe?g|gif|svg|webp|avif|woff2?)$/i.test(u.pathname)) return true;
   return false;
@@ -706,6 +707,7 @@ async function hacerActualizacion() {
   var nucleo = Object.keys(man.files).filter(function (k) {
     return k === '/windows95/index.html' || /^\/windows95\/(icons|apps)\//.test(k) || /^\/windows95\/[\w.-]+\.(js|css)$/.test(k) || /^\/(win95-[\w.-]+\.mjs|admira-idioma\.js|auth-gate\.js)$/.test(k);
   });
+  if (man.files['/favicon.ico'] && nucleo.indexOf('/favicon.ico') < 0) nucleo.push('/favicon.ico');
   (man.precarga || []).forEach(function (k) {
     if (man.files[k] && nucleo.indexOf(k) < 0) nucleo.push(k);
   });

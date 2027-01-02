@@ -150,6 +150,21 @@
     },
     {
       "phrase": "Cursor"
+    },
+    {
+      "text": "NeXT",
+      "where": "^iframe /windows95/hackeo-control\\.html",
+      "nota": "Nombre propio (NeXT) mostrado por Hackeo al entrar por /win95; antes el iframe no cargaba ahí por las rutas relativas."
+    },
+    {
+      "text": "Go",
+      "where": "^iframe /windows95/hackeo-control\\.html",
+      "nota": "Nombre del lenguaje Go en Hackeo; no se traduce."
+    },
+    {
+      "text": "Nivel alto (servicios): representación en Go · alto nivel · no es código real. Vale para el lanzador y los cinco AdmiraNeXT",
+      "where": "^iframe /windows95/hackeo-control\\.html",
+      "nota": "Título en español con el nombre del lenguaje Go."
     }
   ],
   "titulos_de_contenido": [

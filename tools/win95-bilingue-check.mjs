@@ -163,16 +163,32 @@ function instalarSeguimientoIcq(){
   const channel=new MessageChannel(),queue=[];
   channel.port1.onmessage=()=>{const fn=queue.shift();if(fn)fn();};
   const turno=()=>new Promise(resolve=>{queue.push(resolve);channel.port2.postMessage(0);});
+  const jobs=new Map();
+  const forget=id=>{timers.delete(id);translationTimers.delete(id);jobs.delete(id);};
   const makeTimer=translation=>function(cb,delay,...args){
     if(typeof cb!=='function'||Number(delay)>1000)return nativeTimeout(cb,delay,...args);
     let id;
     id=nativeTimeout(function(...a){
-      try{return cb.apply(this,a);}finally{timers.delete(id);translationTimers.delete(id);}
+      try{return cb.apply(this,a);}finally{forget(id);}
     },delay,...args);
-    timers.add(id);if(translation)translationTimers.add(id);return id;
+    timers.add(id);
+    if(translation){
+      translationTimers.add(id);
+      jobs.set(id,()=>{
+        nativeClear(id);
+        try{cb.apply(window,args);}finally{forget(id);}
+      });
+    }
+    return id;
   };
   const timer=makeTimer(true),decorationTimer=makeTimer(false);
-  window.clearTimeout=function(id){timers.delete(id);translationTimers.delete(id);return nativeClear(id);};
+  window.clearTimeout=function(id){forget(id);return nativeClear(id);};
+  const flushTranslations=()=>{
+    for(const id of [...translationTimers]){
+      const job=jobs.get(id);
+      if(job&&translationTimers.has(id))job();
+    }
+  };
   const watchResponse=r=>{
     const token={};requests.add(token);
     const done=()=>turno().then(()=>requests.delete(token));
@@ -200,7 +216,7 @@ function instalarSeguimientoIcq(){
     },()=>{requests.delete(token);});
     return result;
   };
-  window.__gateAsync={timer,turno,pending:()=>timers.size+requests.size,pendingTimers:()=>timers.size,decorationTimer,pendingTranslations:()=>translationTimers.size};
+  window.__gateAsync={timer,turno,pending:()=>timers.size+requests.size,pendingTimers:()=>timers.size,decorationTimer,pendingTranslations:()=>translationTimers.size,flushTranslations};
 }
 const PRELOAD='window.__gatePairs=[];window.open=function(){return null;};('+instalarSeguimientoIcq.toString()+')();';
 
@@ -619,7 +635,17 @@ async function runRoute(route,initial) {
   const records=[], windows=new Set(), pairs=[], errors=[];
   let current=route+' ('+initial+')';
   async function collect(){
-    const r=await page.evaluate(sweep,current);
+    // Adelantar únicamente las traducciones ya programadas, antes de que desaparezcan
+    // elementos temporales. Los textos sin traducción se siguen registrando.
+    const r=await page.evaluate(async origin=>{
+      const t=window.__gateAsync;
+      await t.turno();
+      for(let i=0;i<3&&t.pendingTranslations()>0;i++){
+        t.flushTranslations();
+        await t.turno();
+      }
+      return window.__gateSweepFn(origin);
+    },current);
     for(const w of r.windows)windows.add(w.replace(/[0-9]{10,}/g,''));
     for(const p of r.pairs)pairs.push(p);
   }

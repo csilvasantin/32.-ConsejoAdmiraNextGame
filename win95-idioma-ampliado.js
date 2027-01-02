@@ -996,6 +996,7 @@
   "cada pantalla, su propio contenido": "each screen plays its own content"
 };
   var E = {
+  "Netscape checks whether this website can be opened inside its window. If not, it opens it in a new Chrome tab.": "Netscape mira si esta web se deja abrir dentro de su ventana. Si no, la abre en una pestaña nueva de Chrome.",
   "Close Bubble": "Cerrar Globo",
   "The Musicologist panel · Win95 ear": "Panel de El Musicólogo · Oído de Win95",
   "The Musicologist · Win95 ear": "El Musicólogo · oído de Win95",
@@ -1089,6 +1090,7 @@
 
   ];
   var RE = [
+    [/^Checking (.+)…$/,'Comprobando $1…'],
     [/^Veo que tienes abierto «(.+)»\. Si necesitas algo, aquí estoy\.$/, function(m){
       var nombre=m[1];
       var n=nombre==='Run'?'Ejecutar':nombre==='Start'?'Inicio':inverso.get(nombre);

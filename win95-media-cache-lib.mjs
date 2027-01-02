@@ -483,6 +483,13 @@ export function crearMediaCache(deps = {}) {
     try { return await almacen.listar(); } catch (_) { return null; }
   }
 
+  /** Guarda en disco un blob ya obtenido (p. ej. un contenido juntado desde sus unidades). */
+  async function guardarEnDisco(rawUrl, blob, contentType) {
+    const url = urlCanonica(rawUrl);
+    if (!url || !blob || !almacen) return false;
+    try { return await guardarConCuota(url, blob, contentType || blob.type || '', []); } catch (_) { return false; }
+  }
+
   /** Lee de disco sin descargar nunca. Devuelve blob URL o ''. */
   async function leerDeDisco(rawUrl) {
     const url = urlCanonica(rawUrl);
@@ -552,6 +559,7 @@ export function crearMediaCache(deps = {}) {
     obtenerMedia,
     estaEnDisco,
     leerDeDisco,
+    guardarEnDisco,
     listarGuardadas,
     fijarUrls,
     contarEnDisco,

@@ -1,0 +1,13 @@
+{
+  "name": "Win95 · AdmiraNeXT",
+  "short_name": "Win95",
+  "start_url": "/windows95/",
+  "scope": "/windows95/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#008080",
+  "theme_color": "#008080",
+  "icons": [
+    { "src": "/council-icon.png", "sizes": "any", "type": "image/png" }
+  ]
+}

@@ -51,6 +51,7 @@ function saltarA(i, seg) {
   else if (PL.state === "pause" && typeof H().pause === "function") H().pause();
   const el = A && A.el;
   if (!el) return true;
+  try { window.__winampSaltoUnidad = { i, seg: Math.max(0, Number(seg) || 0), at: Date.now() }; } catch { /* noop */ }
   const poner = () => { try { el.currentTime = Math.max(0, Number(seg) || 0); } catch { /* noop */ } if (el.paused) { const p = el.play(); if (p && p.catch) p.catch(() => {}); } };
   if (yaSuena || el.readyState >= 1) poner();
   else el.addEventListener("loadedmetadata", poner, { once: true });
@@ -118,6 +119,7 @@ export function decorarListaWinamp() {
       despues = s;
     });
   });
+  try { if (window.Win95WinampUnidades && typeof window.Win95WinampUnidades.pintar === 'function') window.Win95WinampUnidades.pintar(); } catch { /* noop */ }
 }
 
 function programar() {

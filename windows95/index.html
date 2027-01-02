@@ -43,7 +43,13 @@ html.booting #crt-ui{display:none!important}
 <script defer src="/windows95/teamadmirer.js?v=20261224-grupos"></script>
 <script src="/hola-intent.js?v=20261213-hi"></script><!-- Admirito: «Hola Admira» / «Hi Admira» con el mismo intérprete de /hola (Lasseter) -->
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- iPhone / iPhone Duo (Carlos, 2-ene-2027): abierto desde el icono de la pantalla de inicio ocupa la pantalla entera, sin barras. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Win95">
+<link rel="manifest" href="/windows95/manifest.webmanifest">
 <meta name="admiranext-version" content="AdmiraNeXT v.30.11.2026.r390.12:32">
 <title>Vuelta al 95 · AdmiraNeXT</title>
 <!--
@@ -461,7 +467,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #ctmenu .mi.dis:hover{background:transparent;color:#808080}
 #sub .mi,#sub2 .mi,#sub3 .mi,#sub4 .mi,#sub5 .mi,#smenu .mi{touch-action:manipulation}
 </style>
-<link rel="stylesheet" href="/windows95/apps/winamp.css?v=20270102-colores"><!-- #8052: estilos del WinAmp en su módulo -->
+<link rel="stylesheet" href="/windows95/apps/winamp.css?v=20270102-duo-unidades"><!-- #8052: estilos del WinAmp en su módulo -->
 <style>
 
 /* ---------- Admister (homenaje P2P) ---------- */
@@ -4730,8 +4736,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="admira_api_content.js"></script>
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
 <script>window.Win95DescargasListo=new Promise(function(resolve){ window.Win95DescargasResolver=resolve; setTimeout(resolve,10000); });</script>
-<script src="/windows95/apps/winamp.js?v=20270102-duraciones"></script>
-<script type="module" src="/win95-musicologo-indice-winamp.mjs?v=20261224-indice"></script>
+<script src="/windows95/apps/winamp.js?v=20270102-duo-unidades"></script>
+<script type="module" src="/win95-musicologo-indice-winamp.mjs?v=20270102-duo-unidades"></script>
 <script type="module" src="/win95-admiramp-segmentos.mjs?v=20270101-amp-en"></script>
 <!-- El Musicólogo · Cuñao (24-12-2026): botón «🤓 Cuñao» a la derecha de «Música» y ventana de vídeo aparte de 30 s en bucle -->
 <script type="module" src="/win95-musicologo-cunao-ui.mjs?v=20261227-b4"></script>
@@ -5312,6 +5318,9 @@ function viewportSize(){
     var de=document.documentElement;
     if(de){ if(de.clientWidth>0&&de.clientWidth<w) w=de.clientWidth; if(de.clientHeight>0&&de.clientHeight<h) h=de.clientHeight; }
   }catch(e){}
+  // iPhone con notch (viewport-fit=cover): el escritorio se queda dentro de las áreas seguras (pantalla-completa-barra.js).
+  var sa=window.__win95AreaSegura;
+  if(sa&&(sa.l||sa.r||sa.t||sa.b)){ w=Math.max(1,w-(sa.l||0)-(sa.r||0)); h=Math.max(1,h-(sa.t||0)-(sa.b||0)); left=(left||0)+(sa.l||0); top=(top||0)+(sa.t||0); }
   return {w:w,h:h,left:left,top:top};
 }
 function taskbarAutohide(){
@@ -25798,7 +25807,7 @@ window.IcqgramInternosPuente={
 })();
 </script>
 <script src="/assets/win95-crt.js?v=20261128-r357"></script>
-<script src="/windows95/pantalla-completa-barra.js?v=20270102-barra-fs"></script>
+<script src="/windows95/pantalla-completa-barra.js?v=20270102-duo-fs"></script>
 <script src="/assets/win95-fs.js?v=20270102-barra-fs"></script>
 <script defer src="/assets/consejero-context-menu.js?v=20261223-ctx"></script>
 <script>
@@ -26140,12 +26149,12 @@ window.IcqgramInternosPuente={
 <script type="module">
   import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261219-admiradirector';
   import * as Win95ProtectorHashtag from '/win95-protector-hashtag-lib.mjs?v=20261219-escala';
-  import * as Win95MediaCacheLib from '/win95-media-cache-lib.mjs?v=20270102-colores';
+  import * as Win95MediaCacheLib from '/win95-media-cache-lib.mjs?v=20270102-duo-unidades';
   window.Win95ProtectorHashtag = Win95ProtectorHashtag;
   window.Win95MediaCacheLib = Win95MediaCacheLib;
   window.Win95MediaCache = Win95MediaCacheLib.crearMediaCache();
   // Winamp sin conexión (2-ene-2027): audio guardado una vez en disco + trabajador sin conexión de /windows95/.
-  import('/win95-winamp-offline.mjs?v=20270102-colores').then(function(m){ window.Win95WinampOffline = m; try{ if(typeof renderPlaylist==='function') renderPlaylist(); }catch(e){} try{ m.arrancarSinConexion(); }catch(e){} }).catch(function(){}).finally(function(){ if(window.Win95DescargasResolver) window.Win95DescargasResolver(); });
+  import('/win95-winamp-unidades.mjs?v=20270102-duo-unidades').catch(function(){}); import('/win95-winamp-offline.mjs?v=20270102-duo-unidades').then(function(m){ window.Win95WinampOffline = m; try{ if(typeof renderPlaylist==='function') renderPlaylist(); }catch(e){} try{ m.arrancarSinConexion(); }catch(e){} }).catch(function(){}).finally(function(){ if(window.Win95DescargasResolver) window.Win95DescargasResolver(); });
   window.Win95Pantalla = Win95Pantalla;
   /* /windows95/?pc=macstudio guarda en este navegador de qué ordenador es este Win95 (pantalla del player de admira.tv). */
   try { Win95Pantalla.pcDesdeUrl(location.search, window.localStorage); } catch (e) {}

@@ -98,7 +98,7 @@ export function actualizarMiniaturas(v) {
     const f=fila._datos,td=fila.cells[0],canvas=td.querySelector("canvas");
     if(!canvas||!f)continue;
     const panel=paneles.get(fila.dataset.el);
-    const origen=panel?.querySelector(".xo-retransmision,.xo-espejo");
+    const origen=panel?.querySelector(".xo-retransmision,.xo-espejo") || panel?.querySelector(".xo-previo.xo-fp-previo");
     const local=origen?.classList.contains("xo-espejo");
     // drawImage solo pinta el primer cuadro de un GIF. Reutilizar la URL del
     // gemelo de la taza mientras dure su revisión para conservar la animación.

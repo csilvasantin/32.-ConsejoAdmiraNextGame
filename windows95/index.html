@@ -2047,6 +2047,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-area .xo-audio{display:none!important}
 #xpw .xo-previo-txt{font:9px/11px Tahoma,sans-serif;color:#fff;text-align:center;padding:1px 2px;text-shadow:0 0 2px #000;font-style:normal}
 #xpw .xo-previo-pie{position:absolute;left:1px;bottom:0;font:8px/9px Tahoma,sans-serif;color:#fff;font-style:normal;text-shadow:0 0 2px #000}
+#xpw .xo-el.xo-fp-con-previo{justify-content:flex-start;padding-top:2px}
+#xpw .xo-el.xo-fp-con-previo>.xo-num,#xpw .xo-el.xo-fp-con-previo>.xo-nom{position:relative;z-index:2;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 2px #000,0 0 3px #000}
+#xpw .xo-previo.xo-fp-previo{background:#05070d}
+#xpw .xo-area .xo-el .xo-previo.xo-fp-previo>img,#xpw .xo-area .xo-el .xo-previo.xo-fp-previo>video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:#05070d;pointer-events:none}
+#xpw .xo-previo.xo-fp-previo[data-fuente="sin"]{align-items:flex-end;padding-bottom:3px;background:rgba(5,7,13,.35)}
+#xpw .xo-previo.xo-fp-previo[data-fuente="sin"] .xo-previo-txt{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #xpw .xo-el.xo-con-previo .xo-pl{background:transparent!important}
 #xpw .xo-el.xo-con-previo>.xo-num,#xpw .xo-el.xo-con-previo>.xo-nom{position:relative;z-index:2}
 #xpw .xo-el.sel{box-shadow:0 0 0 2px #ffff00}
@@ -26174,7 +26180,7 @@ window.IcqgramInternosPuente={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20270102-foldphones';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-fp-v2';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-fp-previo';
   import('/win95-foldphones-navegador.mjs?v=20270102-fp-v2').then(function(m){
     return m.iniciarNavegadorFoldPhones();
   }).catch(function(){});

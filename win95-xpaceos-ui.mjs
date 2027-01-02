@@ -32,6 +32,7 @@ import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20270101-amp-en"
 import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261231-previo-limpio";
 
 import { datosNavegadorFoldPhones, asociarFoldPhones, montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-v2";
+import { esFoldPhones, pintarPrevioFoldPhones } from "./win95-foldphones-previo.mjs?v=20270102-fp-previo";
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const resTxt = (el) => { const t = D.tamano(el); return t.desconocido ? "resolución desconocida" : t.w + "×" + t.h; };
@@ -699,6 +700,7 @@ function actualizarColumnaModo(cuerpo, d, reparto) {
 function pintarPrevio(cuerpo, ctx) {
   const d = disposicion(ctx);
   if (esPlaneta(ctx)) pintarPrevioPlaneta(cuerpo, d, vista, !!S.previo);
+  else if (esFoldPhones(ctx)) pintarPrevioFoldPhones(cuerpo, d, !!S.previo, ctx.fetch || fetch);
   else pintarPrevioOtros(cuerpo, !!S.previo);
   if (cuerpo._xoCtxModo) pintarModoContenido(cuerpo);
   const areaM = cuerpo.querySelector(".xo-area");

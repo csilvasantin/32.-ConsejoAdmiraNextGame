@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="live.admira.mix"
+ android:versionCode="1" android:versionName="1.0">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+ <uses-permission android:name="android.permission.INTERNET" />
+ <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+ <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+ <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+ <uses-permission android:name="android.permission.WAKE_LOCK" />
+ <application android:label="Admira Mix" android:allowBackup="false" android:usesCleartextTraffic="false"
+   android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+    android:showWhenLocked="true" android:turnScreenOn="true" android:resizeableActivity="true"
+    android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN" />
+    <category android:name="android.intent.category.LAUNCHER" />
+   </intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="admiramix" android:host="vincular" />
+   </intent-filter>
+  </activity>
+  <service android:name=".Escucha" android:exported="false" android:foregroundServiceType="specialUse">
+   <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+     android:value="Receives authenticated playback and wake orders from admira.live" />
+  </service>
+  <receiver android:name=".Arranque" android:exported="false">
+   <intent-filter>
+    <action android:name="android.intent.action.BOOT_COMPLETED" />
+    <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+   </intent-filter>
+  </receiver>
+ </application>
+</manifest>

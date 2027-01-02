@@ -1,0 +1,14 @@
+name = "admira-fold-nube"
+main = "worker.js"
+compatibility_date = "2026-07-02"
+account_id = "5b14266aa29050f8e5acd442c61b9783"
+workers_dev = false
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "FOLD_CANAL"
+class_name = "FoldCanal"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FoldCanal"]

@@ -3,6 +3,7 @@ import { MIX_DISPOSITIVOS } from "./win95-xpaceos-mix.mjs";
 
 export const API_DESPERTAR = "/api/win95/xpaceos-despertar-mix";
 export const ESPERA_DESPERTAR = 120000;
+export const ESPERA_NUBE = 20000;
 export const IDS_DESPERTAR = MIX_DISPOSITIVOS.map(d => d.id);
 export const COLORES_DESPERTAR = Object.freeze({ pendiente: "#ffffff", iniciando: "#ff4d4d", descargando: "#ff4d4d", listo: "#00ff00", fallo: "#ffffff" });
 
@@ -10,16 +11,18 @@ export function planDespertar(d) {
   if (d.id === "mix-mbp14") return [
     { via: "mac", screen: "macbookpronegro14-vigilante", cmd: "start" },
   ];
-  if (d.id === "mix-fold5") return [
-    { via: "player", screen: d.canal, cmd: "resume" },
-    { via: "navegador", screen: d.canal },
-  ];
-  if (d.id === "mix-fold8") return [
-    { via: "usb", equipo: "samsung-fold" },
-    { via: "player", screen: d.canal, cmd: "resume" },
-    { via: "player", screen: "fold-carlos-pruebas", cmd: "resume" },
-    { via: "navegador", screen: d.canal },
-  ];
+  if (d.id === "mix-fold5" || d.id === "mix-fold8") {
+    const plan = [
+      { via: "nube", screen: d.canal, cmd: "wake" },
+      { via: "player", screen: d.canal, cmd: "resume", respaldo: true },
+    ];
+    if (d.id === "mix-fold8") {
+      plan.push({ via: "player", screen: "fold-carlos-pruebas", cmd: "resume", respaldo: true });
+      plan.push({ via: "usb", equipo: "samsung-fold", respaldo: true });
+    }
+    plan.push({ via: "navegador", screen: d.canal, respaldo: true });
+    return plan;
+  }
   return [];
 }
 

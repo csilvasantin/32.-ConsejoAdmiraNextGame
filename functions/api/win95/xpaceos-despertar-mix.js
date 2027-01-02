@@ -3,7 +3,9 @@ import { sesion, kv } from "../../_lanzadera.js";
 import { encolar } from "./proyeccion-iot.js";
 import { MIX_DISPOSITIVOS } from "../../../win95-xpaceos-mix.mjs";
 import { fpUrl } from "../../../win95-foldphones-lib.mjs";
-import { ESPERA_DESPERTAR, planDespertar, lecturaMix, elegirLectura, limpiarId, textoSeguro, tiempoMix } from "../../../win95-xpaceos-despertar-lib.mjs";
+import { ESPERA_DESPERTAR, ESPERA_NUBE, planDespertar, lecturaMix, elegirLectura, limpiarId, textoSeguro, tiempoMix } from "../../../win95-xpaceos-despertar-lib.mjs";
+
+import { canalFold, esFold } from "../../_fold-nube.js";
 
 const STORE = "https://api.admira.store/";
 const PREF = "xpaceos:despertar-mix:v1:";
@@ -77,9 +79,49 @@ function publico(d, o, extra = {}) {
     vias: (o.envios || []).filter(x => x.ok).map(x => x.via), ...extra };
 }
 
-export async function consultar(f, s, d, ahora, censo) {
-  const o = await s.get("orden:" + d.id);
+const respaldos = new Map();
+async function enviarRespaldo(f, env, s, d, original) {
+  const clave = d.id + ":" + original.id;
+  if (respaldos.has(clave)) return respaldos.get(clave);
+  const tarea = (async () => {
+    const actual = await s.get("orden:" + d.id);
+    if (!actual || actual.id !== original.id || actual.respaldo) return actual || original;
+    actual.respaldo = true;
+    actual.navegador = !actual.yaEmitia;
+    await s.put("orden:" + d.id, actual);
+    const envios = await Promise.all(planDespertar(d).filter(x => x.respaldo && x.via !== "navegador").map(async x => {
+      if (x.via === "usb") {
+        let ok = false;
+        try { ok = await encolar(env, x.equipo); } catch {}
+        return { via: "usb", ok };
+      }
+      return enviar(f, x);
+    }));
+    actual.envios = [...(actual.envios || []), ...envios];
+    const ultima = await s.get("orden:" + d.id);
+    if (ultima?.id === actual.id) await s.put("orden:" + d.id, actual);
+    return actual;
+  })();
+  respaldos.set(clave, tarea);
+  try { return await tarea; } finally { respaldos.delete(clave); }
+}
+
+export async function consultar(f, s, d, ahora, censo, env = null) {
+  let o = await s.get("orden:" + d.id);
   if (!o || ahora - o.inicio > 86400000) return publico(d, null);
+  if (o.nube && env?.FOLD_NUBE) {
+    const n = await canalFold(env, d.id, "estado", { orden: o.id }, true);
+    const a = n.status === 200 ? n.d.acuse : null;
+    const extra = n.status === 200 ? { nube: { vinculado: !!n.d.vinculado, notificaciones: !!n.d.notificaciones, android: !!n.d.android } } : {};
+    if (a?.fresco && a.estado === "reproduciendo")
+      return { ...publico(d, o, extra), estado: "listo", titulo: a.titulo, visto: a.ts, confirmacion: "reproduciendo" };
+    if (!o.respaldo) {
+      const espera = extra.nube && !extra.nube.vinculado ? 10000 : ESPERA_NUBE;
+      if (ahora - o.inicio < espera)
+        return { ...publico(d, o, extra), estado: a?.fresco && a.estado === "descargando" ? "descargando" : "iniciando" };
+      if (ahora - o.inicio <= ESPERA_DESPERTAR) o = await enviarRespaldo(f, env, s, d, o);
+    }
+  }
   const [lecturas, nav] = await Promise.all([telemetria(f, d, ahora, censo), s.get("acuse:" + d.id)]);
   let l = elegirLectura(lecturas, o.inicio, !!o.yaEmitia);
   if (nav?.orden === o.id && ahora - nav.ts <= 30000) {
@@ -108,7 +150,7 @@ export async function consultar(f, s, d, ahora, censo) {
   return { ...out, estado: l?.estado && ["descargando", "protector", "pausa", "oculto", "sincontenido"].includes(l.estado) ? l.estado : (nav?.orden === o.id && nav.estado === "descargando" ? "descargando" : "iniciando"), flota };
 }
 
-async function lista(f, d) {
+export async function lista(f, d) {
   const resultado = [];
   const vistos = new Set();
   const anadir = (x, origen) => {
@@ -201,7 +243,7 @@ export async function onRequestGet({ request, env, fetchImpl: f = fetch, ahora =
     const guardadas = await Promise.all(MIX_DISPOSITIVOS.map(d => s.get("orden:" + d.id)));
     if (!guardadas.some(Boolean)) return J({ ok: true, ahora, dispositivos: Object.fromEntries(MIX_DISPOSITIVOS.map(d => [d.id, publico(d, null)])) });
     const censo = await leer(f, STORE + "signage/screens");
-    const filas = await Promise.all(MIX_DISPOSITIVOS.map(d => consultar(f, s, d, ahora, censo)));
+    const filas = await Promise.all(MIX_DISPOSITIVOS.map(d => consultar(f, s, d, ahora, censo, env)));
     return J({ ok: true, ahora, dispositivos: Object.fromEntries(filas.map(x => [x.id, x])) });
   } catch { return J({ ok: false }, 503); }
 }
@@ -254,31 +296,38 @@ export async function onRequestPost({ request, env, fetchImpl: f = fetch, ahora 
     if (enCurso.has(clave)) return J({ ok: false, error: "ocupado" }, 409);
     enCurso.set(clave, true);
     try {
+      const nubeInicial = new Map();
+      // La primera acción para cada Fold es guardar su orden en Cloudflare.
+      await Promise.all(elegidos.filter(d => esFold(d.id)).map(async d => {
+        const anterior = await s.get("orden:" + d.id);
+        if (anterior && ahora - anterior.inicio >= 0 && ahora - anterior.inicio < 5000) return;
+        const id = crypto.randomUUID();
+        const r = env?.FOLD_NUBE ? await canalFold(env, d.id, "enviar", { accion: "wake", id }, true) : { status: 503, d: {} };
+        nubeInicial.set(d.id, { id, ok: r.status === 200 && r.d.ok === true });
+      }));
       const censo = await leer(f, STORE + "signage/screens");
       const filas = await Promise.all(elegidos.map(async d => {
         const anterior = await s.get("orden:" + d.id);
         if (anterior && ahora - anterior.inicio >= 0 && ahora - anterior.inicio < 5000) return publico(d, anterior);
+        const nube = nubeInicial.get(d.id);
+        const plan = planDespertar(d);
+        if (nube?.ok) {
+          const o = { id: nube.id, inicio: ahora, yaEmitia: false, envios: [{ via: "nube", ok: true }],
+            nube: true, respaldo: false, navegador: false, local: false };
+          await s.put("orden:" + d.id, o);
+          return publico(d, o);
+        }
         const lecturas = await telemetria(f, d, ahora, censo);
         const actual = elegirLectura(lecturas);
         const nativo = actual?.estado === "listo";
-        const p = await s.get("presencia:" + d.id);
-        const navegadorPresente = !!p && ahora - p.ts <= 120000;
-        const plan = planDespertar(d);
         const o = { id: crypto.randomUUID(), inicio: ahora, yaEmitia: nativo, envios: [], navegador: false, local: d.id === "mix-mbp14" };
-        // Si ya emite el player nativo, no abrir otro encima.
-        const usarNavegador = d.tipo === "movil" && navegadorPresente && !nativo;
-        // Fold 8 por USB: abrir la app nativa; el navegador queda como respaldo si no hay USB.
-        const envios = await Promise.all(plan.filter(x => x.via !== "navegador").map(async x => {
-          if (x.via === "usb") {
-            let ok = false;
-            try { ok = await encolar(env, x.equipo); } catch {}
-            return { via: "usb", ok };
-          }
-          return enviar(f, x);
-        }));
+        if (esFold(d.id)) {
+          await s.put("orden:" + d.id, o);
+          const final = await enviarRespaldo(f, env, s, d, o);
+          return publico(d, final);
+        }
+        const envios = await Promise.all(plan.filter(x => x.via === "mac").map(x => enviar(f, x)));
         o.envios = envios;
-        // La orden del navegador caduca a los 90 s y solo la recoge el móvil identificado.
-        o.navegador = usarNavegador || (d.tipo === "movil" && !nativo);
         // Sin navegador registrado, dejar una orden breve solo si no hay otra vía.
         if (d.id === "mix-mbp14") o.necesitaFlota = !envios.some(x => x.ok);
         await s.put("orden:" + d.id, o);
@@ -287,7 +336,7 @@ export async function onRequestPost({ request, env, fetchImpl: f = fetch, ahora 
       const censo2 = censo;
       const todos = await Promise.all(MIX_DISPOSITIVOS.map(async d => {
         const x = filas.find(y => y.id === d.id);
-        return x || consultar(f, s, d, ahora, censo2);
+        return x || consultar(f, s, d, ahora, censo2, env);
       }));
       return J({ ok: true, ahora, dispositivos: Object.fromEntries(todos.map(x => [x.id, x])) }, 202);
     } finally { enCurso.delete(clave); }

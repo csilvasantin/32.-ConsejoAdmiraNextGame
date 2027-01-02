@@ -7,6 +7,7 @@ import {
   secretoValido, sha256hex, igual, rutaSegura, dispositivoPuede,
 } from './_puerta.js';
 import { verificarPase, destinoDe, invitadoPuede } from './_invitado.js';
+import { foldAutenticado, tokenFold, canalFold, cookieFold } from './_fold-nube.js';
 import { leerDispositivos, sujetoDe, vigente, PCS_DISPOSITIVO } from './_dispositivos.js';
 import { emitirSesion, cookieSesion } from '../chat-hilo-lib.mjs';
 import {
@@ -40,7 +41,7 @@ async function esFallbackPortada(res, ruta) {
 }
 
 // Rutas servidas solo por Functions (sin fichero estático): ASSETS daría 404 aunque existan.
-const RUTAS_FUNCION = [/^\/hackeo\/?$/, /^\/13rue\/api\/hablar\/?$/, /^\/hub(?:\/|$)/, /^\/pan(?:\/|$)/];
+const RUTAS_FUNCION = [/^\/fold-mix(?:\/.*)?$/, /^\/hackeo\/?$/, /^\/13rue\/api\/hablar\/?$/, /^\/hub(?:\/|$)/, /^\/pan(?:\/|$)/];
 
 async function existeRuta(env, url) {
   const ruta = url.pathname;
@@ -357,6 +358,11 @@ async function puerta(context, url, secreto) {
     const h = { Location: '/', 'Set-Cookie': cookieFuera(), ...SIN_CACHE };
     const res = new Response(null, { status: 303, headers: h });
     res.headers.append('Set-Cookie', cookieSesion('', 0));
+    const fold = tokenFold(request);
+    if (fold) {
+      await canalFold(env, fold.equipo, 'salir', { token: fold.token });
+      res.headers.append('Set-Cookie', cookieFold());
+    }
     return res;
   }
   if (ruta === '/puerta/estado') {
@@ -418,6 +424,16 @@ export async function onRequest(context) {
     if (!invitadoPuede(url.pathname, request.method, url.search)) d = null;
   }
   const superprotegida = esRutaSuperprotegida(url.pathname);
+  // Credencial propia de cada Fold: solo abre su player y el canal de ese móvil.
+  if (!d && !superprotegida && (url.pathname === '/fold-mix' || url.pathname.startsWith('/fold-mix/')) &&
+      tokenFold(request)) {
+    const fold = await foldAutenticado(request, env);
+    if (fold) {
+      const base = await context.next();
+      if (base.status === 101) return base;
+      return conNoindex(privada(base));
+    }
+  }
   if (!d && !superprotegida && /^(GET|HEAD)$/.test(request.method)) {
     // Ruta inexistente: 404 real aunque no haya sesión, para que Google la retire.
     // Se pregunta solo al almacén de estáticos (env.ASSETS), nunca a context.next(): así no se ejecuta

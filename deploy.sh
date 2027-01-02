@@ -101,6 +101,7 @@ rm -f "$TMP/tools/win95-bilingue-check.mjs" "$TMP/tools/win95-bilingue-allowlist
 # de servidor y los scripts de operación. Siguen en el repo; solo dejan de servirse en www.
 rm -f "$TMP/machines.json" "$TMP/docs/machines.json" "$TMP"/data/machines.json* "$TMP/data/tasks.json" \
       "$TMP"/fleet-control/fleet.json* "$TMP"/*.py "$TMP"/*.sh "$TMP/HANDOFF.md" "$TMP/docs/CONSEJO-TOKEN.md"
+rm -f "$TMP/fold-nube.fixture.mjs"
 rm -rf "$TMP/ops" "$TMP/src" "$TMP/workers" "$TMP/.wrangler" "$TMP/chatgpt-bridge"
 rm -f "$TMP"/fleet/*.py "$TMP"/fleet/*.sh
 # PUERTA DE SERVIDOR (Jony, 20-11-2026 · OK Carlos): tampoco salen copias de seguridad (el censo

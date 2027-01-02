@@ -28,6 +28,7 @@ function estilos() {
 #xpw .xo-despertar .xd-acciones{display:flex;align-items:center;gap:4px}
 #xpw .xo-despertar button{font:11px Tahoma,Arial,sans-serif;padding:1px 6px;min-height:22px}
 #xpw .xo-despertar [data-xd=iniciar]{font-weight:bold}
+#xpw .xo-despertar a[data-xd=nube]{font:11px Tahoma,Arial,sans-serif;color:#000080;white-space:nowrap}
 #xpw .xd-lista{grid-column:2;grid-row:1 / span 2;align-self:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0;margin:0;padding:0;list-style:none}
 #xpw .xd-lista li{display:flex;align-items:center;gap:5px;min-width:0;padding:2px 5px;background:#fff;border:1px solid #808080;box-sizing:border-box}
 #xpw .xd-luz{flex:none;display:inline-block;width:11px;height:11px;border:1px solid #333;background:#fff;box-sizing:border-box}
@@ -60,7 +61,10 @@ function render() {
     '<div class="xd-acciones"><button type="button" class="btn" data-xd="iniciar"' + (enviando ? " disabled" : "") +
       ' title="' + esc(textoMix("ayuda", lang)) + '">' + esc(textoMix("boton", lang)) + '</button>' +
       '<button type="button" class="btn" data-xd="reintentar"' + (!fallos.length ? " hidden" : "") + (enviando || activos() ? " disabled" : "") +
-      '>' + esc(textoMix("reintentar", lang)) + '</button></div>' +
+      '>' + esc(textoMix("reintentar", lang)) + '</button>' +
+      '<a data-xd="nube" target="_blank" rel="noopener" href="/fold-mix/configurar?lang=' + (lang === "en" ? "en" : "es") +
+      '" title="' + esc(lang === "en" ? "Set up cloud connection for the Folds" : "Configurar la conexión en la nube de los Fold") + '">' +
+      (lang === "en" ? "Cloud" : "Nube") + '</a></div>' +
     '<ul class="xd-lista">' + MIX_DISPOSITIVOS.map(d => {
       const x = datos[d.id] || { estado: "pendiente" };
       const corto = d.id === "mix-fold5" ? "Fold 5" : d.id === "mix-fold8" ? "Fold 8" : "MBP14";

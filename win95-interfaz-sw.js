@@ -127,6 +127,8 @@ async function borrarCaches() {
   var ks = await caches.keys();
   await Promise.all(ks.filter(function (k) { return k.indexOf(PREFIJO) === 0 || k === META || k === SHELL_ANTIGUA; }).map(function (k) { return caches.delete(k); }));
   memoria.activa = null; memoria.clientes = {};
+  catalogoMem = null; catalogoAcceso = null; enDescarga = {};
+  cicloDescarga = { id: cicloDescarga.id + 1, tipo: '', activo: false, version: '', total: 0, hechos: 0, fallidos: 0, bytes: 0, totalBytes: 0, pendientes: [], guardados: [], errores: [] };
   if (temporizador) { clearTimeout(temporizador); temporizador = null; }
 }
 async function cerrarSesion(marcar) {
@@ -282,6 +284,294 @@ async function pagina(req) {
 
 function sinBusqueda(u) { return u.origin + u.pathname; }
 
+// 2-ene-2027 · Estado de cada descarga: verde = guardado, rojo = descargando, blanco = aún no empezado.
+var CATALOGO = '/__win95ui/catalogo';
+var catalogoMem = null;
+var catalogoAcceso = null;
+var catalogoCarga = null;
+var enDescarga = {};
+var cicloDescarga = { id: 0, tipo: '', activo: false, version: '', total: 0, hechos: 0, fallidos: 0, bytes: 0, totalBytes: 0, pendientes: [], guardados: [], errores: [] };
+var avisoProgresoTimer = null;
+
+async function leerCatalogo() {
+  var a = await acceso();
+  if (a.cerrado) return null;
+  if (catalogoMem && catalogoAcceso === a.id) return catalogoMem;
+  var r = await buscar(META, CATALOGO);
+  try {
+    if (r) { catalogoMem = await r.json(); catalogoAcceso = a.id; return catalogoMem; }
+  } catch (_) {}
+  if (!catalogoCarga) {
+    catalogoCarga = (async function () {
+      var m = await pedirManifiesto();
+      if (m) await guardarCatalogo(a, m);
+      return m;
+    })().catch(function () { return null; }).finally(function () { catalogoCarga = null; });
+  }
+  return await catalogoCarga;
+}
+async function guardarCatalogo(a, m) {
+  var actual = catalogoMem;
+  if (!actual || catalogoAcceso !== a.id) {
+    var r = await buscar(META, CATALOGO);
+    try { actual = r ? await r.json() : null; } catch (_) { actual = null; }
+  }
+  if (!actual || actual.build !== m.build || !actual.sizes || actual.version !== (m.version || '')) {
+    await escribir(a, META, function (c) {
+      return escribirJson(c, CATALOGO, { build: m.build, version: m.version || '', files: m.files, sizes: m.sizes || {}, precarga: m.precarga || [] });
+    });
+  }
+  catalogoMem = { build: m.build, version: m.version || '', files: m.files, sizes: m.sizes || {}, precarga: m.precarga || [] };
+  catalogoAcceso = a.id;
+}
+function candidatoExtra(u) {
+  if (AUTH.test(u.pathname) || u.pathname.indexOf('/api/') === 0) return false;
+  if (u.pathname === MANIFIESTO || u.pathname === '/win95-interfaz-sw.js') return false;
+  if (/^\/(functions|control)\//.test(u.pathname)) return false;
+  return /\.(m?js|css|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|mp3|m4a|aac|ogg|wav|mp4|webm|glb|gltf|wasm)$/i.test(u.pathname);
+}
+function externoPermitido(u) {
+  if (u.protocol !== 'https:') return false;
+  if (u.hostname === 'fonts.googleapis.com') return /^\/css2?$/.test(u.pathname);
+  if (u.hostname === 'fonts.gstatic.com') return /\.(woff2?|ttf|otf)$/i.test(u.pathname);
+  if (u.hostname === 'img.youtube.com' || u.hostname === 'i.ytimg.com') return /^\/vi(?:_webp)?\/[\w-]+\/[\w.-]+\.(jpg|webp)$/i.test(u.pathname);
+  if (u.hostname === 'stock.admira.store') return u.pathname.indexOf('/stock/') === 0 && /\.(png|jpe?g|gif|svg|webp|avif|mp3|m4a|ogg|wav|mp4|webm)$/i.test(u.pathname);
+  return false;
+}
+function claveRuta(url) {
+  var u = new URL(url, self.location.origin);
+  return u.origin === self.location.origin ? u.pathname : u.href;
+}
+function resumenProgreso() {
+  return {
+    id: cicloDescarga.id, tipo: cicloDescarga.tipo, activo: cicloDescarga.activo,
+    version: cicloDescarga.version, total: cicloDescarga.total, hechos: cicloDescarga.hechos,
+    fallidos: cicloDescarga.fallidos, bytes: cicloDescarga.bytes, totalBytes: cicloDescarga.totalBytes,
+    descargando: Object.keys(enDescarga),
+    pendientes: cicloDescarga.pendientes || [],
+    preparados: cicloDescarga.guardados || []
+  };
+}
+function emitirProgreso(inmediato) {
+  if (inmediato && avisoProgresoTimer) { clearTimeout(avisoProgresoTimer); avisoProgresoTimer = null; }
+  if (avisoProgresoTimer) return;
+  function enviar() {
+    avisoProgresoTimer = null;
+    acceso().then(function (a) {
+      if (a.cerrado) return;
+      return self.clients.matchAll({ type: 'window' }).then(function (cs) {
+        var p = resumenProgreso();
+        cs.forEach(function (c) { try { c.postMessage({ tipo: 'win95-ui-progreso', progreso: p }); } catch (_) {} });
+      });
+    }).catch(function () {});
+  }
+  if (inmediato) enviar(); else avisoProgresoTimer = setTimeout(enviar, 300);
+}
+function iniciarDescarga(ruta) {
+  enDescarga[ruta] = (enDescarga[ruta] || 0) + 1;
+  emitirProgreso(false);
+}
+function terminarDescarga(ruta) {
+  if (enDescarga[ruta] > 1) enDescarga[ruta]--; else delete enDescarga[ruta];
+  emitirProgreso(false);
+}
+function comenzarCiclo(tipo, rutas, man) {
+  var sizes = (man && man.sizes) || {};
+  cicloDescarga = {
+    id: cicloDescarga.id + 1, tipo: tipo, activo: true, version: (man && man.version) || '',
+    total: rutas.length, hechos: 0, fallidos: 0, bytes: 0,
+    totalBytes: rutas.reduce(function (n, r) { return n + (sizes[r] || 0); }, 0),
+    pendientes: tipo === 'actualizacion' ? rutas.slice() : [], guardados: [], errores: []
+  };
+  emitirProgreso(true);
+}
+function avanzarCiclo(ruta, ok, n) {
+  if (ok) {
+    cicloDescarga.hechos++;
+    cicloDescarga.bytes += n || 0;
+    cicloDescarga.guardados.push(ruta);
+    cicloDescarga.pendientes = cicloDescarga.pendientes.filter(function (p) { return p !== ruta; });
+  } else {
+    cicloDescarga.fallidos++;
+    cicloDescarga.errores.push(ruta);
+  }
+  emitirProgreso(false);
+}
+function finalizarCiclo() {
+  if (cicloDescarga.activo) {
+    cicloDescarga.activo = false;
+    emitirProgreso(true);
+  }
+}
+
+async function conRango(req, res) {
+  var range = req.headers && req.headers.get('range');
+  if (!range || !res || res.status !== 200) return res;
+  var m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (!m || (!m[1] && !m[2])) return res;
+  var buf = await res.clone().arrayBuffer();
+  var total = buf.byteLength;
+  var inicio, fin;
+  if (!m[1]) { inicio = Math.max(0, total - Number(m[2])); fin = total - 1; }
+  else { inicio = Number(m[1]); fin = m[2] ? Math.min(Number(m[2]), total - 1) : total - 1; }
+  if (inicio >= total || inicio > fin) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
+  }
+  var h = new Headers(res.headers);
+  h.set('Content-Range', 'bytes ' + inicio + '-' + fin + '/' + total);
+  h.set('Content-Length', String(fin - inicio + 1));
+  h.set('Accept-Ranges', 'bytes');
+  return new Response(buf.slice(inicio, fin + 1), { status: 206, statusText: 'Partial Content', headers: h });
+}
+function respuestaConTamano(res, buf) {
+  var h = new Headers(res.headers);
+  h.delete('content-encoding');
+  h.set('x-win95-bytes', String(buf.byteLength));
+  return new Response(buf, { status: res.status, statusText: res.statusText, headers: h });
+}
+
+var revisadosExternos = {};
+async function externo(req) {
+  var a = await acceso();
+  if (a.cerrado) return fetch(req);
+  var st = await estado();
+  var nombre = st.activa;
+  if (!nombre) return fetch(req);
+  var url = req.url;
+  var hit = await buscar(nombre, url);
+  var cat = await leerCatalogo();
+  var version = cat ? cat.build : st.build;
+  if (hit) {
+    if (!(await vigente(a))) return fetch(req);
+    return conRango(req, hit);
+  }
+  iniciarDescarga(url);
+  try {
+    var r = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    if (!r || r.status !== 200 || r.redirected) return r && r.type !== 'opaqueredirect' ? r : await fetch(req);
+    var cc = String(r.headers.get('cache-control') || '');
+    var ct = String(r.headers.get('content-type') || '');
+    if (/no-store/i.test(cc) || /text\/html/i.test(ct)) return r;
+    var buf = await r.arrayBuffer();
+    if (buf.byteLength > 30 * 1024 * 1024) return new Response(buf, { status: 200, headers: r.headers });
+    var copia = respuestaConTamano(r, buf);
+    var headers = new Headers(copia.headers);
+    headers.set('x-win95-build', version || '');
+    var guardada = new Response(buf, { status: 200, headers: headers });
+    await guardar(a, nombre, url, guardada.clone());
+    revisadosExternos[url] = version;
+    return conRango(req, guardada);
+  } catch (e) {
+    if (e && e.cancelado) return fetch(req);
+    return fetch(req);
+  } finally { terminarDescarga(url); }
+}
+
+// Los recursos externos no figuran en el manifiesto: en cada publicación se comprueba su cabecera.
+// Solo se vuelve a descargar el contenido si cambió.
+async function comprobarExternos(a, man, nombre) {
+  var ks = await claves(a, nombre);
+  for (var i = 0; i < ks.length; i++) {
+    await comprobar(a);
+    var url = ks[i].url;
+    var u = new URL(url);
+    if (u.origin === self.location.origin || !externoPermitido(u)) continue;
+    if (revisadosExternos[url] === man.build) continue;
+    revisadosExternos[url] = man.build;
+    try {
+      var viejo = await buscar(nombre, url);
+      if (!viejo || viejo.headers.get('x-win95-build') === man.build) continue;
+      var h = await fetch(url, { method: 'HEAD', mode: 'cors', credentials: 'omit' });
+      if (!h.ok) continue;
+      var etag = h.headers.get('etag'), fecha = h.headers.get('last-modified');
+      var igual = (etag && etag === viejo.headers.get('etag')) || (!etag && fecha && fecha === viejo.headers.get('last-modified'));
+      var nuevo;
+      if (igual) {
+        var hs = new Headers(viejo.headers);
+        hs.set('x-win95-build', man.build);
+        nuevo = new Response(await viejo.arrayBuffer(), { status: 200, headers: hs });
+      } else {
+        iniciarDescarga(url);
+        try {
+          var r = await fetch(url, { mode: 'cors', credentials: 'omit' });
+          if (!r.ok || r.status !== 200 || /no-store/i.test(r.headers.get('cache-control') || '')) continue;
+          var b = await r.arrayBuffer();
+          if (b.byteLength > 30 * 1024 * 1024) continue;
+          var nh = new Headers(r.headers); nh.delete('content-encoding');
+          nh.set('x-win95-bytes', String(b.byteLength)); nh.set('x-win95-build', man.build);
+          nuevo = new Response(b, { status: 200, headers: nh });
+        } finally { terminarDescarga(url); }
+      }
+      await guardar(a, nombre, url, nuevo);
+    } catch (e) { if (e && e.cancelado) throw e; }
+  }
+}
+
+async function inventario(detalle) {
+  var a = await acceso();
+  if (a.cerrado) return { cerrado: true };
+  var st = await estado();
+  var cat = null;
+  try {
+    var cr = await buscar(META, CATALOGO);
+    cat = cr ? await cr.json() : null;
+  } catch (_) {}
+  var ks = await caches.keys();
+  var activas = {};
+  var totalBytes = 0, totalGuardados = 0;
+  var sizes = (cat && cat.sizes) || {};
+  var nombres = ks.filter(function (k) { return k.indexOf(PREFIJO) === 0 || k === SHELL_ANTIGUA; });
+  var pendientesGuardados = {};
+  for (var i = 0; i < nombres.length; i++) {
+    var nombre = nombres[i];
+    if (nombre === META) {
+      // Los metadatos también ocupan espacio.
+    }
+    var entradas = await claves(a, nombre);
+    for (var j = 0; j < entradas.length; j++) {
+      var key = claveRuta(entradas[j].url);
+      var tam = sizes[key];
+      if (typeof tam !== 'number' || nombre === META) {
+        var resp = await buscar(nombre, entradas[j]);
+        if (resp) {
+          var declarado = resp.headers.get('x-win95-bytes');
+          if (declarado !== null) tam = Number(declarado);
+          else tam = (await resp.clone().blob()).size;
+        } else tam = 0;
+      }
+      totalBytes += tam || 0;
+      totalGuardados++;
+      if (nombre === st.activa) activas[key] = tam || 0;
+      if (st.pendiente && nombre === st.pendiente.cache) pendientesGuardados[key] = tam || 0;
+    }
+  }
+  var todos = {};
+  if (cat && cat.files) Object.keys(cat.files).forEach(function (p) { todos[p] = true; });
+  Object.keys(activas).forEach(function (p) { todos[p] = true; });
+  var pendientes = {};
+  if (cicloDescarga.tipo === 'actualizacion' && (cicloDescarga.activo || st.pendiente || cicloDescarga.fallidos)) {
+    (cicloDescarga.pendientes || []).forEach(function (p) { pendientes[p] = true; });
+  }
+  var preparados = {};
+  if (cicloDescarga.tipo === 'actualizacion') (cicloDescarga.guardados || []).forEach(function (p) { preparados[p] = true; });
+  var ficheros = [];
+  var cuenta = { descargada: 0, descargando: 0, pendiente: 0 };
+  Object.keys(todos).sort().forEach(function (p) {
+    var color = Object.prototype.hasOwnProperty.call(activas, p) ? 'descargada' : 'pendiente';
+    if (preparados[p] && st.pendiente && Object.prototype.hasOwnProperty.call(pendientesGuardados, p)) color = 'descargada';
+    if (pendientes[p]) color = 'pendiente';
+    if (enDescarga[p]) color = 'descargando';
+    cuenta[color]++;
+    if (detalle) ficheros.push({ ruta: p, estado: color, bytes: Object.prototype.hasOwnProperty.call(activas, p) ? activas[p] : 0, previsto: sizes[p] || 0 });
+  });
+  if (!(await vigente(a))) return { cerrado: true };
+  return {
+    version: st.version || '', versionCatalogo: (cat && cat.version) || '', pendiente: st.pendiente ? st.pendiente.version : null,
+    bytes: totalBytes, entradas: totalGuardados, cuenta: cuenta,
+    progreso: resumenProgreso(), ficheros: detalle ? ficheros : undefined
+  };
+}
+
 async function fichero(req, clientId) {
   var u = new URL(req.url);
   var a = await acceso();
@@ -291,23 +581,36 @@ async function fichero(req, clientId) {
   var hit = null;
   try { if (nombre) hit = await buscar(nombre, req, { ignoreSearch: true }); } catch (_) {}
   if (!(await vigente(a))) return fetch(req);
-  if (hit) return hit;
+  if (hit) return conRango(req, hit);
   try {
     var hv = await buscar(SHELL_ANTIGUA, req, { ignoreSearch: true });
-    if (hv && !navigator.onLine && await vigente(a)) return hv;
+    if (hv && !navigator.onLine && await vigente(a)) return conRango(req, hv);
   } catch (_) {}
+  var cat = null;
+  try { cat = await leerCatalogo(); } catch (_) {}
+  var permitido = esInterfaz(u) || !!(cat && cat.files && Object.prototype.hasOwnProperty.call(cat.files, u.pathname));
+  var rango = !!req.headers.get('range');
+  if (nombre && permitido) iniciarDescarga(u.pathname);
   try {
-    var res = await fetch(req);
-    if (nombre && guardable(res) && ((esInterfaz(u) && !/text\/html/i.test(String(res.headers.get('content-type') || ''))) || (/\.html$/i.test(u.pathname) && u.pathname.indexOf('/windows95/') === 0))) {
-      try { await guardar(a, nombre, sinBusqueda(u), res.clone()); } catch (_) {}
+    var res = await fetch(rango && permitido ? new Request(u.href, { credentials: 'same-origin' }) : req);
+    var contentType = String(res.headers.get('content-type') || '');
+    if (nombre && permitido && guardable(res) && (!/text\/html/i.test(contentType) || (/\.html$/i.test(u.pathname) && u.pathname.indexOf('/windows95/') === 0))) {
+      try {
+        var buf = await res.clone().arrayBuffer();
+        var copia = respuestaConTamano(res, buf);
+        await guardar(a, nombre, sinBusqueda(u), copia.clone());
+        return await conRango(req, copia);
+      } catch (_) {}
     }
     return res;
   } catch (err) {
     try {
       var v2 = await buscar(SHELL_ANTIGUA, req, { ignoreSearch: true });
-      if (v2 && await vigente(a)) return v2;
+      if (v2 && await vigente(a)) return conRango(req, v2);
     } catch (_) {}
     throw err;
+  } finally {
+    if (nombre && permitido) terminarDescarga(u.pathname);
   }
 }
 
@@ -330,6 +633,7 @@ function actualizar(origen) {
     });
   }
   var p = Promise.resolve().then(function () { return hacerActualizacion(origen); }).finally(function () {
+    finalizarCiclo();
     if (actualizando === p) { actualizando = null; actualizandoId = null; }
   });
   actualizando = p;
@@ -356,6 +660,8 @@ async function hacerActualizacion() {
     return { ok: false, motivo: 'sin-manifiesto' };
   }
   await comprobar(a);
+  // El catálogo nuevo permite conservar y mostrar los ficheros añadidos en esta publicación.
+  await guardarCatalogo(a, man);
   var st = await estado();
   if (!st.activa) { st.activa = PREFIJO + 'base'; await guardarEstado(a, st); }
   var actual = st.activa;
@@ -400,26 +706,52 @@ async function hacerActualizacion() {
   var nucleo = Object.keys(man.files).filter(function (k) {
     return k === '/windows95/index.html' || /^\/windows95\/(icons|apps)\//.test(k) || /^\/windows95\/[\w.-]+\.(js|css)$/.test(k) || /^\/(win95-[\w.-]+\.mjs|admira-idioma\.js|auth-gate\.js)$/.test(k);
   });
+  (man.precarga || []).forEach(function (k) {
+    if (man.files[k] && nucleo.indexOf(k) < 0) nucleo.push(k);
+  });
+  // Medios y sonidos pequeños de uso habitual del propio escritorio.
+  Object.keys(man.files).forEach(function (k) {
+    var z = man.sizes && man.sizes[k];
+    if (z && z <= 350 * 1024 && (/^\/avatars\//.test(k) || /^\/windows95\/(assets|cabezas-adaptacion|icqgram-gifs|icqgram-stickers)\//.test(k)) && nucleo.indexOf(k) < 0) nucleo.push(k);
+  });
   for (var n = 0; n < nucleo.length; n++) if (!conocidos[nucleo[n]]) faltan.push(nucleo[n]);
 
   var descargados = 0, bytes = 0;
+  if (faltan.length) comenzarCiclo(st.build && cambiados.length ? 'actualizacion' : 'inicial', faltan.concat(cambiados), man);
+  else if (cambiados.length) comenzarCiclo('actualizacion', cambiados, man);
   for (var f = 0; f < faltan.length; f++) {
     await comprobar(a);
+    var rutaF = faltan[f];
+    var guardadoF = false, bytesF = 0;
+    iniciarDescarga(rutaF);
     try {
-      var rr = await fetch(faltan[f], { credentials: 'same-origin', cache: 'no-store' });
-      if (guardable(rr) && !(rr.status === 200 && /text\/html/i.test(String(rr.headers.get('content-type') || '')) && !/\.html$/i.test(faltan[f]))) {
+      // La página puede haber guardado este fichero mientras se precargaba otro.
+      var ya = await buscar(actual, rutaF);
+      var rr = ya || await fetch(rutaF, { credentials: 'same-origin', cache: 'no-store' });
+      if (guardable(rr) && !(rr.status === 200 && /text\/html/i.test(String(rr.headers.get('content-type') || '')) && !/\.html$/i.test(rutaF))) {
         var buf = await rr.clone().arrayBuffer();
-        await guardar(a, actual, faltan[f], rr);
-        hashes[faltan[f]] = await sha(buf);
-        descargados++; bytes += buf.byteLength;
+        if (!ya) await guardar(a, actual, rutaF, respuestaConTamano(rr, buf));
+        hashes[rutaF] = await sha(buf);
+        if (!ya && man.files[rutaF] && hashes[rutaF] !== man.files[rutaF] && cambiados.indexOf(rutaF) < 0) {
+          // Se conserva la huella real; la siguiente comprobación vuelve a detectar la diferencia.
+        }
+        if (!ya) { descargados++; bytes += buf.byteLength; }
+        guardadoF = true; bytesF = buf.byteLength;
       }
-    } catch (_) {}
+    } catch (_) {} finally {
+      terminarDescarga(rutaF);
+      avanzarCiclo(rutaF, guardadoF, bytesF);
+    }
   }
   st.hashes = hashes;
   if (!st.build) { st.build = man.build; st.version = man.version || ''; }
   await guardarEstado(a, st);
 
-  if (!cambiados.length) return { ok: true, cambiados: 0, precargados: descargados, bytes: bytes };
+  if (!cambiados.length) {
+    finalizarCiclo();
+    await comprobarExternos(a, man, actual);
+    return { ok: true, cambiados: 0, precargados: descargados, bytes: bytes };
+  }
 
   // 3) Hay cambios: preparar una copia nueva completa aparte y activarla en la siguiente carga.
   var nueva = PREFIJO + 'b' + man.build;
@@ -437,12 +769,17 @@ async function hacerActualizacion() {
   for (var c = 0; c < cambiados.length; c++) {
     await comprobar(a);
     var rutaC = cambiados[c];
-    var rc = await fetch(rutaC, { credentials: 'same-origin', cache: 'no-store' });
-    if (!guardable(rc)) return { ok: false, motivo: 'descarga', ruta: rutaC };
-    var bc = await rc.clone().arrayBuffer();
-    var hc = await sha(bc);
-    if (man.files[rutaC] && hc !== man.files[rutaC]) return { ok: false, motivo: 'huella', ruta: rutaC };
-    await guardar(a, dst, rutaC, rc);
+    var hc, bc;
+    iniciarDescarga(rutaC);
+    try {
+      var rc = await fetch(rutaC, { credentials: 'same-origin', cache: 'no-store' });
+      if (!guardable(rc)) { avanzarCiclo(rutaC, false, 0); return { ok: false, motivo: 'descarga', ruta: rutaC }; }
+      bc = await rc.clone().arrayBuffer();
+      hc = await sha(bc);
+      if (man.files[rutaC] && hc !== man.files[rutaC]) { avanzarCiclo(rutaC, false, 0); return { ok: false, motivo: 'huella', ruta: rutaC }; }
+      await guardar(a, dst, rutaC, respuestaConTamano(rc, bc));
+      avanzarCiclo(rutaC, true, bc.byteLength);
+    } finally { terminarDescarga(rutaC); }
     nuevosHashes[rutaC] = hc;
     descargados++; bytes += bc.byteLength;
   }
@@ -479,6 +816,12 @@ self.addEventListener('message', function (e) {
     e.waitUntil(actualizar(null).catch(function (err) { return { ok: false, motivo: err && err.cancelado ? 'sin-sesion' : 'error' }; }).then(function (r) {
       responder({ tipo: 'win95-ui-resultado', resultado: r });
     }));
+  } else if (d.tipo === 'win95-ui-inventario') {
+    e.waitUntil(inventario(!!d.detalle).then(function (r) {
+      responder({ tipo: 'win95-ui-inventario', inventario: r });
+    }).catch(function () {
+      responder({ tipo: 'win95-ui-inventario', inventario: { error: true } });
+    }));
   } else if (d.tipo === 'win95-ui-estado') {
     e.waitUntil((async function () {
       var a = await acceso();
@@ -504,7 +847,12 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return;
   var u;
   try { u = new URL(req.url); } catch (_) { return; }
-  if (u.origin !== self.location.origin) return;
+  if (u.origin !== self.location.origin) {
+    if (req.method === 'GET' && req.mode !== 'navigate' && externoPermitido(u)) {
+      e.respondWith(externo(req).catch(function () { return fetch(req); }));
+    }
+    return;
+  }
   if (AUTH.test(u.pathname) || u.pathname.indexOf('/api/') === 0) return;
   var nav = req.mode === 'navigate' || req.destination === 'document';
   if (nav) {
@@ -525,6 +873,16 @@ self.addEventListener('fetch', function (e) {
   }
   if (req.method !== 'GET') return;
   if (u.pathname === MANIFIESTO) return;
-  if (!esInterfaz(u)) return;
+  if (!esInterfaz(u)) {
+    if (!candidatoExtra(u)) return;
+    e.respondWith((async function () {
+      var a = await acceso();
+      if (a.cerrado) return fetch(req);
+      var cat = await leerCatalogo();
+      if (cat && cat.files && Object.prototype.hasOwnProperty.call(cat.files, u.pathname)) return fichero(req, e.clientId);
+      return fetch(req);
+    })().catch(function () { return fetch(req); }));
+    return;
+  }
   e.respondWith(fichero(req, e.clientId).catch(function () { return fetch(req); }));
 });

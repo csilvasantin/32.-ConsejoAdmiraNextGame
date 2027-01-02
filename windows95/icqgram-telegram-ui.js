@@ -53,6 +53,33 @@
   function recientes() { try { return JSON.parse(localStorage.getItem('icqgram.emoji.recientes') || '[]').filter(function (x) { return typeof x === 'string'; }).slice(0, 24); } catch (e) { return []; } }
   function guardarReciente(e) { try { var r = recientes().filter(function (x) { return x !== e; }); r.unshift(e); localStorage.setItem('icqgram.emoji.recientes', JSON.stringify(r.slice(0, 24))); } catch (x) {} }
 
+  var idiomaLive = null;
+  root.addEventListener('message', function (e) {
+    if (e.origin === location.origin && e.data && e.data.type === 'icqgram-live:language' && (e.data.lang === 'en' || e.data.lang === 'es')) idiomaLive = e.data.lang;
+  });
+  function ingles() {
+    if (idiomaLive) return idiomaLive === 'en';
+    try { if (root.AdmiraIdioma && root.AdmiraIdioma.lang) return root.AdmiraIdioma.lang() === 'en'; } catch (e) {}
+    try { if (root.parent !== root && root.parent.AdmiraIdioma) return root.parent.AdmiraIdioma.lang() === 'en'; } catch (e) {}
+    return /^en/i.test(document.documentElement.lang || '') || new URLSearchParams(location.search).get('lang') === 'en';
+  }
+  var EN = {
+    'Adjuntar fichero (o arrástralo, o pega una imagen)': 'Attach a file (or drag it, or paste an image)',
+    'Stickers de Admirito y Bugito': 'Admirito and Bugito stickers',
+    'Recientes': 'Recent', 'Caritas': 'Smileys', 'Gestos': 'Gestures', 'Objetos': 'Objects',
+    'Aquí aparecerán los emojis que uses': 'Emojis you use will appear here',
+    'Buscar GIF…': 'Search GIF…', 'Buscar GIF': 'Search GIF',
+    'Subir mi GIF…': 'Upload my GIF…',
+    'GIF propios de Admira. Sin proveedor externo de búsqueda.': "Admira's own GIFs. No external search provider.",
+    'Ningún GIF coincide': 'No matching GIFs',
+    'No hay fichero': 'No file',
+    'Ese tipo de fichero no se puede adjuntar': 'This type of file cannot be attached',
+    'El fichero supera el límite de 20 MB': 'The file exceeds the 20 MB limit',
+    'El fichero está vacío': 'The file is empty'
+  };
+  function tr(t) { return ingles() && Object.prototype.hasOwnProperty.call(EN, t) ? EN[t] : t; }
+
+  function vacio(t) { var n = el('div', 'icqtg-vacio', tr(t)); n.setAttribute('data-icqtg-es', t); return n; }
   /* Monta la barra de herramientas junto a un cuadro de texto.
      opts: { barra: elemento donde insertar, input: campo de texto, zona: elemento que recibe soltar/pegar,
              alAdjuntar(file, clase), estado(txt) } */
@@ -63,22 +90,44 @@
     var file = el('input'); file.type = 'file'; file.hidden = true; file.className = 'icqtg-file';
     var botones = {};
     [['clip', 'Adjuntar fichero (o arrástralo, o pega una imagen)'], ['emoji', 'Emojis'], ['gif', 'GIF'], ['sticker', 'Stickers de Admirito y Bugito']].forEach(function (b) {
-      var btn = el('button', 'btn icqtg-btn icqtg-' + b[0]); btn.type = 'button'; btn.title = b[1]; btn.setAttribute('aria-label', b[1]); btn.innerHTML = ICONOS[b[0]];
+      var btn = el('button', 'btn icqtg-btn icqtg-' + b[0]); btn.type = 'button'; btn.title = tr(b[1]); btn.setAttribute('aria-label', tr(b[1])); btn.innerHTML = ICONOS[b[0]];
       barra.appendChild(btn); botones[b[0]] = btn;
     });
     barra.appendChild(file);
     var panel = null;
     function cerrar() { if (panel) { panel.remove(); panel = null; } }
-    function abrir(nodo) { cerrar(); panel = nodo; (opts.panelEn || barra.parentNode).appendChild(panel); }
+    var titulos = {};
+    function sincronizarIdioma() {
+      ['clip', 'emoji', 'gif', 'sticker'].forEach(function (k) {
+        var b = botones[k]; if (!b) return;
+        if (!titulos[k]) titulos[k] = datos[k];
+        var txt = tr(titulos[k]);
+        if (b.title !== txt) { b.title = txt; b.setAttribute('aria-label', txt); }
+      });
+      if (panel) {
+        Array.prototype.forEach.call(panel.querySelectorAll('.icqtg-tab'), function (t) { var v = tr(t.getAttribute('data-cat')); if (t.textContent !== v) t.textContent = v; });
+        Array.prototype.forEach.call(panel.querySelectorAll('.icqtg-subir, .icqtg-nota, .icqtg-vacio'), function (t) {
+          var orig = t.getAttribute('data-icqtg-es') || t.__icqtgOriginal || t.textContent; t.__icqtgOriginal = orig;
+          var v = tr(orig); if (t.textContent !== v) t.textContent = v;
+        });
+        var q = panel.querySelector('.icqtg-buscar');
+        if (q) { q.placeholder = tr('Buscar GIF…'); q.setAttribute('aria-label', tr('Buscar GIF')); }
+      }
+    }
+    var datos = { clip: 'Adjuntar fichero (o arrástralo, o pega una imagen)', emoji: 'Emojis', gif: 'GIF', sticker: 'Stickers de Admirito y Bugito' };
+    function abrir(nodo) { cerrar(); panel = nodo;
+    var invertir = {}; Object.keys(EN).forEach(function (k) { invertir[EN[k]] = k; });
+    Array.prototype.forEach.call(panel.querySelectorAll('.icqtg-subir, .icqtg-nota'), function (t) { t.__icqtgOriginal = invertir[t.textContent] || t.textContent; });
+    (opts.panelEn || barra.parentNode).appendChild(panel); }
     botones.clip.addEventListener('click', function () { cerrar(); file.click(); });
     file.addEventListener('change', function () { var f = file.files && file.files[0]; file.value = ''; if (f) elegir(f); });
     function elegir(f, clase) {
       var err = validar(f);
-      if (err) { opts.estado && opts.estado(err); return; }
+      if (err) { opts.estado && opts.estado(tr(err)); return; }
       opts.alAdjuntar && opts.alAdjuntar(f, clase || claseDe(f.type, f.name));
     }
     function insertar(txt) {
-      var i = opts.input; if (!i) return;
+      var i = (opts.getInput && opts.getInput()) || opts.input; if (!i) return;
       var a = i.selectionStart, b = i.selectionEnd;
       if (typeof a === 'number') { i.value = i.value.slice(0, a) + txt + i.value.slice(b); i.selectionStart = i.selectionEnd = a + txt.length; }
       else i.value += txt;
@@ -93,25 +142,25 @@
       function pintar(cat) {
         cuerpo.replaceChildren();
         var lista = cat === 'Recientes' ? recientes() : EMOJIS[cat];
-        if (!lista.length) cuerpo.appendChild(el('div', 'icqtg-vacio', 'Aquí aparecerán los emojis que uses'));
+        if (!lista.length) cuerpo.appendChild(vacio('Aquí aparecerán los emojis que uses'));
         lista.forEach(function (e) {
           var b = el('button', 'icqtg-emoji', e); b.type = 'button'; b.title = e;
           b.addEventListener('click', function () { insertar(e); guardarReciente(e); });
           cuerpo.appendChild(b);
         });
-        Array.prototype.forEach.call(tabs.children, function (t) { t.classList.toggle('on', t.textContent === cat); });
+        Array.prototype.forEach.call(tabs.children, function (t) { t.classList.toggle('on', t.getAttribute('data-cat') === cat); });
       }
-      cats.forEach(function (c) { var t = el('button', 'icqtg-tab', c); t.type = 'button'; t.addEventListener('click', function () { pintar(c); }); tabs.appendChild(t); });
+      cats.forEach(function (c) { var t = el('button', 'icqtg-tab', tr(c)); t.type = 'button'; t.setAttribute('data-cat', c); t.addEventListener('click', function () { pintar(c); }); tabs.appendChild(t); });
       p.appendChild(tabs); p.appendChild(cuerpo);
       abrir(p); pintar(recientes().length ? 'Recientes' : 'Caritas');
     });
     botones.gif.addEventListener('click', function () {
       if (panel && panel.classList.contains('icqtg-gifs')) { cerrar(); return; }
       var p = el('div', 'icqtg-panel icqtg-gifs'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'GIF');
-      var buscar = el('input', 'icqtg-buscar'); buscar.type = 'search'; buscar.placeholder = 'Buscar GIF…'; buscar.setAttribute('aria-label', 'Buscar GIF');
+      var buscar = el('input', 'icqtg-buscar'); buscar.type = 'search'; buscar.placeholder = tr('Buscar GIF…'); buscar.setAttribute('aria-label', tr('Buscar GIF'));
       var rej = el('div', 'icqtg-rejilla icqtg-rejilla-gif');
-      var subir = el('button', 'btn icqtg-subir', 'Subir mi GIF…'); subir.type = 'button';
-      var nota = el('div', 'icqtg-nota', 'GIF propios de Admira. Sin proveedor externo de búsqueda.');
+      var subir = el('button', 'btn icqtg-subir', tr('Subir mi GIF…')); subir.type = 'button';
+      var nota = el('div', 'icqtg-nota', tr('GIF propios de Admira. Sin proveedor externo de búsqueda.'));
       function pintar() {
         var q = buscar.value.trim().toLowerCase(); rej.replaceChildren();
         GIFS.filter(function (g) { return !q || (g[0] + ' ' + g[1]).indexOf(q) >= 0; }).forEach(function (g) {
@@ -125,7 +174,7 @@
           });
           rej.appendChild(b);
         });
-        if (!rej.children.length) rej.appendChild(el('div', 'icqtg-vacio', 'Ningún GIF coincide'));
+        if (!rej.children.length) rej.appendChild(vacio('Ningún GIF coincide'));
       }
       buscar.addEventListener('input', pintar);
       subir.addEventListener('click', function () { cerrar(); file.accept = 'image/gif,video/mp4'; file.click(); setTimeout(function () { file.accept = ''; }, 0); });
@@ -165,6 +214,7 @@
     }
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
     document.addEventListener('mousedown', function (e) { if (panel && !panel.contains(e.target) && !barra.contains(e.target)) cerrar(); });
+    setInterval(sincronizarIdioma, 500);
     return { botones: botones, cerrar: cerrar, elegir: elegir };
   }
 
@@ -184,7 +234,7 @@
     info.appendChild(el('small', '', tam(file.size)));
     caja.appendChild(info);
     var prog = el('span', 'icqtg-progreso'); prog.hidden = true; var barra = el('i'); prog.appendChild(barra); caja.appendChild(prog);
-    var x = el('button', 'btn icqtg-quitar', '×'); x.type = 'button'; x.title = 'Quitar adjunto';
+    var x = el('button', 'btn icqtg-quitar', '×'); x.type = 'button'; x.title = ingles() ? 'Remove attachment' : 'Quitar adjunto'; x.setAttribute('aria-label', x.title);
     x.addEventListener('click', function () { if (url) try { URL.revokeObjectURL(url); } catch (e) {} onQuitar && onQuitar(); });
     caja.appendChild(x);
     caja.progreso = function (p) { prog.hidden = false; barra.style.width = Math.max(0, Math.min(100, Math.round(p * 100))) + '%'; };
@@ -226,7 +276,7 @@
     var d = el('div', 'icqtg-fecha');
     var hoy = new Date(), ayer = new Date(Date.now() - 86400000);
     var mismo = function (x, y) { return x.toDateString() === y.toDateString(); };
-    d.textContent = mismo(fecha, hoy) ? 'Hoy' : mismo(fecha, ayer) ? 'Ayer' : fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: fecha.getFullYear() === hoy.getFullYear() ? undefined : 'numeric' });
+    d.textContent = mismo(fecha, hoy) ? (ingles() ? 'Today' : 'Hoy') : mismo(fecha, ayer) ? (ingles() ? 'Yesterday' : 'Ayer') : fecha.toLocaleDateString(ingles() ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: fecha.getFullYear() === hoy.getFullYear() ? undefined : 'numeric' });
     d.setAttribute('data-dia', fecha.toDateString());
     return d;
   }

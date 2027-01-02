@@ -691,11 +691,17 @@
   /* ---------- Notas de voz ---------- */
   var vozBtn = null, grab = null, trozos = [], vozIni = 0, vozTimer = null;
   function montarVoz() {
-    var barra = qs('#icqc'); if (!barra || vozBtn) return;
+    var barra = qs('#icqTgBarra') || qs('#icqc'); if (!barra) return;
+    if (vozBtn) { if (vozBtn.parentNode !== barra) barra.appendChild(vozBtn); marcarHerramientas(); return; }
     vozBtn = el('button', 'btn icqtg-btn iq2-voz'); vozBtn.type = 'button'; vozBtn.id = 'iq2Voz'; vozBtn.hidden = true;
     vozBtn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5" fill="#404040"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5" fill="none" stroke="#404040" stroke-width="1.2"/></svg>';
     vozBtn.addEventListener('click', function () { if (grab) pararVoz(true); else empezarVoz(); });
     barra.appendChild(vozBtn);
+    marcarHerramientas();
+  }
+  function marcarHerramientas() {
+    var w = qs('#icqc'), b = qs('#icqTgBarra');
+    if (w) w.classList.toggle('iq2-herramientas', !!(b && vozBtn && vozBtn.parentNode === b));
   }
   function empezarVoz() {
     if (!activo()) return;
@@ -820,6 +826,18 @@
     var win = qs('#icqc');
     if (win) win.classList.toggle('iq2-activo', !!a);
     if (vozBtn && !a) vozBtn.hidden = true;
+    // Con la barra de adjuntos, la ventana inicial crece para dejar sitio a la conversación.
+    if (win && a && !win.__iq2Ampliada) {
+      win.__iq2Ampliada = true;
+      if (!win.classList.contains('max') && win.style.width === '330px' && win.style.height === '284px') {
+        var desk = win.offsetParent || win.parentElement;
+        var dw = desk.clientWidth || 800, dh = desk.clientHeight || 560;
+        var nw = Math.min(460, dw - 16), nh = Math.min(420, dh - 40);
+        win.style.width = nw + 'px'; win.style.height = nh + 'px';
+        win.style.left = Math.max(4, Math.min(parseInt(win.style.left, 10) || 4, dw - nw - 4)) + 'px';
+        win.style.top = Math.max(4, Math.min(parseInt(win.style.top, 10) || 4, dh - nh - 34)) + 'px';
+      }
+    }
     if (clave !== S.claveVista) {
       if (S.claveVista && S.clave) guardarBorrador(S.clave);
       S.claveVista = clave; S.clave = a ? a.clave : null;

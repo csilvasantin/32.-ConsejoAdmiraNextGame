@@ -35,7 +35,7 @@ html.booting #crt-ui{display:none!important}
 <script src="/auth-gate.js"></script>
 <script src="/admira-idioma.js?v=20270101-bilingue-v2"></script>
 <script src="/win95-idioma-escritorio.js?v=20270101-gate-bilingue"></script>
-<script src="/win95-idioma-ampliado.js?v=20270101-gate-bilingue-2"></script>
+<script src="/win95-idioma-ampliado.js?v=20270102-foldphones"></script>
 <link rel="stylesheet" href="/windows95/teamadmirer.css?v=20261224-grupos">
 <script defer src="/windows95/teamadmirer-model.js?v=20261224-grupos"></script>
 <script defer src="/windows95/teamadmirer-globe.js?v=20261224-grupos"></script>
@@ -17852,6 +17852,13 @@ function openDemoStreamdeckNube(){
 }
 function openStartDemo(d){
   if(!d) return;
+  if(d.action==='demo-xpacio-foldphones'||d.id==='xpacio-foldphones'){
+    import('/win95-foldphones-ui.mjs?v=20270102-foldphones').then(function(m){
+      m.abrirDemoFoldPhones(function(id){ if(id){ openXpacio(); xpElegir(id); } });
+    }).catch(function(){ msgBox('Xpacio FoldPhones',xpLangT('No se pudo abrir la demo. Revisa tu sesión.','Could not open the demo. Check your session.')); });
+    return;
+  }
+  if(!d) return;
   if(d.action==='demo-presentaciones-fecha'||d.id==='presentaciones-fecha'){ openDemoPresentacionesFecha(); return; }
   if(d.action==='demo-contenidos'||d.id==='contenidos-documentos'){ openDemoContenidos(); return; }
   // El login first-party de admira.tv exige contexto superior; no va dentro del navegador iframe de Win95.
@@ -25918,7 +25925,7 @@ window.IcqgramInternosPuente={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261227-cunao';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20270102-foldphones';
   import * as Win95DemoCunao from '/win95-demo-cunao-lib.mjs?v=20261227-2';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
@@ -26055,9 +26062,9 @@ window.IcqgramInternosPuente={
 </script>
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
-  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-renombrar1';
+  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20270102-foldphones';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270101-amp-en';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-foldphones';
   import * as Win95EnergiaFeedback from '/win95-energia-feedback-lib.mjs?v=20261228-feedback1';
   window.Win95EnergiaFeedback = Win95EnergiaFeedback;
   try { Win95EnergiaFeedback.limpiarOptimista(localStorage); } catch (e) {}

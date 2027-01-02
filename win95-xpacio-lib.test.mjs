@@ -78,7 +78,7 @@ test("lista y elección: el por defecto va primero, los ejemplos no se pueden el
     for (const e of x.elementos) assert.equal(e.resolucion, null, "los ejemplos no inventan resoluciones");
   }
   const lista = listaXpacios({ ancho: 1000, alto: 700 }, [...EJEMPLOS_PROXIMAMENTE, { id: "tres", nombre: "Tres", origen: "ainimation.studio", elementos: [{ tipo: "pantalla" }] }]);
-  assert.deepEqual(lista.map((x) => x.id), [XPACIO_ID_PLANETA, XPACIO_ID_NAVEGADOR, "tres"], "los ejemplos nunca entran en la lista elegible");
+  assert.deepEqual(lista.map((x) => x.id), [XPACIO_ID_PLANETA, "foldphones", XPACIO_ID_NAVEGADOR, "tres"], "los ejemplos nunca entran en la lista elegible");
   assert.equal(elegirActivo(lista, "tres").id, "tres");
   assert.equal(elegirActivo(lista, "no-existe").id, XPACIO_ID_PLANETA, "sin elección válida, Planeta");
   assert.equal(elegirActivo(lista, "ejemplo-3-pantallas").id, XPACIO_ID_PLANETA);

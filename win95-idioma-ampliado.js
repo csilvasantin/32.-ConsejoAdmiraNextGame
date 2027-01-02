@@ -2,6 +2,15 @@
    El protector de pantalla pertenece a Mira y queda fuera de este módulo. */
 (function () {
   var D = {
+  "Pidiendo al AdmiraNeXT04 el navegador partido en el segundo monitor": "Requesting the split browser on the second monitor from AdmiraNeXT04",
+  "Móvil plegable": "Foldable phone",
+  "Plegada:": "Folded:",
+  "Desplegada:": "Unfolded:",
+  "Plegada": "Folded",
+  "Desplegada": "Unfolded",
+  "Player:": "Player:",
+  "Xpacio FoldPhones": "Xpacio FoldPhones",
+  "FoldPhones": "FoldPhones",
   "Léeme.txt - Notepad": "Léeme.txt - Notepad",
   "Borrar": "Delete",
   "Borrar terminadas": "Delete completed",

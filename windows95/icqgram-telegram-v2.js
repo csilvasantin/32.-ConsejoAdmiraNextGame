@@ -27,10 +27,10 @@
 
   var PERSONAS = {
     jobs: 'Steve Jobs', wozniak: 'Steve Wozniak', disney: 'Walt Disney', lucas: 'George Lucas', musk: 'Elon Musk', huang: 'Jensen Huang',
-    murati: 'Mira Murati', lasseter: 'John Lasseter', ive: 'Jony Ive', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo'
+    murati: 'Mira Murati', lasseter: 'John Lasseter', ive: 'Jony Ive', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo', whiterabbit: "WhiteRabbit", smith: "Smith", merovingio: "Merovingio", niobe: "Niobe", cypher: "Cypher", switch: "Switch", link: "Link", persefone: "Perséfone", seraph: "Seraph", mouse: "Mouse"
   };
   var REACCIONES = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '👏'];
-  var CON_HILO = /^(jobs|wozniak|disney|lucas|musk|huang|murati|lasseter|ive|neo|trinity|morfeo|oraculo)$/;
+  var CON_HILO = /^(jobs|wozniak|disney|lucas|musk|huang|murati|lasseter|ive|neo|trinity|morfeo|oraculo|whiterabbit|smith|merovingio|niobe|cypher|switch|link|persefone|seraph|mouse)$/;
 
   /* ---------- Chat activo ---------- */
   function salaDeep() { var p = P(); try { return !!(p && p.salaDeep && p.salaDeep()); } catch (e) { return false; } }
@@ -118,6 +118,13 @@
     var url = typeof input === 'string' ? input : (input && input.url) || '';
     var metodo = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     var envio = null;
+    // Barrera final: ninguna acción automática de una ventana privada publica en la Sala común.
+    // El reenvío manual a un destino elegido usa fetchOrig.
+    if (metodo === 'POST' && /\/api\/chat\/sala-comun$/.test(url.split('?')[0])) {
+      var pp = P(), esPrivado = false;
+      try { esPrivado = !!(pp && pp.privado && pp.privado()); } catch (e) {}
+      if (esPrivado) return Promise.resolve(new Response(JSON.stringify({ ok: false, error: L('Esta conversación es privada: no se ha enviado nada a la Sala común', 'This conversation is private: nothing was sent to the common room') }), { status: 400, headers: { 'content-type': 'application/json' } }));
+    }
     if (metodo === 'POST' && /\/api\/chat\/(enviar|sala-comun)$/.test(url.split('?')[0]) && init && typeof init.body === 'string') {
       try {
         var b = JSON.parse(init.body);
@@ -328,7 +335,7 @@
     murati: 'Mira Murati', lasseter: 'John Lasseter', ive: 'Jony Ive', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo',
     smith: 'Smith', merovingio: 'Merovingio', niobe: 'Niobe', cypher: 'Cypher', whiterabbit: 'WhiteRabbit'
   };
-  var CORTOS = { jobs: 'Jobs', wozniak: 'Woz', disney: 'Walt', lucas: 'Lucas', musk: 'Elon', huang: 'Jensen', murati: 'Mira', lasseter: 'Lasseter', ive: 'Jony', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo' };
+  var CORTOS = { jobs: 'Jobs', wozniak: 'Woz', disney: 'Walt', lucas: 'Lucas', musk: 'Elon', huang: 'Jensen', murati: 'Mira', lasseter: 'Lasseter', ive: 'Jony', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo', whiterabbit: "WhiteRabbit", smith: "Smith", merovingio: "Merovingio", niobe: "Niobe", cypher: "Cypher", switch: "Switch", link: "Link", persefone: "Perséfone", seraph: "Seraph", mouse: "Mouse" };
   function nombreReaccion(q) { return q === 'carlos' ? L('Tú', 'You') : (NOMBRES_REACCION[q] || q); }
 
   /* ---------- «escribiendo…» de los consejeros ---------- */
@@ -694,7 +701,7 @@
   }
   /* «escribiendo…» en la lista de contactos (Carlos, 02-01-2027): junto a cada consejero (su hilo 1:1)
      y en las filas de la Sala común y del grupo DeepAgents. Sustituye al texto de misión mientras dura. */
-  var CORTOS = { jobs: 'Jobs', wozniak: 'Woz', disney: 'Walt', lucas: 'Lucas', musk: 'Elon', huang: 'Jensen', murati: 'Mira', lasseter: 'Lasseter', ive: 'Jony', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo' };
+  var CORTOS = { jobs: 'Jobs', wozniak: 'Woz', disney: 'Walt', lucas: 'Lucas', musk: 'Elon', huang: 'Jensen', murati: 'Mira', lasseter: 'Lasseter', ive: 'Jony', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo', whiterabbit: "WhiteRabbit", smith: "Smith", merovingio: "Merovingio", niobe: "Niobe", cypher: "Cypher", switch: "Switch", link: "Link", persefone: "Perséfone", seraph: "Seraph", mouse: "Mouse" };
   function textoEscribiendoLista(lista, grupo) {
     var n = lista.map(function (e) { return CORTOS[e.persona] || e.nombre || e.persona; });
     if (!grupo && n.length === 1) return L('escribiendo', 'typing');
@@ -712,9 +719,15 @@
       var r = clave && S.resumen && S.resumen[clave];
       var lista = (r && Array.isArray(r.escribiendo)) ? r.escribiendo.filter(function (e) { return e && (!persona || e.persona === persona); }) : [];
       var tag = qs('.iq2-lista-esc', row), span = qs('span', row);
-      if (!lista.length) { if (tag) tag.remove(); if (span) span.classList.remove('iq2-con-esc'); return; }
+      if (!lista.length) { if (tag) tag.remove(); row.classList.remove('iq2-fila-esc'); if (span) span.classList.remove('iq2-con-esc'); return; }
       if (!tag) { tag = el('span', 'iq2-lista-esc'); if (span && span.nextSibling) row.insertBefore(tag, span.nextSibling); else row.appendChild(tag); }
       var txt = textoEscribiendoLista(lista, !persona);
+      if (persona !== null || !persona) {
+        if (!persona && lista.length > 2) {
+          var varios = lista.slice(0, 1).map(function (e) { return CORTOS[e.persona] || e.nombre || e.persona; })[0];
+          txt = varios + L(' y ', ' and ') + (lista.length - 1) + L(' más están escribiendo', ' others are typing');
+        }
+      }
       if (tag.getAttribute('data-txt') !== txt) {
         tag.setAttribute('data-txt', txt);
         tag.textContent = '';
@@ -723,6 +736,8 @@
         for (var i = 0; i < 3; i++) pts.appendChild(el('i', '', '.'));
         tag.appendChild(pts);
       }
+      row.classList.add('iq2-fila-esc');
+      tag.title = textoEscribiendoLista(lista, !persona) + '…';
       if (span) span.classList.add('iq2-con-esc');
     });
   }
@@ -777,7 +792,13 @@
   }
 
   /* ---------- Notas de voz ---------- */
-  var vozBtn = null, grab = null, trozos = [], vozIni = 0, vozTimer = null;
+  var vozBtn = null, grab = null, trozos = [], vozIni = 0, vozTimer = null, vozDestino = null;
+  function mismoChat(a) {
+    var b = activo();
+    if (!a || !b || a.clave !== b.clave || a.tipo !== b.tipo) return false;
+    var p = P(), sesion = null; try { sesion = p && p.sesion ? p.sesion() : null; } catch (e) {}
+    return a.sesion === undefined || a.sesion === sesion;
+  }
   function montarVoz() {
     var barra = qs('#icqTgBarra') || qs('#icqc'); if (!barra) return;
     if (vozBtn) { if (vozBtn.parentNode !== barra) barra.appendChild(vozBtn); marcarHerramientas(); return; }
@@ -792,9 +813,15 @@
     if (w) w.classList.toggle('iq2-herramientas', !!(b && vozBtn && vozBtn.parentNode === b));
   }
   function empezarVoz() {
-    if (!activo()) return;
+    var inicio = activo(); if (!inicio) return;
+    var p0 = P();
+    try { if (p0 && p0.sesion) inicio.sesion = p0.sesion(); } catch (e) {}
+    inicio.salaDeep = salaDeep();
+    try { inicio.destinoSala = p0 && p0.salaDestino ? p0.salaDestino() : 'ambos'; } catch (e) { inicio.destinoSala = 'ambos'; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { estado(L('Este navegador no permite grabar notas de voz', 'This browser cannot record voice notes')); return; }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      if (!mismoChat(inicio)) { stream.getTracks().forEach(function (t) { t.stop(); }); estado(L('Has cambiado de conversación: la grabación se ha cancelado', 'You changed conversations: recording was cancelled')); return; }
+      vozDestino = inicio;
       trozos = [];
       var tipo = MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
       grab = tipo ? new MediaRecorder(stream, { mimeType: tipo }) : new MediaRecorder(stream);
@@ -807,6 +834,7 @@
   }
   function pararVoz(enviar) {
     var g = grab; if (!g) return;
+    var destinoVoz = vozDestino;
     clearInterval(vozTimer); vozBtn.classList.remove('grabando');
     var dur = Math.round((Date.now() - vozIni) / 1000);
     var fin = new Promise(function (res) { g.addEventListener('stop', res, { once: true }); });
@@ -819,11 +847,11 @@
       var blob = new Blob(trozos, { type: tipo });
       var ext = /ogg/.test(tipo) ? 'ogg' : /mp4/.test(tipo) ? 'm4a' : 'webm';
       var f = new File([blob], L('nota-de-voz-', 'voice-note-') + dur + 's.' + ext, { type: tipo.split(';')[0] });
-      enviarVoz(f);
+      enviarVoz(f, destinoVoz);
     });
   }
-  function enviarVoz(f) {
-    var a = activo(); if (!a) return;
+  function enviarVoz(f, original) {
+    var a = original || activo(); if (!a) return;
     var T = window.IcqgramTG; if (!T) return;
     estado(L('Enviando nota de voz…', 'Sending voice note…'));
     T.subir('/api/chat/icqgram-archivo', f, { 'Content-Type': f.type || 'audio/webm', 'X-ICQGram-Nombre': encodeURIComponent(f.name), 'X-ICQGram-Sticker': '0', 'Authorization': cab().Authorization || '' }, function () {})
@@ -832,15 +860,22 @@
         if (!r.d || !r.d.ok) throw new Error((r.d && r.d.error) || L('no se pudo subir la nota de voz', 'could not upload the voice note'));
         var adj = r.d.adjunto, id = nuevoId(), url, cuerpo;
         if (a.tipo === 'sala') {
-          url = '/api/chat/sala-comun'; cuerpo = { texto: '', destino: P().salaDestino ? P().salaDestino() : 'ambos', msg_id: id, canal: 'win95', adjunto: adj.id };
-          if (salaDeep()) cuerpo.sala = 'deepagents';
-        } else { url = '/api/chat/enviar'; cuerpo = { persona: a.persona, texto: '', msg_id: id, canal: 'win95', adjunto: adj.id }; }
+          url = '/api/chat/sala-comun'; cuerpo = { texto: '', destino: a.destinoSala || (P().salaDestino ? P().salaDestino() : 'ambos'), msg_id: id, canal: 'win95', adjunto: adj.id };
+          if (a.salaDeep !== undefined ? a.salaDeep : salaDeep()) cuerpo.sala = 'deepagents';
+          if (url && !mismoChat(a) && P() && P().privado && P().privado()) throw new Error(L('Has cambiado de conversación: la nota de voz no se ha enviado', 'You changed conversations: the voice note was not sent'));
+        } else {
+          if (!a.persona) throw new Error(L('Falta el destinatario de la conversación privada', 'The private conversation has no recipient'));
+          url = '/api/chat/enviar'; cuerpo = { persona: a.persona, texto: '', msg_id: id, canal: 'win95', adjunto: adj.id, privado: true };
+        }
         return fetch(url, { method: 'POST', cache: 'no-store', credentials: 'same-origin', headers: cab({ 'content-type': 'application/json' }), body: JSON.stringify(cuerpo) })
           .then(function (rr) { return rr.json().catch(function () { return {}; }).then(function (d) { return { status: rr.status, d: d, adj: adj, id: id }; }); });
       }).then(function (r) {
         if (r.status < 200 || r.status >= 300 || r.d.ok === false) throw new Error((r.d && r.d.error) || L('no se pudo enviar la nota de voz', 'could not send the voice note'));
+        if (a && !mismoChat(a)) return;
         var h = qs('#icqHist');
         if (h && !qs('[data-mid="' + r.id + '"]', h)) {
+          var pVoz = P();
+          try { if (pVoz && pVoz.privado && pVoz.privado() && pVoz.recargarPrivado) setTimeout(function () { pVoz.recargarPrivado(pVoz.sesion()); }, 100); } catch (e) {}
           var d = el('div', 'im'); d.setAttribute('data-mid', r.id);
           d.appendChild(el('b', 'who me', 'Carlos:')); d.appendChild(document.createTextNode(' '));
           var n = new Date(); d.appendChild(el('span', 'ts', '(' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') + ')'));

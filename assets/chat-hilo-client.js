@@ -205,6 +205,7 @@
     var cuerpo = { persona: persona, texto: texto, msg_id: msgId };
     if (opts.canal) cuerpo.canal = opts.canal;
     if (opts.imagen) cuerpo.imagen = opts.imagen;
+    if (opts.privado) cuerpo.privado = true;
     return f((opts.base || "") + "/api/chat/enviar", { method: "POST", cache: "no-store", credentials: "same-origin", headers: { "content-type": "application/json", Authorization: "Bearer " + jwt }, body: JSON.stringify(cuerpo) })
       .then(function (r) {
         if (r.status === 401) olvidar();

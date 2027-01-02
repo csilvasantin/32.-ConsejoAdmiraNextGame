@@ -9,20 +9,23 @@
  * con POST /api/chat/adjunto. Se guarda en el turno (turno.imagen) y su URL viaja en el encargo, en el
  * mensaje limpio (imagenes[]) y en el despertar del consejero. El texto sigue limitado (300 en win95).
  */
-import { normalizarPersona, normalizarTurno, anadirTurno, tokenMaquina, emailGoogle, claveHilo, textoEncargo, BOT_INBOX, PERSONA_INBOX, mensajeLimpio, limpiarTextoVisita, identidadDeEmail, MAX_TEXTO_WIN95, MIN_GAP_WIN95_MS } from "../../../chat-hilo-lib.mjs";
+import { OTROS_DEEP_HILO, normalizarPersona, normalizarTurno, anadirTurno, tokenMaquina, emailGoogle, claveHilo, textoEncargo, BOT_INBOX, PERSONA_INBOX, mensajeLimpio, limpiarTextoVisita, identidadDeEmail, MAX_TEXTO_WIN95, MIN_GAP_WIN95_MS } from "../../../chat-hilo-lib.mjs";
 import { cabeceras, json, kv, cargarHilo } from "../../../chat-hilo-http.mjs";
 import { ID_ADJUNTO, claveAdjunto } from "./adjunto.js";
 import { ID_ARCHIVO_RE, metaPublica } from "../../../icqgram-adjuntos-lib.mjs";
 import { maquinaDeepAgent } from "../../../icqgram-sala-lib.mjs";
 // Hilo 1:1 de los DeepAgents (Carlos, 02-01-2027): a su máquina, como en la sala DeepAgents.
-const DEEP_HILO = ["neo", "trinity", "morfeo", "oraculo"];
+const DEEP_HILO = ["neo", "trinity", "morfeo", "oraculo", ...OTROS_DEEP_HILO];
+const CASA_OTROS_DEEP = { smith: "macbookpro16", merovingio: "macmini", cypher: "grokbotbox" };
 async function maquinaDeep(f, persona) {
   let presencia = [];
   try {
     const r = await f("https://bot.yokup.com/api/presence", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(5000) });
     if (r.ok) { const d = await r.json(); if (Array.isArray(d && d.presence)) presencia = d.presence; }
   } catch (e) { /* sin presencia: su máquina de casa */ }
-  return maquinaDeepAgent(persona, presencia);
+  if (persona === "whiterabbit") presencia = presencia.map((r) => r && String(r.persona || "").toLowerCase().replace(/[^a-z0-9]/g, "").startsWith("whiterabbit") ? { ...r, persona: "whiterabbit" } : null).filter(Boolean);
+  // Sin latido ni casa: el encargo queda en la bandeja de ese mismo agente, nunca en la de otro.
+  return maquinaDeepAgent(persona, presencia) || CASA_OTROS_DEEP[persona] || "";
 }
 import { leerMeta } from "./icqgram-archivo.js";
 
@@ -99,6 +102,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   if (crudo.length > 20000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413, origin, M);
   let body;
   try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400, origin, M); }
+  if (body.privado === true && !String(body.persona || "").trim()) return json({ ok: false, error: "falta el destinatario de la conversación privada" }, 400, origin, M);
   const persona = normalizarPersona(body.persona || "jobs");
   if (!persona) return json({ ok: false, error: "persona inválida" }, 400, origin, M);
   if (!body.msg_id) return json({ ok: false, error: "falta msg_id" }, 400, origin, M);
@@ -132,6 +136,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   if (canal) turno.canal = canal;
   if (imagen) turno.imagen = imagen.url;
   if (adjunto) turno.adjunto = adjunto;
+  if (body.privado === true) turno.privado = true;
 
   const docPrev = await cargarHilo(env, persona);
   const ya = (docPrev.turnos || []).find((x) => x.id === turno.id);
@@ -163,12 +168,12 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     await kv(env).put("chat:rate:v1:" + quien, String(Date.now()), { expirationTtl: 60 });
   }
   const doc = await cargarHilo(env, persona);
-  let encargo = null, entrega = "error", detalle = "";
+  let encargo = null, entrega = "error", detalle = "", enCola = false;
   try {
     const r = await doFetch(BOT_INBOX, {
       method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000),
       headers: { "content-type": "application/json", accept: "application/json", authorization: "Bearer " + llave },
-      body: JSON.stringify({ text: textoEncargo(persona, doc.turnos, turno, "https://www.admira.live", identidad), target_persona: PERSONA_INBOX[persona], ...(DEEP_HILO.includes(persona) ? { target_machine: await maquinaDeep(doFetch, persona) } : { target_machine: "grokbot", grokbot: true }), from: canal === "win95" ? "Admira.live · ICQGram/" + persona : "Admira.live · chat/" + persona, materialize_mission: false, mensaje: mensajeLimpio(persona, turno, quien) }),
+      body: JSON.stringify({ text: textoEncargo(persona, doc.turnos, turno, "https://www.admira.live", identidad), target_persona: PERSONA_INBOX[persona], ...(DEEP_HILO.includes(persona) ? { target_machine: await maquinaDeep(doFetch, persona).then((m) => { enCola = !m; return m; }) } : { target_machine: "grokbot", grokbot: true }), from: canal === "win95" ? "Admira.live · ICQGram/" + persona : "Admira.live · chat/" + persona, materialize_mission: false, mensaje: mensajeLimpio(persona, turno, quien) }),
     });
     const d = await r.json().catch(() => null);
     if (r.ok && d && d.ok && Number(d.id) > 0) { encargo = Number(d.id); entrega = "entregado"; }
@@ -200,7 +205,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   }
   await guardar(env, persona, (d2) => {
     const t = d2.turnos.find((x) => x.id === turno.id);
-    if (t) { t.entrega = entrega; if (encargo) t.encargo = encargo; if (detalle) t.detalle = detalle; }
+    if (t) { t.entrega = entrega; if (encargo) t.encargo = encargo; if (detalle) t.detalle = detalle; if (enCola) t.en_cola = true; }
   });
   const ok = entrega === "entregado";
   return json({ ok, turno: { id: turno.id, ts: turno.ts, entrega, encargo, autor_nombre: identidad.corto }, error: ok ? undefined : detalle }, ok ? 201 : 502, origin, M);

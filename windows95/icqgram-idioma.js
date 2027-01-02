@@ -146,6 +146,12 @@
     ['Win95 Xperience en admira.live','Win95 Xperience on admira.live'],
     ['Leyendas ↔ Actuales - Sala común de ICQGram','Legends ↔ Current - ICQGram common room']
   ].forEach(function(p){D[p[0]]=p[1];});
+  [["Leído y respondido", "Read and replied"], ["Leído", "Read"], ["Leído · bloqueado", "Read · blocked"], ["Cancelado", "Cancelled"], ["No se pudo completar", "Failed"], ["No entregado", "Not delivered"], ["Entrega sin confirmar", "Delivery unconfirmed"], ["Enviando…", "Sending…"], ["Entregado", "Delivered"], ["Último mensaje:", "Last message:"], ["Sin canal privado disponible", "No private channel available"], ["No se pudo subir la imagen", "Could not upload the image"], ["Este contacto no tiene un canal privado disponible", "This contact has no private channel available"], ["falta el destinatario de la conversación privada", "the private conversation has no recipient"]].forEach(function(p){D[p[0]]=p[1];});
+  R.unshift(
+    [/^(.+) no tiene ahora un canal privado disponible\. No se enviará nada a la Sala común ni a otros contactos\.$/,function(m){return m[1]+' has no private channel available right now. Nothing will be sent to the common room or to other contacts.';}],
+    [/^Leído (\d{1,2}:\d{2})$/,function(m){return 'Read '+m[1];}],
+    [/^En cola para (.+)$/,function(m){return 'Queued for '+m[1];}]
+  );
   var cache=new Map(), reverse=null;
   function en(s,e) {
     s=String(s==null?'':s);
@@ -207,7 +213,7 @@
     if(!e||!e.closest)return false;
     var t=String(node&&node.nodeValue!=null?node.nodeValue:e.textContent||'').replace(/\s+/g,' ').trim();
     if(sistema(t))return false;
-    if(e.closest('.icqtg-fecha,.iq2-editado'))return false;
+    if(e.closest('.icqtg-fecha,.iq2-editado,.priv-entrega,.priv-sin-canal,#privEntregaResumen,#icq .crow > .iq2-lista-esc'))return false;
     if(e.closest('.icqtg-previa-info b,.icqtg-previa-info small,.icqtg-ficha-info b,.icqtg-ficha-info small'))return true;
     if(e.closest('.icqtg-media,.icqtg-audio,.icqtg-ficha,.icqtg-otro'))return false;
     if(enLive(e)){

@@ -127,3 +127,15 @@ textarea#icqReal{resize:none;overflow-y:auto;line-height:14px;min-height:21px}
 .iq2-lista-esc{margin-left:4px;font:italic 11px Tahoma,Arial,sans-serif;color:#000080;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 .crow span.iq2-con-esc .mis{display:none}
 .crow span.iq2-con-esc{flex:0 1 auto}
+
+/* «escribiendo…» en una segunda línea: el nombre se ve completo, también en Fold (02-01-2027) */
+#icq .crow.iq2-fila-esc{display:flex;flex-wrap:wrap;height:auto;min-height:18px;padding-top:2px;padding-bottom:2px;row-gap:0}
+#icq .crow.iq2-fila-esc > span.iq2-con-esc{flex:1 1 0;min-width:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:17px}
+#icq .crow.iq2-fila-esc > .iq2-lista-esc{order:10;flex:0 0 auto;box-sizing:border-box;width:calc(100% - 31px);max-width:100%;margin:0 0 0 31px;white-space:normal;overflow:visible;text-overflow:clip;line-height:15px;overflow-wrap:anywhere}
+#icq .crow.sel .iq2-lista-esc{color:#fff}
+#icq .crow.sel .iq2-lista-esc .iq2-esc-pts i{background:#fff}
+.priv-entrega{font:10px Tahoma,Arial,sans-serif;color:#555;text-align:right;line-height:13px}
+.priv-entrega.read{color:#006600}
+.priv-entrega.err{color:#b00000}
+#privEntregaResumen{display:inline-block;padding:3px 4px;font:11px Tahoma,Arial,sans-serif;color:#404040}
+.priv-sin-canal{background:#ffffe1;border:1px solid #808080;padding:6px;color:#000}

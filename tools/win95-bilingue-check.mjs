@@ -509,6 +509,17 @@ function icqApi(u, req, json) {
     if (p === '/api/chat/hilo') {
       const per=u.searchParams.get('persona')||'huang';
       if(ICQ_FIX.empty)return json({ok:true,persona:per,turnos:[]});
+      if(per==='whiterabbit')return json({ok:true,persona:per,turnos:[
+        {id:'wg1',rol:'carlos',texto:'OK 1',ts:now,hora:'09:00',entrega:'entregado',encargo:301,encargo_estado:'pending',en_cola:true},
+        {id:'wg2',rol:'carlos',texto:'OK 2',ts:now,hora:'09:00',entrega:'entregado',encargo:302,encargo_estado:'ack',leido_en:'2027-01-02T08:21:00Z'},
+        {id:'wg3',rol:'carlos',texto:'OK 3',ts:now,hora:'09:00',entrega:'entregado',encargo:303,encargo_estado:'blocked'},
+        {id:'wg4',rol:'carlos',texto:'OK 4',ts:now,hora:'09:00',entrega:'error'},
+        {id:'wg5',rol:'carlos',texto:'OK 5',ts:now,hora:'09:00',entrega:'sin_confirmar'},
+        {id:'wg6',rol:'carlos',texto:'OK 6',ts:now,hora:'09:00',entrega:'entregado',encargo:306,encargo_estado:'cancelled'},
+        {id:'wg7',rol:'carlos',texto:'OK 7',ts:now,hora:'09:00',entrega:'entregado',encargo:307,encargo_estado:'failed'},
+        {id:'wg8',rol:'carlos',texto:'OK 8',ts:now,hora:'09:00',entrega:'entregado',encargo:308,encargo_estado:'done'},
+        {id:'wg9',rol:'carlos',texto:'OK 9',ts:now,hora:'09:00',entrega:'entregado',encargo:309,encargo_estado:'pending'}
+      ]});
       return json({ok:true,persona:per,turnos:[
         {id:'hgate1',rol:'carlos',texto:'OK 4',ts:now,hora:'09:00',entrega:'entregado',encargo:90,encargo_estado:'done',autor_nombre:'Carlos Silva'},
         {id:'hgate2',rol:'carlos',texto:'OK 5',ts:now,hora:'09:01',entrega:'entregado',encargo:91,encargo_estado:'ack',autor_nombre:'Carlos Silva'},
@@ -524,7 +535,7 @@ function icqApi(u, req, json) {
       return json({ok:true,adjunto:{id:'a'.repeat(24),nombre:'test.png',tipo:'image/png',clase:'imagen',bytes:100}});
     }
     if (p === '/api/chat/icqgram-meta') {
-      if(u.searchParams.get('resumen')==='1'){const chats={sala:{escribiendo:[{persona:'huang',nombre:'Jensen Huang'},{persona:'jobs',nombre:'Steve Jobs'}]},'sala-deep':{escribiendo:[{persona:'trinity',nombre:'Trinity'}]}};for(const per of ['wozniak','musk','ive','neo'])chats['hilo:'+per]={escribiendo:[{persona:per,nombre:per}]};return json({ok:true,chats});}
+      if(u.searchParams.get('resumen')==='1'){const chats={sala:{escribiendo:[{persona:'huang',nombre:'Jensen Huang'},{persona:'jobs',nombre:'Steve Jobs'}]},'sala-deep':{escribiendo:[{persona:'trinity',nombre:'Trinity'},{persona:'smith',nombre:'Smith'},{persona:'niobe',nombre:'Niobe'}]}};for(const per of ['wozniak','musk','ive','neo'])chats['hilo:'+per]={escribiendo:[{persona:per,nombre:per}]};return json({ok:true,chats});}
       const chatMeta=u.searchParams.get('chat')||'sala';
       const escribiendo=chatMeta==='sala-deep'?[{persona:'neo',nombre:'Neo'},{persona:'trinity',nombre:'Trinity'}]:chatMeta==='sala'?[{persona:'huang',nombre:'Jensen Huang'},{persona:'jobs',nombre:'Steve Jobs'},{persona:'wozniak',nombre:'Steve Wozniak'}]:[{persona:chatMeta.slice(5)||'huang',nombre:'Jensen Huang'}];
       const reacciones=chatMeta.startsWith('hilo:')?{hgate1:{'👍':['carlos','huang']},hgate3:{'🔥':['huang']}}:{'c:gate1':{'👍':['carlos','huang'],'❤️':['jobs']},'r:gate2':{'😂':['wozniak','musk']},'b:gate3':{'👏':['disney']}};
@@ -783,6 +794,30 @@ async function runIcq(route,initial) {
         if(!(en?/private/i:/privada/).test(v.t+v.aviso))throw new Error(current+': no se indica que es privada: '+v.t+' / '+v.aviso);
         if(en&&/privada|Conversación/.test(v.t+v.aviso+v.estado))throw new Error(current+': texto en español en inglés: '+v.t+' / '+v.aviso+' / '+v.estado);
       }
+      for(const [id,nombre] of [['d-whiterabbit','WhiteRabbit'],['d-smith','Smith'],['d-merovingio','Merovingio'],['d-niobe','Niobe'],['d-cypher','Cypher']]){
+        await page.evaluate((cid)=>{const g=document.querySelector('#clist .cgrp[data-grp="deepagents"]');if(g&&g.parentNode.classList.contains('col'))g.click();const r=document.querySelector('#clist .crow[data-id="'+cid+'"]');if(!r)throw new Error('sin fila '+cid);r.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));},id);
+        await sleep(600);
+        current=route+' ('+initial+') · ICQGram DeepAgent privado · '+id;
+        await snap();
+        const v=await page.evaluate(()=>({t:document.querySelector('#icqcT').textContent,a:window.IcqgramInternosPuente.actual(),estados:[...document.querySelectorAll('#icqHist .priv-entrega,#privEntregaResumen')].map(e=>e.textContent).join(' | ')}));
+        if(!v.a||v.a.tipo!=='hilo'||v.a.persona!==id.slice(2)||!v.t.startsWith(nombre))throw new Error(current+': no abre su conversación privada: '+JSON.stringify(v));
+        if(!v.estados)throw new Error(current+': faltan los estados de entrega y lectura.');
+        if(!(initial==='en'?/Delivered|Read and replied/:/Entregado|Leído y respondido/).test(v.estados))throw new Error(current+': estado de entrega en el idioma equivocado: '+v.estados);
+      }
+      await page.evaluate(()=>window.__bilingueGate.get('abrirPrivadoSinCanal')({deep:true,persona:'AgenteGate',name:'AgenteGate'}));
+      await sleep(500);
+      current=route+' ('+initial+') · ICQGram privado sin canal';
+      await snap();
+      for(const lang of [initial,initial==='es'?'en':'es',initial]){
+        const actual=await page.evaluate(()=>document.documentElement.lang.slice(0,2));
+        if(actual!==lang)await switchRun(page,lang);
+        await sleep(300);
+        current=route+' ('+lang+') · ICQGram privado sin canal';
+        await snap();
+        const t=await page.evaluate(()=>document.querySelector('#privSinCanal')?.textContent||'');
+        if(!(lang==='en'?/has no private channel available/:/no tiene ahora un canal privado disponible/).test(t))throw new Error(current+': aviso sin canal ausente o sin traducir: '+t);
+      }
+      covered.push('DeepAgents privados, estados y sin canal');
       covered.push('contactos 1:1 privados');
     }
 

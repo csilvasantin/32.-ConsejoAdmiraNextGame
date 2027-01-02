@@ -1,3 +1,4 @@
+import { MIX_ID, dispositivoMix, disposicionMix, completarMix } from "./win95-xpaceos-mix.mjs";
 /**
  * win95-xpaceos-lib.mjs — XpaceOS: elementos IoT desde los gemelos digitales de ainimation.studio y su
  * disposición «como pantallas de un sistema operativo» (Carlos, 13-12-2026 16:32).
@@ -22,6 +23,7 @@
  */
 import { FP_ID, fpDispositivo, disposicionFoldPhones, completarFoldPhones, cambiarPanelFoldPhones } from "./win95-foldphones-lib.mjs?v=20270102-foldphones";
 export { FP_ID, fpDispositivo, completarFoldPhones, cambiarPanelFoldPhones };
+export { MIX_ID, dispositivoMix, completarMix };
 export const GEMELOS_URL = "https://www.ainimation.studio/digital-twins/catalogue.json";
 export const GEMELOS_COPIA_URL = "/windows95/xpaceos-gemelos-copia.json";
 export const GEMELOS_FUENTE_TEXTO = "ainimation.studio → Digital Twins (catalogue.json)";
@@ -318,6 +320,7 @@ export function anadirGemelo(disp, g, catalogo) {
 }
 
 export function quitar(disp, id) {
+  if (disp.xpace === MIX_ID && dispositivoMix(id)) return disp;
   if (id === ID_NAVEGADOR_EL) return disp;
   if (disp.xpace === FP_ID && FP_ID && disp.elementos.some((e) => e.id === id && fpDispositivo(e))) return disp;
   if (!disp.elementos.some(e=>e.id===id)) return disp;
@@ -370,6 +373,13 @@ export function cambiarFold(disp, id, estado, gemelo) {
   if (e?.gemelo !== "samsung-fold" || gemelo?.id !== e.gemelo || !gemelo.pantallas ||
       (estado !== "abierto" && estado !== "cerrado")) return disp;
   const nuevo = { ...e, nombre: gemelo.nombre, estadoFold: estado, resolucion: { ...gemelo.pantallas[estado] } };
+  if (disp.xpace === MIX_ID) {
+    nuevo.nombre = e.nombre;
+    const r = nuevo.resolucion, h = huella(e).h;
+    nuevo.alto = h;
+    nuevo.ancho = Math.max(1, Math.round(h * r.ancho / r.alto));
+    nuevo.rot = 0;
+  }
   nuevo.y += huella(e).h - huella(nuevo).h;
   const resto = disp.elementos.filter((x) => x.id !== id);
   const colocado = !disp.automatico && resto.some((x) => solapan(nuevo, x)) ? colocarALaDerecha(resto, nuevo) : nuevo;
@@ -378,6 +388,7 @@ export function cambiarFold(disp, id, estado, gemelo) {
 
 /** Actualiza disposiciones anteriores al Fold 8 sin borrar medidas que el usuario escribió a mano. */
 export function sincronizarFold(disp, gemelo) {
+  if (disp.xpace === MIX_ID) return disp;
   if (disp.xpace === FP_ID) return disp;
   if (!gemelo?.pantallas || gemelo.id !== "samsung-fold") return disp;
   let d = disp;
@@ -460,6 +471,7 @@ export function completarPlaneta(d) {
 export function disposicionInicial(xpaceId, medida, elementosXpace) {
   if (xpaceId === XPACE_PLANETA) return disposicionPlaneta();
   if (xpaceId === FP_ID) return disposicionFoldPhones();
+  if (xpaceId === MIX_ID) return disposicionMix();
   let els = [elNavegador(medida)];
   if (xpaceId !== "navegador") {
     els = [];
@@ -509,7 +521,7 @@ function limpiarD(e) {
 
 export function leerDisposicion(storage, xpaceId) {
   const d = leerDisposicionCruda(storage, xpaceId);
-  return d && xpaceId === XPACE_PLANETA ? completarPlaneta(d) : d && xpaceId === FP_ID ? completarFoldPhones(d) : d;
+  return d && xpaceId === XPACE_PLANETA ? completarPlaneta(d) : d && xpaceId === FP_ID ? completarFoldPhones(d) : d && xpaceId === MIX_ID ? completarMix(d) : d;
 }
 function leerDisposicionCruda(storage, xpaceId) {
   try {

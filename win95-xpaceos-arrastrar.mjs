@@ -1,3 +1,4 @@
+import { fetchMix } from "./win95-xpaceos-mix.mjs";
 /** Admira Media Player → pantallas reales de XpaceOS Planeta (Carlos, 30-dic-2026, 11:28 CET). */
 import { canalPlayer, CANALES_PLANETA, nombreCorto } from "./win95-xpaceos-emision-lib.mjs?v=20261230-pl1";
 import { vistaPrevia, grupoPrevios, duracionPrevio, cargarPrevio, tiempoPrevio, CSS_PREVIO, montarSegmentos, segmentosArrastrados, limpiarSeleccionSegmentos } from "./win95-xpaceos-previo.mjs?v=20270101-bilingue";
@@ -73,8 +74,9 @@ CSS_PREVIO,CSS_ENVIO,
   document.head.appendChild(s);
 }
 
-async function pedir(body, query = "") {
-  const f = contexto?.fetch || fetch;
+let alcance = "planeta", generacion = 0;
+const esMix = (id) => typeof id === "string" && id.startsWith("mix-");
+async function pedir(body, query = "", f = contexto?.fetch || fetch) {
   try {
     const r = await f(API + query, body
       ? { method:"POST", credentials:"same-origin", cache:"no-store", headers:{"Content-Type":"application/json",accept:"application/json"}, body:JSON.stringify(body) }
@@ -147,6 +149,7 @@ export function pintarDescargas(cuerpo=raiz) {
 function reintentar(id){
   const o=ordenes.get(id);
   if(!o||!o.pieza)return;
+  if(esMix(id)!==(alcance==="mix"))return;
   enviarArrastre(id,o.pieza,{reintento:true});
 }
 let timerEnvios=null;
@@ -166,13 +169,15 @@ async function leerGeneral(forzar=false) {
   if(leyendo || (sinPermiso&&!forzar))return;
   if(!forzar && Date.now()-ultimaLectura<10000)return;
   leyendo=true;ultimaLectura=Date.now();
+  const gen=generacion;
   try{
     const r=await pedir(null,"?arrastrar=1");
+    if(gen!==generacion)return;
     if(r.ok){grupo=r.d.grupo||null;generales=r.d.descargas||{};sinPermiso=false;}
     else if(r.status===401||r.status===403){sinPermiso=true;grupo=null;generales={};}
     pintarDescargas();
     if(arrastre?.activo)actualizarArrastre(arrastre.x,arrastre.y);
-  }finally{leyendo=false;}
+  }finally{if(gen===generacion)leyendo=false;}
 }
 
 function pintarOrden(o) {
@@ -223,7 +228,9 @@ export async function enviarArrastre(id, pieza, opciones={}) {
   const seleccion=retry?[]:seleccionActual();
   const lista=Array.isArray(pieza.segmentos)&&pieza.segmentos.length?{segmentos:pieza.segmentos}:
     Array.isArray(pieza.lista)&&pieza.lista.length>1?{lista:pieza.lista,titulo:pieza.nombre||pieza.titulo,...(pieza.tag?{tag:pieza.tag}:{})}:{};
-  const r=await pedir({accion:"arrastrar",pantalla:id,pieza:pieza.id,...lista,...(seleccion.length>1&&seleccion.includes(id)?{seleccion}:{}),...(em?.copia?{copia:em.copia}:{})});
+  let fEnvio=contexto?.fetch||fetch;
+  if(esMix(id)&&!fEnvio.esMix)fEnvio=fetchMix(fEnvio);
+  const r=await pedir({accion:"arrastrar",pantalla:id,pieza:pieza.id,...lista,...(seleccion.length>1&&seleccion.includes(id)?{seleccion}:{}),...(em?.copia?{copia:em.copia}:{})},"",fEnvio);
   if(!r.ok){
     const motivo=r.d.motivo || (r.status===401||r.status===403?"Necesitas una sesión con permiso para mandar a los players.":"No se pudo enviar el contenido.");
     for(const [k,x] of Object.entries(previoInicial.acuses))previoInicial.acuses[k]={...x,estado:"fallo",motivo};
@@ -246,7 +253,7 @@ export async function enviarArrastre(id, pieza, opciones={}) {
   }
   while(Date.now()-o.inicio<245000 && Object.values(o.acuses).some(x=>pendientes(x.estado))){
     await new Promise(resolve=>setTimeout(resolve,1000));
-    const q=await pedir({accion:"arrastrar-acuses",recibo:o.recibo});
+    const q=await pedir({accion:"arrastrar-acuses",recibo:o.recibo},"",fEnvio);
     if(q.status===401||q.status===403){
       for(const [k,x] of Object.entries(o.acuses))if(pendientes(x.estado))o.acuses[k]={...x,estado:"fallo",motivo:"La sesión ya no tiene permiso",descarga:null};
       break;
@@ -439,8 +446,16 @@ function instalar(){
     if(raiz?.isConnected&&contexto?.activoPlaneta?.()&&(arrastre||e.target?.closest?.("#mpList .it,#mpListAll,#mpStage")))e.preventDefault();
   },true);
 }
+export function desactivarArrastre(cuerpo){
+  if(raiz===cuerpo&&contexto)contexto={...contexto,activoPlaneta:()=>false};
+}
 export function montarArrastre(cuerpo,ctx){
   if(typeof document==="undefined")return;
+  const nuevo=ctx?.xpace==="mix"?"mix":"planeta";
+  if(nuevo!==alcance){
+    alcance=nuevo;generacion++;
+    grupo=null;generales={};leyendo=false;ultimaLectura=0;sinPermiso=false;
+  }
   raiz=cuerpo;contexto=ctx||{};
   instalar();
   montarSegmentos(contexto);

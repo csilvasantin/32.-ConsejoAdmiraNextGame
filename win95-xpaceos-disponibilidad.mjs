@@ -45,6 +45,13 @@ export function disponibilidadPantallas(d, { planeta = null, energia = null, dat
       out[e.id] = si(tele?.estado === "activa" ? "Monitor activo según la telemetría por pantalla" : "Sin evidencia de que esta pantalla esté apagada");
       continue;
     }
+    if (d.xpace === "mix" && canalPlayer(e.id)) {
+      const x = planeta?.emision?.players?.[e.id];
+      if (playerEmitiendo(x)) { out[e.id] = si("Su player de admira.tv está emitiendo"); continue; }
+      if (e.id === "mix-mbp14" && planeta?.equipos?.mbp14?.estado === "fuera") { out[e.id] = no("apagada", "El equipo MBP14 está apagado o fuera de línea"); continue; }
+      out[e.id] = si("Sin evidencia de que esta pantalla esté apagada");
+      continue;
+    }
     if (e.id === ID_NAVEGADOR_EL || !e.gemelo) { out[e.id] = si("Pantalla local o de diseño"); continue; }
     const s = datos?.[canal(e.gemelo)];
     if (s?.estado === "desconectado" || s?.falloTaza === 11303) out[e.id] = no("apagada", "Dispositivo desconectado");

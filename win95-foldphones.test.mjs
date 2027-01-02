@@ -35,7 +35,7 @@ async function fake(url,op={}){
 }
 
 test("FoldPhones aparece junto a Planeta con los dos móviles y conserva ambas vistas", () => {
-  assert.deepEqual(X.listaXpacios({ ancho: 1280, alto: 800 }, []).slice(0, 3).map(x => x.id), ["planeta", "foldphones", "navegador"]);
+  assert.deepEqual(X.listaXpacios({ ancho: 1280, alto: 800 }, []).slice(0, 4).map(x => x.id), ["planeta", "foldphones", "mix", "navegador"]);
   const m = new Map(), storage = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) };
   let d = D.disposicionInicial("foldphones", { ancho: 1280, alto: 800 });
   assert.deepEqual(d.elementos.map(e => e.gemelo), ["iphone-duo-fisico", "samsung-fold"]);

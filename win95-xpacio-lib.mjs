@@ -29,6 +29,7 @@
  *
  * Todo son funciones puras (sin DOM): la ventana vive en windows95/index.html.
  */
+import { MIX_ID, xpacioMix } from "./win95-xpaceos-mix.mjs";
 import { FP_ID, xpacioFoldPhones } from "./win95-foldphones-lib.mjs?v=20270102-foldphones";
 
 export const XPACIO_LS_KEY = "admira-win95-xpaceos";
@@ -184,8 +185,8 @@ export function esSeleccionable(x) { return !!x && x.origen !== "ejemplo"; }
 
 /** Lista elegible: Planeta (inicial), «Este navegador» (con la medida viva) y luego los externos válidos. */
 export function listaXpacios(medida, externos) {
-  const lista = [xpacioPlaneta(), xpacioFoldPhones(), xpacioNavegador(medida)];
-  for (const x of externos || []) { const n = normalizarXpacio(x); if (n && n.id !== XPACIO_ID_NAVEGADOR && n.id !== XPACIO_ID_PLANETA && n.id !== FP_ID && esSeleccionable(n) && !lista.some((y) => y.id === n.id)) lista.push(n); }
+  const lista = [xpacioPlaneta(), xpacioFoldPhones(), xpacioMix(), xpacioNavegador(medida)];
+  for (const x of externos || []) { const n = normalizarXpacio(x); if (n && n.id !== XPACIO_ID_NAVEGADOR && n.id !== XPACIO_ID_PLANETA && n.id !== FP_ID && n.id !== MIX_ID && esSeleccionable(n) && !lista.some((y) => y.id === n.id)) lista.push(n); }
   return lista;
 }
 

@@ -7,7 +7,7 @@
  * suena siempre desde el disco local (blob:), también sin conexión. La lista se recuerda para que
  * sin conexión el Winamp siga teniendo sus canciones.
  */
-import { urlCanonica } from './win95-media-cache-lib.mjs?v=20270102-colores';
+import { urlCanonica } from './win95-media-cache-lib.mjs?v=20270102-duo-unidades';
 
 export const CLAVE_LISTA = 'admiramp.offline.playlist.v1';
 export const CLAVE_SESION = 'admira.win95.sesionVista';
@@ -90,12 +90,34 @@ export function crearEstadosDescarga() {
   const activos = new Map();
   const versiones = new Map();
   const oyentes = new Set();
+  const pcts = new Map(); // progreso real 0–100 de la descarga en curso (barrido blanco → rojo → verde)
 
   function poner(url, estado) {
     versiones.set(url, (versiones.get(url) || 0) + 1);
     const antes = estados.get(url) || 'pendiente';
     if (estado === 'pendiente') estados.delete(url); else estados.set(url, estado);
+    if (estado === 'descargando') { if (!pcts.has(url)) pcts.set(url, 0); } else pcts.delete(url);
     if (antes !== estado) for (const fn of oyentes) { try { fn(url, estado); } catch (_) {} }
+  }
+
+  function urlDe(track, origen) {
+    return urlDescargaPista(track && track.src, origen);
+  }
+
+  /** Progreso 0–100 de la descarga en curso de una canción (0 si no se está descargando). */
+  function progresoDe(track, origen) {
+    const url = urlDe(track, origen);
+    if (!url || (estados.get(url) || 'pendiente') !== 'descargando') return (url && estados.get(url) === 'descargada') ? 100 : 0;
+    return pcts.get(url) || 0;
+  }
+
+  function ponerProgreso(url, pct) {
+    url = urlCanonica(url);
+    if (!url || (estados.get(url) || 'pendiente') !== 'descargando') return;
+    const p = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    if (pcts.get(url) === p) return;
+    pcts.set(url, p);
+    for (const fn of oyentes) { try { fn(url, 'descargando', p); } catch (_) {} }
   }
 
   function estadoDe(track, origen) {
@@ -140,7 +162,11 @@ export function crearEstadosDescarga() {
     let r;
     let error = null;
     try {
-      r = await cache.obtenerMedia(url, { ...opts, tipo: 'audio' });
+      const previo = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+      r = await cache.obtenerMedia(url, { ...opts, tipo: 'audio', onProgress: (p) => {
+        ponerProgreso(url, p && p.pct);
+        if (previo) { try { previo(p); } catch (_) {} }
+      } });
     } catch (e) {
       error = e;
     }
@@ -166,7 +192,7 @@ export function crearEstadosDescarga() {
     return () => oyentes.delete(fn);
   }
 
-  return { estadoDe, comprobar, descargar, alCambiar, colorDe: (t, origen) => COLORES_DESCARGA[estadoDe(t, origen)] };
+  return { estadoDe, progresoDe, ponerProgreso, comprobar, descargar, alCambiar, colorDe: (t, origen) => COLORES_DESCARGA[estadoDe(t, origen)] };
 }
 
 export const estadosDescarga = crearEstadosDescarga();
@@ -236,6 +262,20 @@ export async function descargarLista(cache, tracks, { origen, onEstado, estados 
     try {
       if (await cache.estaEnDisco(u)) { await estados.comprobar(cache, [{ src: u }], origen); estado.enDisco++; avisar(); continue; }
       estado.pctActual = 0;
+      // Contenido largo troceado: unidad a unidad (win95-winamp-unidades.mjs), si está disponible.
+      const porUnidades = typeof globalThis !== 'undefined' && globalThis.Win95WinampUnidades && globalThis.Win95WinampUnidades.descargarPistaPorUnidades;
+      if (typeof porUnidades === 'function') {
+        const pista = lista.find((x) => urlDescargaPista(x.src, origen) === u);
+        let hecho = null;
+        try { hecho = await porUnidades(pista, cache); } catch (_) { hecho = null; }
+        if (hecho) {
+          if (hecho.completa) estado.enDisco++;
+          else { estado.fallidas++; if (pista) pista.offlineMissing = true; }
+          estado.pctActual = 0;
+          avisar();
+          continue;
+        }
+      }
       const r = await estados.descargar(cache, u, {
       urlsActivas: urls,
         onProgress: (p) => { estado.pctActual = Number(p && p.pct) || 0; avisar(); },

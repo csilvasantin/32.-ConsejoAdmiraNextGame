@@ -293,6 +293,11 @@ function ampArrancarAudio(t,i){
 }
 function ampPlayDesdeDisco(t,i){
   var lib=ampOfflineLib(), cache=ampOfflineCache();
+  // Contenido largo troceado: se descarga unidad a unidad en segundo plano y suena mientras tanto sin esperar.
+  try{
+    var U=window.Win95WinampUnidades;
+    if(U&&lib&&cache&&typeof U.alReproducir==='function'&&U.alReproducir(t,i)) return;
+  }catch(e){}
   if(!lib||!cache||/^(blob:|file:|data:)/i.test(t.src)||!lib.urlDescargaPista(t.src)){ ampArrancarAudio(t,i); return; }
   var tok=++AMP_PLAY_TOK;
   lib.resolverPista(cache,t,{tracks:CONFIG.tracks,onProgress:function(p){
@@ -811,7 +816,22 @@ function ampPaintPlaylistRows(){
       r.setAttribute('data-dl',e);
       r.setAttribute('data-dl-texto',e==='descargada'?'Descargada':e==='descargando'?'Descargando':'Sin descargar');
     }
+    ampPintarBarrido(r,CONFIG.tracks[i],e,est);
   });
+  try{ if(window.Win95WinampUnidades&&typeof window.Win95WinampUnidades.pintar==='function') window.Win95WinampUnidades.pintar(); }catch(e){}
+}
+/* Barrido del título (Carlos, 2-ene-2027): blanco pendiente → el rojo avanza por el texto → verde al terminar. */
+function ampPintarBarrido(r,t,e,est){
+  var n=r.querySelector?r.querySelector('.n'):(r.firstChild&&r.firstChild.className==='n'?r.firstChild:null); if(!n) return;
+  var uni=null;
+  try{ if(window.Win95WinampUnidades&&typeof window.Win95WinampUnidades.estadoFila==='function') uni=window.Win95WinampUnidades.estadoFila(t); }catch(x){}
+  var pct=0;
+  if(uni){ e=uni.estado; pct=uni.pct; if(r.getAttribute('data-dl')!==e) r.setAttribute('data-dl',e); }
+  else if(e==='descargando'&&est&&typeof est.progresoDe==='function') pct=est.progresoDe(t);
+  var barrido=e==='descargando';
+  if(n.classList) n.classList.toggle('dl-barrido',barrido);
+  if(barrido&&n.style&&n.style.setProperty){ var v=String(Math.max(0,Math.min(100,Math.round(pct||0)))); if(n.style&&n.style.getPropertyValue&&n.style.getPropertyValue('--dl-pct')!==v) n.style.setProperty('--dl-pct',v); }
+  else if(n.style&&n.style.removeProperty) n.style.removeProperty('--dl-pct');
 }
 /* Solo consulta el disco (nunca la red) y cambia únicamente el color de las filas existentes. */
 var AMP_DL_TIMER=0, AMP_DL_SUB=null;

@@ -7,9 +7,10 @@
       salir: "Salir de pantalla completa",
       ayudaEntrar: "Doble clic para activar la pantalla completa",
       ayudaSalir: "Doble clic para salir de la pantalla completa",
-      iphone: "En el iPhone, abre Win95 desde el icono de la pantalla de inicio. En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio».",
+      iphone: "En el iPhone, el navegador (Chrome o Safari) no deja quitar sus barras desde la página. Para ver Win95 a pantalla completa: pulsa Compartir y luego «Añadir a pantalla de inicio», y abre Win95 desde ese icono.",
       instalado: "Win95 ya está abierto desde la pantalla de inicio, sin las barras del navegador.",
       noDisponible: "Este navegador no permite activar la pantalla completa aquí. Win95 sigue funcionando como hasta ahora.",
+      cerrar: "Cerrar aviso",
       salirError: "No se ha podido salir de la pantalla completa. Pulsa Esc o inténtalo de nuevo."
     },
     en: {
@@ -17,9 +18,10 @@
       salir: "Exit fullscreen",
       ayudaEntrar: "Double-click to enter fullscreen",
       ayudaSalir: "Double-click to exit fullscreen",
-      iphone: "On iPhone, open Win95 from its Home Screen icon. In Safari, tap Share and then «Add to Home Screen».",
+      iphone: "On iPhone, the browser (Chrome or Safari) does not let the page hide its bars. To see Win95 fullscreen: tap Share, then «Add to Home Screen», and open Win95 from that icon.",
       instalado: "Win95 is already open from the Home Screen, without the browser bars.",
       noDisponible: "This browser does not allow fullscreen here. Win95 continues to work as before.",
+      cerrar: "Close notice",
       salirError: "Could not exit fullscreen. Press Esc or try again."
     }
   };
@@ -48,6 +50,70 @@
     var ayuda = null, ayudaT = 0;
     var inicio = null, ultimoToque = null, ultimoToqueHora = -Infinity;
     var pulsaciones = [];
+
+    /* iPhone en horizontal (Carlos, 2-ene-2027): con viewport-fit=cover la página llega a los bordes;
+       el escritorio se mete dentro de las áreas seguras para que el notch y la barra de inicio no tapen iconos. */
+    var sonda = null;
+    function margenesSeguros() {
+      if (!sonda) {
+        sonda = doc.createElement("div");
+        sonda.id = "win95-sonda-area-segura";
+        sonda.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
+          "padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";
+        (doc.body || html).appendChild(sonda);
+      }
+      if (typeof win.getComputedStyle !== "function") return { t: 0, r: 0, b: 0, l: 0 };
+      var cs = win.getComputedStyle(sonda);
+      return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+    }
+    var encajando = false;
+    function encajarAreaSegura() {
+      if (encajando || !doc.body || typeof win.getComputedStyle !== "function") return;
+      var m = margenesSeguros();
+      var shell = doc.getElementById("crt-shell") || doc.getElementById("stage");
+      if (!shell) return;
+      encajando = true;
+      try {
+        if (!(m.t || m.r || m.b || m.l)) {
+          if (shell.getAttribute("data-area-segura")) {
+            shell.removeAttribute("data-area-segura");
+            win.__win95AreaSegura = null;
+            ["left", "top", "width", "height"].forEach(function (k) { shell.style.removeProperty(k); });
+            try { win.dispatchEvent(new win.Event("resize")); } catch (_) {}
+          }
+          return;
+        }
+        html.classList.add("win95-area-segura");
+        var antes = win.__win95AreaSegura || {};
+        if (antes.l !== m.l || antes.r !== m.r || antes.t !== m.t || antes.b !== m.b) {
+          win.__win95AreaSegura = m;
+          // Recoloca el escritorio con el tamaño útil nuevo.
+          win.setTimeout(function () { try { win.dispatchEvent(new win.Event("resize")); } catch (_) {} }, 0);
+        }
+        var vw = win.innerWidth, vh = win.innerHeight;
+        var w = Math.max(1, vw - m.l - m.r), h = Math.max(1, vh - m.t - m.b);
+        var ext = html.classList.contains("crt-extended");
+        shell.setAttribute("data-area-segura", "1");
+        if (ext) {
+          shell.style.setProperty("left", m.l + "px", "important");
+          shell.style.setProperty("top", m.t + "px", "important");
+          shell.style.setProperty("width", w + "px", "important");
+          shell.style.setProperty("height", h + "px", "important");
+          var st = doc.getElementById("stage");
+          if (st && st !== shell) {
+            st.style.setProperty("width", w + "px", "important");
+            st.style.setProperty("height", h + "px", "important");
+          }
+        } else {
+          var off = html.classList.contains("crt-frame-off"), sw = off ? 640 : 784, sh = off ? 480 : 716;
+          var sc = Math.min(w / sw, h / sh);
+          var l = m.l + Math.round((w - sw * sc) / 2), tp = m.t + Math.round((h - sh * sc) / 2);
+          shell.style.setProperty("transform", "translate(" + l + "px," + tp + "px) scale(" + sc + ")", "important");
+        }
+      } finally {
+        win.setTimeout(function () { encajando = false; }, 0);
+      }
+    }
 
     function ahora() { return Date.now(); }
     function idioma() {
@@ -82,11 +148,24 @@
     var estiloCapa = "position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:2147483000;" +
       "box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);padding:6px 9px;" +
       "background:#ffffe1;color:#000;border:1px solid #000;font:12px/1.4 Arial,sans-serif;" +
-      "text-align:center;pointer-events:none;";
+      "text-align:center;pointer-events:auto;";
 
     function pintarAviso() {
       if (aviso && avisoClave) {
+        if (typeof doc.createElement !== "function" || typeof aviso.appendChild !== "function") {
+          aviso.textContent = textos()[avisoClave];
+          aviso.hidden = false;
+          aviso.style.display = "block";
+          return;
+        }
         aviso.textContent = textos()[avisoClave];
+        var cerrar = doc.createElement("button");
+        cerrar.type = "button";
+        cerrar.className = "win95-barra-fs-cerrar";
+        cerrar.setAttribute("aria-label", textos().cerrar);
+        cerrar.textContent = "×";
+        cerrar.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); ocultarAviso(); });
+        aviso.appendChild(cerrar);
         aviso.hidden = false;
         aviso.style.display = "block";
       }
@@ -171,7 +250,9 @@
         if (saliendo) mostrarAviso("salirError");
         else {
           html.classList.add("win95-barra-fullscreen-no-disponible");
-          mostrarAviso(isIphone() ? (autonomo() ? "instalado" : "iphone") : "noDisponible");
+          // Abierto desde la pantalla de inicio ya ocupa la pantalla: no hace falta avisar.
+          if (isIphone() && autonomo()) ocultarAviso();
+          else mostrarAviso(isIphone() ? "iphone" : "noDisponible");
         }
         pintar();
         return "alternativa";
@@ -320,8 +401,17 @@
       "#tbmenu{width:auto;min-width:180px}" +
       "#mi-fullscreen{width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left}" +
       "#mi-fullscreen:hover,#mi-fullscreen:focus-visible,#mi-fullscreen.hl,#tm-fullscreen:hover,#tm-fullscreen:focus-visible{background:#000080;color:#fff;outline:none}" +
-      "#mi-fullscreen svg{width:32px;height:32px;margin-right:8px;flex:none}";
+      "#mi-fullscreen svg{width:32px;height:32px;margin-right:8px;flex:none}" +
+      "html.win95-area-segura,html.win95-area-segura body{background:#008080}" +
+      "#win95-barra-fs-aviso .win95-barra-fs-cerrar{margin-left:8px;border:1px solid #000;background:#c0c0c0;font:bold 12px/1 Arial,sans-serif;padding:1px 5px;cursor:pointer}" +
+      "#win95-barra-fs-aviso{bottom:calc(40px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}";
     doc.head.appendChild(css);
+
+    encajarAreaSegura();
+    win.addEventListener("resize", encajarAreaSegura);
+    win.addEventListener("orientationchange", function () { win.setTimeout(encajarAreaSegura, 250); });
+    win.addEventListener("win95-barra-fullscreen", encajarAreaSegura);
+    if (win.visualViewport) win.visualViewport.addEventListener("resize", encajarAreaSegura);
 
     var api = { alternar: alternar, pintar: pintar, activo: activo };
     bar._pantallaCompleta = api;

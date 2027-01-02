@@ -239,7 +239,9 @@ prueba('iPhone explica cómo añadirlo a la pantalla de inicio en ambos idiomas'
   assert.match(a.textContent, /Add to Home Screen/);
   const instalado = mk({ api: 'missing', ua: 'iPhone', standalone: true, lang: 'en' });
   await instalado.api.alternar();
-  assert.equal(instalado.doc.getElementById('win95-barra-fs-aviso').textContent, L.textos.en.instalado);
+  // Abierto desde la pantalla de inicio ya ocupa la pantalla: no se muestra aviso (2-ene-2027, iPhone Duo).
+  const av = instalado.doc.getElementById('win95-barra-fs-aviso');
+  assert.ok(!av || av.hidden || av.style.display === 'none', 'sin aviso si ya está en pantalla de inicio');
 });
 
 prueba('menús bilingües y activación con clic y teclado', async mk => {

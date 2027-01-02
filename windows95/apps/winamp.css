@@ -95,3 +95,16 @@
 #plist .prow.sel[data-dl]{background:#00007a;box-shadow:inset 2px 0 0 #ffffff}
 #plist .prow.sel[data-dl="descargando"],#plist .prow.sel[data-dl="descargando"] .n,#plist .prow.sel[data-dl="descargando"] .d{color:#ffaaaa}
 #plist .prow.cur[data-dl] .n{font-weight:700}
+
+/* Barrido de descarga en el título (Carlos, 2-ene-2027, iPhone Duo): blanco → rojo por medio → verde, según los bytes reales. */
+#plist .prow-idx[data-dl="pendiente"],#plist .prow-idx[data-dl="pendiente"] .n{color:#ffffff}
+#plist .prow-idx[data-dl="descargada"],#plist .prow-idx[data-dl="descargada"] .n{color:#7fe07f}
+#plist .prow-idx[data-dl="descargada"] .n{color:#00ff00}
+#plist .prow-idx.sonando[data-dl] .n{font-weight:700}
+#plist .n.dl-barrido{
+  --dl-p:calc(var(--dl-pct,0) * 1%);
+  background-image:linear-gradient(90deg,#00ff00 0,#00ff00 max(0%,calc(var(--dl-pct,0) * 1% - 7%)),#ff1a1a var(--dl-p),#ffffff min(100%,calc(var(--dl-pct,0) * 1% + 7%)),#ffffff 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent!important;
+}
+#plist .prow-idx.sonando .n.dl-barrido::before{-webkit-text-fill-color:transparent}

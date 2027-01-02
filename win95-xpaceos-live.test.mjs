@@ -1,3 +1,4 @@
+import "./tools/canales-pruebas.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -41,17 +42,29 @@ test("Plano y hoja usan el estado del mismo equipo aunque el previo esté en dir
   const {runInNewContext} = await import("node:vm");
   const ui = readFileSync(new URL("./win95-xpaceos-ui.mjs", import.meta.url), "utf8");
   const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
-  const rect = {dataset:{el:"equipo"},clientHeight:100,clientWidth:130};
+  const {datosNavegadorFoldPhones} = await import("./win95-foldphones-ui.mjs");
+  const clases = () => {
+    const values = new Set();
+    return {toggle(name,force){const on=force===undefined?!values.has(name):Boolean(force);if(on)values.add(name);else values.delete(name);return on;},contains(name){return values.has(name);}};
+  };
+  const rect = {dataset:{el:"equipo"},clientHeight:100,clientWidth:130,classList:clases()};
+  const td = {classList:clases()};
   const crear = fila => ({
-    dataset:{monitor:"m"}, style:{}, removeAttribute(){},
-    closest(selector){return selector === ".xo-fila" ? fila : fila ? null : rect;}
+    dataset:{monitor:"m"}, style:{}, scrollWidth:0, removeAttribute(){},
+    closest(selector){
+      if(selector==="td")return fila?td:null;
+      const nodo=fila||rect;
+      const clase=fila?".xo-fila":".xo-el";
+      return selector.split(",").map(s=>s.trim()).includes(clase)?nodo:null;
+    }
   });
-  const hoja = crear({}), plano = crear(null);
+  const fila={classList:clases()};
+  const hoja = crear(fila), plano = crear(null);
   const cuerpo = {querySelector(){return null;},querySelectorAll(q){return q==="[data-monitor]"?[hoja,plano]:[];}};
   const vista = {cuerpo,datos:{},arranques:new Map(),relojEspejo:true};
   const noop = ()=>{};
   const pintar = runInNewContext(ui.slice(ui.indexOf("function mostrarEstado("),ui.indexOf("async function consultar("))+"\nmostrarEstado", {
-    vista, D:{EQUIPOS:["m"],canal:()=>"canal"}, entregaFold:noop, foco:noop, identificar:noop,
+    vista, D:{EQUIPOS:["m"],canal:()=>"canal",FP_ID:"foldphones"}, datosNavegadorFoldPhones, entregaFold:noop, foco:noop, identificar:noop,
     estadoVisible:s=>s?.estado, actualizarHoja:noop,pintarPrevios:noop,actualizarMando:noop,
     actualizarMiniaturas:noop, S:{}, resultadoArranque:()=>"esperando", performance
   });
@@ -66,6 +79,9 @@ test("Plano y hoja usan el estado del mismo equipo aunque el previo esté en dir
     assert.equal(hoja.dataset.estado,estado);
     assert.equal(rect.dataset.estado,hoja.dataset.estado);
     assert.equal(plano.dataset.estado,hoja.dataset.estado);
+    assert.equal(fila.classList.contains("fp-fila-navegador"),false);
+    assert.equal(rect.classList.contains("fp-lienzo-navegador"),false);
+    assert.equal(td.classList.contains("fp-estado-navegador"),false);
   }
   assert.match(html,/\.xo-tv::before,.*\.xo-etiqueta::before\{[^}]*background:var\(--xo-punto,/);
   assert.match(html,/data-estado=emitiendo.*--xo-punto:#3cff3c/);

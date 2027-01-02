@@ -20,6 +20,7 @@
 import { tokenMaquina, emailGoogle, claveHilo } from "../../../chat-hilo-lib.mjs";
 import { cabeceras, json, kv, cargarHilo } from "../../../chat-hilo-http.mjs";
 import { CLAVE_SALA, normalizarDoc } from "../../../icqgram-sala-lib.mjs";
+import { cargarVivo, escribiendoAhora, fundirReacciones, encargosSala, encargosHilo } from "../../../icqgram-vivo-lib.mjs";
 
 const M = "GET, POST, OPTIONS";
 const CLAVE_SALA_DEEPAGENTS = "icqgram:sala:deepagents:v1";
@@ -77,6 +78,20 @@ function publico(d) {
   return { respuestas: d.respuestas, reacciones: d.reacciones, editados: d.editados, borrados: d.borrados, fijado: d.fijado, leido_ts: d.leido_ts, actualizado: d.actualizado };
 }
 
+/* Presencia «escribiendo» y reacciones de los consejeros (documento aparte, escrito por el MCP).
+   Además, si un encargo del chat está cogido (ack / in_progress) y aún no tiene respuesta, su
+   consejero aparece escribiendo aunque nunca llame a la herramienta. */
+async function conVivo(env, chat, meta) {
+  const store = kv(env);
+  let vivo = null, encargos = [];
+  try { vivo = await cargarVivo(store, chat); } catch (e) { vivo = null; }
+  try {
+    if (chat === "sala" || chat === "sala-deep") encargos = encargosSala(normalizarDoc(await leerJSON(env, chat === "sala" ? CLAVE_SALA : CLAVE_SALA_DEEPAGENTS)));
+    else encargos = encargosHilo(await cargarHilo(env, chat.slice(5)), chat.slice(5));
+  } catch (e) { encargos = []; }
+  return Object.assign({}, meta, { reacciones: fundirReacciones(meta.reacciones, vivo), escribiendo: escribiendoAhora(vivo, encargos) });
+}
+
 async function resumenChat(env, chat) {
   let msgs = [];
   if (chat === "sala" || chat === "sala-deep") {
@@ -113,7 +128,7 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   }
   const chat = String(url.searchParams.get("chat") || "");
   if (!CHATS.has(chat)) return json({ ok: false, error: "chat inválido" }, 400, origin, M);
-  return json({ ok: true, chat, meta: publico(await cargarMeta(env, chat)) }, 200, origin, M);
+  return json({ ok: true, chat, meta: await conVivo(env, chat, publico(await cargarMeta(env, chat))) }, 200, origin, M);
 }
 
 export async function onRequestPost({ request, env, fetchImpl }) {
@@ -181,5 +196,5 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     if (ks.length > 1500) ks.slice(0, ks.length - 1500).forEach((x) => delete d[k][x]);
   }
   await guardarMeta(env, chat, d);
-  return json({ ok: true, chat, meta: publico(d) }, 200, origin, M);
+  return json({ ok: true, chat, meta: await conVivo(env, chat, publico(d)) }, 200, origin, M);
 }

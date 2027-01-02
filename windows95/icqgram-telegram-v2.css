@@ -113,3 +113,12 @@ textarea#icqReal{resize:none;overflow-y:auto;line-height:14px;min-height:21px}
 .iq2-abajo{bottom:calc(131px + var(--iq2-extra,0px))}
 #icqc.iq2-con-cita .iq2-abajo{bottom:calc(153px + var(--iq2-extra,0px))}
 .iq2-menc{bottom:calc(126px + var(--iq2-extra,0px));z-index:36}
+
+/* «escribiendo…» de los consejeros y reacciones de consejeros (02-01-2027) */
+.iq2-escribiendo{position:absolute;right:20px;left:auto;bottom:4px;z-index:6;font:11px Tahoma,Arial,sans-serif;color:#000080;background:#ffffe1;border:1px solid #808080;padding:0 5px;line-height:15px;pointer-events:none;white-space:nowrap;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}
+.iq2-escribiendo[hidden]{display:none}
+.iq2-esc-pts{display:inline-block;margin-left:3px}.iq2-esc-pts i{font-style:normal;display:inline-block;width:4px;height:4px;margin:0 1px 1px;border-radius:50%;background:#000080;color:transparent;font-size:0;line-height:0;vertical-align:baseline;animation:iq2punto 1.2s infinite both}
+.iq2-esc-pts i:nth-child(2){animation-delay:.2s}
+.iq2-esc-pts i:nth-child(3){animation-delay:.4s}
+@keyframes iq2punto{0%,60%,100%{opacity:.15;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+.iq2-reac.consejero{background:#e6f4d8;border-color:#3c6c2c}

@@ -68,10 +68,10 @@
   }
   function cargarMeta(clave, forzar) {
     if (!clave) return Promise.resolve();
-    if (!forzar && S.metaPedida[clave] && Date.now() - S.metaPedida[clave] < 6000) return Promise.resolve();
+    if (!forzar && S.metaPedida[clave] && Date.now() - S.metaPedida[clave] < 2000) return Promise.resolve();
     S.metaPedida[clave] = Date.now();
     return api('GET', '?chat=' + encodeURIComponent(clave)).then(function (r) {
-      if (r.status === 200 && r.d && r.d.meta) { S.metas[clave] = Object.assign(meta(clave), r.d.meta); decorar(); }
+      if (r.status === 200 && r.d && r.d.meta) { S.metas[clave] = Object.assign(meta(clave), r.d.meta); decorar(); pintarEscribiendo(); }
     }).catch(function () {});
   }
   function accion(clave, cuerpo) {
@@ -323,6 +323,56 @@
     accion(clave, { accion: 'borrar', mid: mid }).then(function (ok) { if (ok) estado(L('Mensaje eliminado', 'Message deleted')); });
   }
 
+  var NOMBRES_REACCION = {
+    jobs: 'Steve Jobs', wozniak: 'Steve Wozniak', disney: 'Walt Disney', lucas: 'George Lucas', musk: 'Elon Musk', huang: 'Jensen Huang',
+    murati: 'Mira Murati', lasseter: 'John Lasseter', ive: 'Jony Ive', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo',
+    smith: 'Smith', merovingio: 'Merovingio', niobe: 'Niobe', cypher: 'Cypher', whiterabbit: 'WhiteRabbit'
+  };
+  var CORTOS = { jobs: 'Jobs', wozniak: 'Woz', disney: 'Walt', lucas: 'Lucas', musk: 'Elon', huang: 'Jensen', murati: 'Mira', lasseter: 'Lasseter', ive: 'Jony', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo' };
+  function nombreReaccion(q) { return q === 'carlos' ? L('Tú', 'You') : (NOMBRES_REACCION[q] || q); }
+
+  /* ---------- «escribiendo…» de los consejeros ---------- */
+  function listaNombres(ps) {
+    var n = ps.map(function (p) { return CORTOS[p.persona] || p.nombre || p.persona; });
+    if (n.length <= 1) return n.join('');
+    return n.slice(0, -1).join(', ') + L(' y ', ' and ') + n[n.length - 1];
+  }
+  function textoEscribiendo(ps) {
+    if (!ps.length) return '';
+    if (ps.length === 1) return listaNombres(ps) + L(' está escribiendo', ' is typing');
+    return listaNombres(ps) + L(' están escribiendo', ' are typing');
+  }
+  function escribiendoDe(a) {
+    var vistos = {}, out = [];
+    var meter = function (m) { ((m && m.escribiendo) || []).forEach(function (e) { if (e && e.persona && !vistos[e.persona]) { vistos[e.persona] = 1; out.push(e); } }); };
+    if (!a) return out;
+    if (a.tipo === 'sala') meter(meta(a.clave));
+    else {
+      meter(meta(a.clave));
+      // Pestaña privada de la sala: también quien prepara respuesta en la sala a un tema dirigido.
+      if (a.pestana) ((meta(salaBase()).escribiendo) || []).forEach(function (e) { if (e && e.persona === a.persona && !vistos[e.persona]) { vistos[e.persona] = 1; out.push(e); } });
+    }
+    return out;
+  }
+  function pintarEscribiendo() {
+    var box = qs('#iq2Escribiendo'); if (!box) return;
+    var a = activo();
+    var ps = escribiendoDe(a);
+    if (!a || !ps.length) { if (!box.hidden) { box.hidden = true; box.textContent = ''; box.removeAttribute('data-firma'); } return; }
+    var txt = textoEscribiendo(ps);
+    var firma = txt;
+    if (box.getAttribute('data-firma') !== firma) {
+      box.textContent = '';
+      box.appendChild(el('span', 'iq2-esc-txt', txt));
+      var pts = el('span', 'iq2-esc-pts'); pts.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 3; i++) pts.appendChild(el('i', '', '.'));
+      box.appendChild(pts);
+      box.setAttribute('data-firma', firma);
+      box.title = txt + '…';
+    }
+    box.hidden = false;
+  }
+
   /* ---------- Reacciones ---------- */
   function reaccionar(mid, emoji) {
     var a = activo(); if (!a) return;
@@ -549,15 +599,18 @@
         }
         // Reacciones
         var rs = m.reacciones[mid] || {};
-        var firmaR = JSON.stringify(rs);
+        var firmaR = JSON.stringify(rs) + (en() ? '|en' : '|es');
         var rd = qs('.iq2-reacs', d);
         if (Object.keys(rs).length) {
           if (!rd || rd.getAttribute('data-firma') !== firmaR) {
             if (rd) rd.remove();
             rd = el('div', 'iq2-reacs'); rd.setAttribute('data-firma', firmaR);
             Object.keys(rs).forEach(function (e) {
-              var b = el('button', 'iq2-reac' + ((rs[e] || []).indexOf('carlos') >= 0 ? ' mia' : ''), e + ' ' + rs[e].length); b.type = 'button';
-              b.title = L('Reaccionar', 'React');
+              var quienes = rs[e] || [];
+              var b = el('button', 'iq2-reac' + (quienes.indexOf('carlos') >= 0 ? ' mia' : '') + (quienes.some(function (q) { return q !== 'carlos'; }) ? ' consejero' : ''), e + ' ' + quienes.length); b.type = 'button';
+              var nombres = quienes.map(nombreReaccion);
+              b.title = nombres.join(', ');
+              b.setAttribute('aria-label', e + ' · ' + nombres.join(', '));
               b.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionar(mid, e); });
               rd.appendChild(b);
             });
@@ -879,9 +932,16 @@
       if (S.editando) { e.preventDefault(); e.stopImmediatePropagation(); guardarEdicion(); return; }
       setTimeout(function () { guardarBorrador(S.clave); ajustarAlto(); marcarLeido(); }, 80);
     }, true);
-    window.addEventListener('admira:languagechange', function () { setTimeout(function () { qsa('#icqHist .icqtg-fecha').forEach(function (n) { n.remove(); }); decorar(); pintarCita(); pintarFijado(); textosIdioma(); if (buscarCaja) qs('#iq2BuscarInp').placeholder = L('Buscar en este chat', 'Search in this chat'); }, 60); });
+    window.addEventListener('admira:languagechange', function () { var b = qs('#iq2Escribiendo'); if (b) b.removeAttribute('data-firma'); setTimeout(pintarEscribiendo, 60); setTimeout(function () { qsa('#icqHist .icqtg-fecha').forEach(function (n) { n.remove(); }); decorar(); pintarCita(); pintarFijado(); textosIdioma(); if (buscarCaja) qs('#iq2BuscarInp').placeholder = L('Buscar en este chat', 'Search in this chat'); }, 60); });
     window.addEventListener('beforeunload', function () { guardarBorrador(S.clave); });
     setInterval(vigilar, 500);
+    setInterval(function () {
+      var a = activo(); if (!a || document.hidden) return;
+      cargarMeta(a.clave, true);
+      if (a.pestana) cargarMeta(salaBase(), true);
+      pintarEscribiendo();
+    }, 2500);
+    setInterval(pintarEscribiendo, 1000);
     setInterval(cargarResumen, 30000);
     setTimeout(cargarResumen, 2500);
     vigilar();

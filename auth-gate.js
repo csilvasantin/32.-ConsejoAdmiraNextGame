@@ -1,3 +1,46 @@
+/* Win95 · marca persistente de cierre de sesión (2-ene-2027). No guarda contenido ni datos personales.
+   Se guarda fuera de Cache Storage para que, tras cerrar sesión, no quede ninguna caché de la interfaz. */
+(function (g) {
+  'use strict';
+  var memoria = { cerrado: false, id: '' };
+  function normal(v) { return v || { cerrado: false, id: '' }; }
+  function nuevoId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2); }
+  g.win95Acceso = function (accion, idEsperado) {
+    function aplicar(v) {
+      v = normal(v);
+      if (accion === 'cerrar') return { cerrado: true, id: nuevoId() };
+      if (accion === 'abrir' && v.cerrado && v.id === idEsperado) return { cerrado: false, id: v.id };
+      return v;
+    }
+    return new Promise(function (resolve, reject) {
+      var idb;
+      try { idb = g.indexedDB; } catch (_) {}
+      if (!idb) { memoria = aplicar(memoria); resolve(memoria); return; }
+      var r;
+      try { r = idb.open('admira-win95-acceso', 1); } catch (e) { reject(e); return; }
+      r.onupgradeneeded = function () {
+        if (!r.result.objectStoreNames.contains('acceso')) r.result.createObjectStore('acceso');
+      };
+      r.onerror = function () { reject(r.error); };
+      r.onsuccess = function () {
+        var db = r.result;
+        try {
+          var tx = db.transaction('acceso', accion ? 'readwrite' : 'readonly');
+          var os = tx.objectStore('acceso');
+          var q = os.get('actual');
+          var out;
+          q.onsuccess = function () {
+            out = aplicar(q.result);
+            if (accion) os.put(out, 'actual');
+          };
+          tx.oncomplete = function () { db.close(); resolve(out); };
+          tx.onerror = tx.onabort = function () { db.close(); reject(tx.error || new Error('IndexedDB')); };
+        } catch (e) { db.close(); reject(e); }
+      };
+    });
+  };
+})(typeof self !== 'undefined' ? self : this);
+
 /*
  * auth-gate.js — verja de acceso (soft gate) para admira.live
  *
@@ -49,27 +92,58 @@
   window.admiraGateUser = function () { return gateUser; };
   window.admiraGateCsrf = function () { return gateCsrf; };
   window.admiraGateCredential = function () { return ""; };
-  window.admiraGateLogout = function () {
-    // 2-ene-2027: la interfaz de Win95 guardada en local se borra al cerrar sesión, sin esperar a la red.
-    try { localStorage.removeItem("admira.win95.sesionVista"); } catch (e) {}
-    try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ tipo: "win95-ui-salir" }); } catch (e) {}
-    var borradoLocal = Promise.resolve();
+  function borrarCachesWin95() {
     try {
-      if (window.caches) borradoLocal = caches.keys().then(function (ks) {
-        return Promise.all(ks.filter(function (k) { return k.indexOf("admira-win95-ui-") === 0 || k === "admira-win95-shell-v1"; }).map(function (k) { return caches.delete(k); }));
+      if (window.caches) return caches.keys().then(function (ks) {
+        return Promise.all(ks.filter(function (k) { return k.indexOf("admira-win95-ui-") === 0 || k === "admira-win95-ui-meta" || k === "admira-win95-shell-v1"; }).map(function (k) { return caches.delete(k); }));
       }).catch(function () {});
     } catch (e) {}
+    return Promise.resolve();
+  }
+  function avisarSalidaWin95() {
+    function enviar(w) {
+      return new Promise(function (resolve) {
+        if (!w) { resolve(); return; }
+        var hecho = false;
+        var ch = typeof MessageChannel !== "undefined" ? new MessageChannel() : null;
+        function fin() { if (hecho) return; hecho = true; try { if (ch) ch.port1.close(); } catch (e) {} resolve(); }
+        setTimeout(fin, 1200);
+        try {
+          if (ch) { ch.port1.onmessage = fin; w.postMessage({ tipo: "win95-ui-salir", marcado: true }, [ch.port2]); }
+          else { w.postMessage({ tipo: "win95-ui-salir", marcado: true }); fin(); }
+        } catch (e) { fin(); }
+      });
+    }
+    try {
+      if (!navigator.serviceWorker) return Promise.resolve();
+      return navigator.serviceWorker.getRegistrations().then(function (regs) {
+        var ws = [];
+        function add(w) {
+          if (w && w.state === "activated" && /\/(win95-interfaz-sw|windows95\/win95-interfaz-sw)\.js/.test(new URL(w.scriptURL).pathname) && ws.indexOf(w) < 0) ws.push(w);
+        }
+        regs.forEach(function (reg) { add(reg.active); });
+        return Promise.all(ws.map(enviar));
+      }).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+  window.admiraGateLogout = function () {
+    // 2-ene-2027: impedir que las descargas pendientes vuelvan a guardar la interfaz tras cerrar sesión.
+    window.__win95Salida = true;
+    var marca = String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+    try { localStorage.setItem("admira.win95.salida", marca); } catch (e) {}
+    try { localStorage.removeItem("admira.win95.sesionVista"); } catch (e) {}
+    var accesoCerrado = Promise.resolve();
+    try { if (window.win95Acceso) accesoCerrado = Promise.resolve(window.win95Acceso("cerrar")).catch(function () {}); } catch (e) {}
+    var borradoLocal = accesoCerrado.then(function () {
+      return Promise.all([borrarCachesWin95(), avisarSalidaWin95()]);
+    }).then(borrarCachesWin95);
     return borradoLocal.then(function () { return fetch(AUTH_API + "/auth/logout", { method:"POST", credentials:"include", cache:"no-store", headers:{"X-Fleet-CSRF":gateCsrf} })
       .catch(function () {})
       // Puerta de servidor (20-11-2026): también se cierra la cookie de www.
       .then(function () { return fetch("/puerta/salir", { method:"POST", credentials:"same-origin", cache:"no-store", redirect:"manual" }).catch(function () {}); })
       .then(function () {
         try { localStorage.removeItem("admira.win95.sesionVista"); } catch (e) {}
-        // 2-ene-2027: al cerrar sesión se borra la interfaz de Win95 guardada en local.
-        var limpiar = [];
-        try { if (window.caches) limpiar.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf("admira-win95-ui-") === 0 || k === "admira-win95-ui-meta" || k === "admira-win95-shell-v1"; }).map(function (k) { return caches.delete(k); })); })); } catch (e) {}
-        try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ tipo: "win95-ui-salir" }); } catch (e) {}
-        return Promise.all(limpiar.map(function (p) { return p.catch(function () {}); }));
+        return borrarCachesWin95();
       })
       .then(function () { gateUser=null; location.reload(); });
     });
@@ -419,7 +493,7 @@
     try { return navigator.onLine === false && /^\/(windows95|win95)(\/|$)/.test(location.pathname) && localStorage.getItem("admira.win95.sesionVista") === "1"; } catch (e) { return false; }
   }
   function unlock() {
-    if (manualLoginRequested) return;
+    if (manualLoginRequested || window.__win95Salida) return;
     if (!offlineUnlock) { try { if (/^\/(windows95|win95)(\/|$)/.test(location.pathname)) localStorage.setItem("admira.win95.sesionVista", "1"); } catch (e) {} }
     unlocked = true;
     phase = "unlocked";

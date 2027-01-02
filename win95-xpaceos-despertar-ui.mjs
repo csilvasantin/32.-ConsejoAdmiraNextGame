@@ -66,7 +66,7 @@ function render() {
       const corto = d.id === "mix-fold5" ? "Fold 5" : d.id === "mix-fold8" ? "Fold 8" : "MBP14";
       const detalle = x.estado === "listo" && x.titulo ? x.titulo :
         x.estado === "fallo" && x.motivo ? textoMix(x.motivo, lang) : "";
-      const t = x.estado === "fallo" const t = textoMix(x.estado, lang);const t = textoMix(x.estado, lang); detalle ? textoMix("fallo", lang) + " · " + detalle : textoMix(x.estado, lang);
+      const t = x.estado === "fallo" && detalle ? textoMix("fallo", lang) + " · " + detalle : textoMix(x.estado, lang);
       const completo = textoMix(x.estado, lang) + (detalle ? " · " + detalle : "");
       return '<li data-xd-equipo="' + d.id + '" data-estado="' + esc(x.estado) + '" title="' + esc(d.nombre + " · " + completo) + '">' +
         '<i class="xd-luz" aria-hidden="true" style="background:' + (COLORES_DESPERTAR[x.estado] || "#ffffff") + '"></i>' +

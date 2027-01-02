@@ -1,3 +1,4 @@
+import { leerAccionesPdf } from "../../../win95-idea-howto-pdf.mjs";
 /**
  * /api/win95/ideas-tag — Ideas desde etiquetas (Carlos t1584u, 12-dic-2026 21:00).
  * Cuando una pieza del Stock de admira.studio lleva la etiqueta #idea (o #idea+consejero, p. ej. #ideaSteve), el Consejo
@@ -27,6 +28,9 @@ import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import { KV_KEY, MAX_POR_PASADA, MAX_PLANES, CARPETA_IDEAS, detectar, marcarDeSerie, elaborarPlan, planATexto, normalizarEstado, listaPlanes, resumenDeHtml, enlaceLegible } from "../../../win95-idea-tag-lib.mjs";
 import { KV_KEY as IDEAS_KEY, aplicar as aplicarIdeas, normalizarEstado as normalizarIdeas } from "../../../win95-ideas-lib.mjs";
 import { armarAdjuntos, completarAdjuntos, laminaSvg, nombreLamina, LAMINAS } from "../../../win95-idea-adjuntos-lib.mjs";
+import { contieneSecretoIdea } from "../../../win95-ideas-lib.mjs";
+import { CARPETA_IA, MAX_PDF, completarIdeaIA, textoPlanIA, howtoSvg, planPdf, idioma } from "../../../win95-idea-howto-lib.mjs";
+import { visorHowto } from "../../../win95-idea-howto-ui.mjs";
 import { STOCK_INDEX } from "./entrenar.js";
 
 const kvDe = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
@@ -63,14 +67,18 @@ export async function leerResumen(url, f) {
 export async function copiarANuevasIdeas(store, planes, ahora) {
   if (!planes.length) return {};
   let st = normalizarIdeas(store ? await store.get(IDEAS_KEY).catch(() => null) : memoriaIdeas);
-  let carpeta = st.carpetas.find((c) => c.nombre === CARPETA_IDEAS);
-  if (!carpeta) { const r = aplicarIdeas(st, { op: "carpeta", nombre: CARPETA_IDEAS }, { ahora }); if (!r.ok) return {}; st = r.estado; carpeta = r.item; }
+
   const ids = {};
   for (const p of planes) {
+    const nombre = p.tipo === "ideaIA" ? CARPETA_IA : CARPETA_IDEAS;
+    let carpeta = st.carpetas.find(c => c.nombre === nombre);
+    if (!carpeta) { const r = aplicarIdeas(st, { op:"carpeta", nombre }, {ahora}); if (!r.ok) continue; st=r.estado; carpeta=r.item; }
     const marca = "Pieza del Stock: " + p.stockId;
-    const ya = st.ideas.find((i) => i.carpeta === carpeta.id && String(i.texto || "").includes(marca));
-    if (ya) { ids[p.stockId] = ya.id; continue; }
-    const r = aplicarIdeas(st, { op: "idea", carpeta: carpeta.id, titulo: p.titulo, texto: planATexto(p, 5800) + "\n" + marca, enlaces: [p.enlace, p.stockUrl].filter(Boolean) }, { ahora });
+    const ya = st.ideas.find(i => String(i.texto || "").split("\n").includes(marca));
+    if (ya && p.tipo !== "ideaIA") { ids[p.stockId] = ya.id; continue; }
+    const links = [p.enlace, p.stockUrl];
+    if (p.tipo === "ideaIA") links.push("https://www.admira.live/api/win95/ideas-tag?howto="+encodeURIComponent(p.stockId)+"&ver=1", "https://www.admira.live/api/win95/ideas-tag?ideaia="+encodeURIComponent(p.stockId)+"&pdf=1");
+    const r = aplicarIdeas(st, { op: ya ? "editar" : "idea", ...(ya ? {id:ya.id}:{}), carpeta: carpeta.id, titulo: (p.tipo === "ideaIA" ? "#ideaIA · " : "")+p.titulo, texto: (p.tipo === "ideaIA" ? textoPlanIA(p).slice(0,5700) : planATexto(p,5800)) + "\n" + marca, enlaces: links.filter(Boolean) }, { ahora });
     if (r.ok) { st = r.estado; ids[p.stockId] = r.item.id; }
   }
   if (store) await store.put(IDEAS_KEY, JSON.stringify(st)); else memoriaIdeas = st;
@@ -101,8 +109,12 @@ export async function escanear(env, f, { ahora = Date.now(), max = MAX_POR_PASAD
   const hechos = [];
   const retro = completarAdjuntos(estado, items, { ahora });
   for (const it of nuevas.slice(0, max)) {
+    if (contieneSecretoIdea(JSON.stringify([it.title,it.comment,it.prompt,it.tags]))) continue;
     const resumen = await leerResumen(it.prompt, f);
-    const p = elaborarPlan(it, { resumen, ahora });
+    const anterior = estado.planes[String(it.id)];
+    const p = completarIdeaIA(elaborarPlan(it, { resumen, ahora }), it, anterior);
+    if (anterior) { p.creado=anterior.creado || ahora; if(anterior.encargos) p.encargos=anterior.encargos; }
+    if (p.tipo === "ideaIA" && !p.pdf?.adjunto) await guardarPdf(env, store, p, planPdf(p), false);
     p.adjuntos = armarAdjuntos(p, it, items, { ahora });
     estado.planes[p.stockId] = p; hechos.push(p);
   }
@@ -139,7 +151,7 @@ export async function onRequestGet({ request, env, fetchImpl, fetch: fetchCtx })
   const qp = new URL(request.url).searchParams;
   const s = await sesion(request, env, f, { escritura: false });
   if (!s.ok) {
-    if (qp.get("escanear") !== "1") return json({ ok: false, error: s.error }, s.status);
+    if (qp.get("escanear") !== "1" || qp.has("howto") || qp.has("ideaia") || qp.has("pdf")) return json({ ok: false, error: s.error }, s.status);
     const ahora = Date.now();
     if (!(await permitirPublico(kvDe(env), ahora))) return json({ ok: true, espera: true, nuevos: [] });
     try {
@@ -147,6 +159,7 @@ export async function onRequestGet({ request, env, fetchImpl, fetch: fetchCtx })
       return json({ ok: true, nuevos: r.hechos.map((p) => ({ stockId: p.stockId, estado: p.estado, dueno: p.dueno.persona })), quedan: r.quedan, total: Object.keys(r.estado.planes).length });
     } catch (e) { return json({ ok: false, error: "Stock no contesta (" + ((e && e.message) || "error") + ")" }, 502); }
   }
+  if (qp.has("howto") || qp.has("ideaia")) return servirIdeaIA(env, qp);
   if (qp.get("adjunto")) {
     const id = String(qp.get("adjunto")), n = Number(qp.get("n"));
     if (!/^[A-Za-z0-9_-]{4,64}$/.test(id) || !LAMINAS[n - 1]) return json({ ok: false, error: "lámina" }, 400);
@@ -161,6 +174,7 @@ export async function onRequestGet({ request, env, fetchImpl, fetch: fetchCtx })
   let r, aviso = "";
   try { r = await escanear(env, f); }
   catch (e) { aviso = "No se pudo leer el Stock ahora (" + ((e && e.message) || "error") + "); se enseñan los planes guardados."; const l = await leer(env); r = { estado: l.st, hechos: [], quedan: 0, persistencia: l.store ? "kv" : "memoria" }; }
+  if (contieneSecretoIdea(JSON.stringify(r.estado))) return json({ok:false,error:"planes retenidos por datos privados"},422);
   return json({ ok: true, planes: listaPlanes(r.estado), nuevos: r.hechos.map((p) => p.stockId), pendientes: pendientes(r.estado), base: r.estado.base.length, persistencia: r.persistencia, aviso });
 }
 
@@ -193,16 +207,72 @@ export async function onRequestPost({ request, env, fetchImpl, fetch: fetchCtx }
   const { st, store } = await leer(env);
   const ahora = Date.now();
   const forzado = /^[a-z]{2,12}$/.test(String(body.consejero || "")) ? String(body.consejero) : null;
-  const p = elaborarPlan(it, { resumen: await leerResumen(it.prompt, f), ahora, forzado });
+  const p = completarIdeaIA(elaborarPlan(it, { resumen: await leerResumen(it.prompt, f), ahora, forzado }), it, st.planes[id]);
+  if (p.tipo === "ideaIA" && !p.pdf?.adjunto) await guardarPdf(env, store, p, planPdf(p), false);
+  if (contieneSecretoIdea(JSON.stringify(p))) return json({ok:false,error:"datos privados"},422);
   p.adjuntos = armarAdjuntos(p, it, items, { ahora });
   const antes = st.planes[id];
   if (antes && Array.isArray(antes.encargos)) p.encargos = antes.encargos;
   if (antes && antes.creado) p.creado = antes.creado;
   if (antes && antes.ideaId) p.ideaId = antes.ideaId;
-  else { const ids = await copiarANuevasIdeas(store, [p], ahora).catch(() => ({})); if (ids[id]) p.ideaId = ids[id]; }
+  { const ids = await copiarANuevasIdeas(store, [p], ahora); if (ids[id]) p.ideaId = ids[id]; }
   st.planes[id] = p; st.actualizado = ahora;
   await guardar(store, st);
   return json({ ok: true, plan: p, planes: listaPlanes(st) });
 }
 
 export function _olvidarMemoria() { memoria = null; memoriaIdeas = null; ultimoPublico = 0; }
+
+// Only the existing R2 binding is used; KV is the persistent fallback.
+const pdfKey = id => "win95:ideaia:pdf:v1:" + id;
+const idValido = id => /^[A-Za-z0-9_-]{4,64}$/.test(id);
+async function guardarPdf(env, store, p, bytes, adjunto) {
+  const key=pdfKey(p.stockId);
+  if (env?.OJOS_R2) { await env.OJOS_R2.put(key, bytes, {httpMetadata:{contentType:"application/pdf"}}); p.pdf={almacen:"r2",bytes:bytes.length,adjunto}; }
+  else if (store) { let bin=""; for(const b of bytes) bin+=String.fromCharCode(b); await store.put(key,btoa(bin)); p.pdf={almacen:"kv",bytes:bytes.length,adjunto}; }
+  else throw new Error("PDF necesita KV o R2 persistente");
+}
+async function leerPdf(env,store,p) {
+  if(p.pdf?.almacen === "r2") { const o=await env.OJOS_R2?.get(pdfKey(p.stockId)); return o ? new Uint8Array(await o.arrayBuffer()) : null; }
+  const raw=await store?.get(pdfKey(p.stockId));
+  return raw ? Uint8Array.from(atob(raw),c=>c.charCodeAt(0)) : null;
+}
+async function servirIdeaIA(env,qp) {
+  const id=qp.get("howto") || qp.get("ideaia");
+  if(!idValido(id)) return json({ok:false,error:"pieza"},400);
+  const {st,store}=await leer(env),p=st.planes[id];
+  if(!p || p.tipo!=="ideaIA") return json({ok:false,error:"plan #ideaIA no encontrado"},404);
+  if(contieneSecretoIdea(JSON.stringify(p))) return json({ok:false,error:"datos privados"},422);
+  const lang=idioma(qp.get("lang"));
+  const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff","x-robots-tag":"noindex, nofollow","content-security-policy":"default-src 'none'"};
+  if(qp.get("pdf")==="1") {
+    const bytes=await leerPdf(env,store,p);
+    if(!bytes) return json({ok:false,error:"PDF no encontrado"},404);
+    return new Response(bytes,{headers:{...headers,"content-type":"application/pdf","content-disposition":(qp.get("descargar")==="1"?"attachment":"inline")+`; filename="ideaIA-stock-${p.numero}.pdf"`}});
+  }
+  if(qp.get("ver")==="1") return new Response(visorHowto(p,lang),{headers:{...headers,"content-type":"text/html; charset=utf-8","content-security-policy":"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"}});
+  // No Browser Rendering binding exists in this project: png=1 returns SVG.
+  return new Response(howtoSvg(p,{lang}),{headers:{...headers,"content-type":"image/svg+xml; charset=utf-8","content-disposition":(qp.get("descargar")==="1"?"attachment":"inline")+`; filename="ideaIA-stock-${p.numero}-${lang}.svg"`}});
+}
+export async function onRequestPut({request,env,fetchImpl,fetch:fetchCtx}) {
+  if(!mismoOrigen(request)) return json({ok:false,error:"origen"},403);
+  const s=await sesion(request,env,fetchImpl || fetchCtx || fetch,{escritura:true});
+  if(!s.ok) return json({ok:false,error:s.error},s.status);
+  const qp=new URL(request.url).searchParams,id=qp.get("ideaia");
+  if(!idValido(id) || qp.get("pdf")!=="1") return json({ok:false,error:"pieza/pdf"},400);
+  if(request.headers.get("content-type")?.split(";")[0]!=="application/pdf") return json({ok:false,error:"solo PDF"},415);
+  if(Number(request.headers.get("content-length"))>MAX_PDF) return json({ok:false,error:"máximo 5 MB"},413);
+  const reader=request.body?.getReader(),chunks=[];let size=0;
+  if(!reader) return json({ok:false,error:"PDF vacío"},400);
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>MAX_PDF){await reader.cancel();return json({ok:false,error:"máximo 5 MB"},413);}chunks.push(value);}
+  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
+  let acciones;try{acciones=await leerAccionesPdf(bytes);}catch(e){return json({ok:false,error:e.message},422);}
+  const {st,store}=await leer(env),p=st.planes[id];
+  if(!p || p.tipo!=="ideaIA") return json({ok:false,error:"plan no encontrado"},404);
+  if(!store && !env?.OJOS_R2) return json({ok:false,error:"sin almacenamiento persistente"},503);
+  p.acciones=acciones;p.accionesFuente="pdf";p.actualizado=Date.now();
+  await guardarPdf(env,store,p,bytes,true);
+  const ids=await copiarANuevasIdeas(store,[p],p.actualizado);if(ids[id])p.ideaId=ids[id];
+  st.actualizado=p.actualizado;await guardar(store,st);
+  return json({ok:true,plan:p});
+}

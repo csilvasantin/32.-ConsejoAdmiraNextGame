@@ -91,6 +91,7 @@ const ETIQUETAS_DE_SERIE = new Set(["good", "idea", "prioridad1", "prioridad2", 
 /** ¿Esta etiqueta dispara? → { idea:true, consejero:id|null } o null. «idea», «idea-woz», «ideasteve»… */
 export function leerEtiqueta(tag) {
   const t = norm(tag).replace(/^#/, "").trim();
+  if (t === "ideaia" || t === "ideasai") return { idea: true, consejero: null, tipo: "ideaIA" };
   if (t === TAG) return { idea: true, consejero: null };
   const m = /^idea[-_ ]?([a-z]+)$/.exec(t);
   if (m && POR_ALIAS.has(m[1])) return { idea: true, consejero: POR_ALIAS.get(m[1]) };
@@ -102,17 +103,18 @@ export function leerEtiqueta(tag) {
  * lleva «#idea» escrito a mano en el comentario o el título (ver disparoPieza).
  */
 export function disparo(tags, item = null) {
-  let idea = false, consejero = null;
+  let idea = false, consejero = null, tipo = null;
   const manualIdea = item ? ideaEscritaAMano(item) : true;
   for (const t of Array.isArray(tags) ? tags : []) {
     const r = leerEtiqueta(t); if (!r) continue;
     const conAlmohadilla = /^\s*#/.test(String(t));
-    if (!r.consejero && !conAlmohadilla && !manualIdea) continue; // «idea» de serie del Stock: no dispara
-    idea = true; if (r.consejero && !consejero) consejero = r.consejero;
+    if (!r.tipo && !r.consejero && !conAlmohadilla && !manualIdea) continue; // «idea» de serie del Stock: no dispara
+    idea = true; if (r.tipo) tipo = r.tipo; if (r.consejero && !consejero) consejero = r.consejero;
   }
   if (item && !idea && manualIdea) idea = true; // «#idea» escrito en el comentario aunque no esté en las etiquetas
   if (item && !consejero) { const c = consejeroEscritoAMano(item); if (c) { idea = true; consejero = c; } }
-  return { idea, consejero };
+  if (item && /(?:^|[^\p{L}\p{N}_])#?(?:ideaia|ideasai)(?![\p{L}\p{N}_-])/iu.test([item.comment, item.title].filter(Boolean).join(" "))) { idea = true; tipo = "ideaIA"; }
+  return tipo ? { idea, consejero, tipo } : { idea, consejero };
 }
 
 const HASHTAG = /(?:^|[\s(\[{«"'“¿¡,;:])#([\p{L}\p{N}_-]{2,40})/gu;
@@ -146,6 +148,7 @@ export function etiquetasPropias(tags) {
 const ACENTOS = { analisis: "análisis", tecnologia: "tecnología", diseno: "diseño", musica: "música", animacion: "animación", informacion: "información", inspiracion: "inspiración", camara: "cámara" };
 /** «analisisSentimiento» → «Análisis sentimiento». */
 export function humanizarEtiqueta(t) {
+  if (/^#?(ideaia|ideasai)$/i.test(String(t || ""))) return "#ideaIA";
   const s = String(t || "").replace(/^#/, "").replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, "$1 $2").replace(/[-_]+/g, " ").toLowerCase().trim();
   const w = s.split(/\s+/).filter(Boolean).map((x) => ACENTOS[x] || x).join(" ");
   return w ? w[0].toUpperCase() + w.slice(1) : "";
@@ -303,6 +306,7 @@ export function elaborarPlan(item, { resumen = "", ahora = 0, forzado = null } =
     creado: ahora,
     actualizado: ahora,
   };
+  if (disparoPieza(item).tipo === "ideaIA") { plan.tipo = "ideaIA"; plan.numero = Number(item.num) || 0; }
   return plan;
 }
 
@@ -310,7 +314,7 @@ export function elaborarPlan(item, { resumen = "", ahora = 0, forzado = null } =
 export function planATexto(p, max = 6000) {
   if (!p) return "";
   const L = [];
-  L.push("Idea del Stock (#idea): " + p.titulo);
+  L.push("Idea del Stock (" + (p.tipo === "ideaIA" ? "#ideaIA" : "#idea") + "): " + p.titulo);
   if (p.resumen) L.push("De qué va: " + p.resumen);
   L.push("Responsable: " + p.dueno.persona + " (" + p.dueno.cargo + "). Integra: " + p.integra + ".");
   L.push("");
@@ -361,7 +365,7 @@ export function detectar(estadoIn, items, { desde = DESDE } = {}) {
   const st = normalizarEstado(JSON.parse(JSON.stringify(estadoIn || estadoVacio())));
   const lista = (Array.isArray(items) ? items : []).filter((it) => it && /^[A-Za-z0-9_-]{4,64}$/.test(String(it.id || "")) && disparoPieza(it).idea);
   if (!st.baseHecha) {
-    st.base = lista.filter((it) => String(it.createdAt || "") < desde && !disparoPieza(it).consejero).map((it) => String(it.id));
+    st.base = lista.filter((it) => String(it.createdAt || "") < desde && !disparoPieza(it).consejero && disparoPieza(it).tipo !== "ideaIA").map((it) => String(it.id));
     st.baseHecha = true;
   }
   // Solo a mano: las piezas antiguas (antes de DESDE) que ya llevaban «#idea» escrito a mano, pero no la etiqueta en su
@@ -369,12 +373,12 @@ export function detectar(estadoIn, items, { desde = DESDE } = {}) {
   // reciban plan hacia atrás. Las que ya tienen plan no se tocan.
   if (!st.baseManualHecha) {
     const bm = new Set(st.baseManual || []);
-    for (const it of lista) if (String(it.createdAt || "") < desde && !st.planes[String(it.id)]) bm.add(String(it.id));
+    for (const it of lista) if (disparoPieza(it).tipo !== "ideaIA" && String(it.createdAt || "") < desde && !st.planes[String(it.id)]) bm.add(String(it.id));
     st.baseManual = [...bm];
     st.baseManualHecha = true;
   }
   const base = new Set([...st.base, ...(st.baseManual || [])]);
-  const nuevas = lista.filter((it) => !base.has(String(it.id)) && !st.planes[String(it.id)])
+  const nuevas = lista.filter((it) => (disparoPieza(it).tipo === "ideaIA" || !base.has(String(it.id))) && (!st.planes[String(it.id)] || st.planes[String(it.id)].estado === "pendiente" || (disparoPieza(it).tipo === "ideaIA" && (st.planes[String(it.id)].tipo !== "ideaIA" || st.planes[String(it.id)].fuenteFirma !== JSON.stringify([it.title, it.comment, it.tags, it.num])))))
     .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   return { estado: st, nuevas };
 }

@@ -34,3 +34,14 @@ jobs:
           node --test win95-creativito-escena.browser.test.mjs
       - name: ICQGram · grupo Legacy (Telegram personal)
         run: node --test win95-icqgram-legacy.test.mjs
+
+  ideas-howto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Ideas IA · detección, PDF, ES/EN y sesión
+        run: node --test win95-idea-howto.test.mjs win95-idea-tag.test.mjs win95-ideas-lib.test.mjs win95-ideas-ui.test.mjs win95-idea-adjuntos.test.mjs win95-idea-equipo.test.mjs win95-idea-tags.test.mjs

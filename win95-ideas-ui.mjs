@@ -1,3 +1,4 @@
+import { botonesHowto } from "./win95-idea-howto-ui.mjs";
 /** Ventana «Nuevas Ideas» (Bandeja → Sin publicar → Nuevas Ideas). Carlos t1475u / t485u / t486u.
  *  Carpetas e ideas en /api/win95/ideas. Al consejero y Convertir en misión usan los endpoints
  *  ya existentes. Se elige DeepAgent, máquina e interfaz (CLI = subAgente, Desktop App = DeepAgent).
@@ -383,7 +384,9 @@ export function crearIdeas(env) {
     const imgs = (i && i.imagenes) || [], links = (i && i.enlaces) || [];
     box.innerHTML = imgs.map((im, n) => `<div class="th"><img src="${esc(im.url)}" alt="imagen ${n + 1}"><button class="btn" type="button" data-ideas="quita-img" data-n="${n}" title="Quitar imagen">×</button></div>`).join("");
     box.classList.toggle("on", imgs.length > 0);
-    urls.innerHTML = links.length ? "URLs: " + links.map((u, n) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a> <button class="btn" type="button" data-ideas="quita-url" data-n="${n}" style="min-width:0;height:16px;padding:0 4px">×</button>`).join(" · ") : "";
+    const iaLink=links.find(u=>/[?&]howto=/.test(u));
+    const iaId=iaLink ? new URL(iaLink).searchParams.get("howto") : null;
+    urls.innerHTML = (iaId ? botonesHowto(iaId)+"<br>" : "") + (links.length ? "URLs: " + links.map((u, n) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a> <button class="btn" type="button" data-ideas="quita-url" data-n="${n}" style="min-width:0;height:16px;padding:0 4px">×</button>`).join(" · ") : "");
   }
 
   function pintar() {
@@ -430,7 +433,7 @@ export function crearIdeas(env) {
   }
   function cargar() {
     estado("Cargando Nuevas Ideas…");
-    return req("GET").then((j) => { if (j && j.ok) { aplicarDatos(j); estado(st.ideas.length + " ideas en " + st.carpetas.length + " carpetas."); } else estado("No cargadas: " + ((j && j.error) || "error")); pintar(); return actualizarEntregas(); })
+    return fetch("/api/win95/ideas-tag?escanear=1", {credentials:"same-origin",cache:"no-store"}).catch(() => null).then(() => req("GET")).then((j) => { if (j && j.ok) { aplicarDatos(j); estado(st.ideas.length + " ideas en " + st.carpetas.length + " carpetas."); } else estado("No cargadas: " + ((j && j.error) || "error")); pintar(); return actualizarEntregas(); })
       .catch(() => { estado("No cargadas: sin conexión."); pintar(); });
   }
   function op(body, ok) {

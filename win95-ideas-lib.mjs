@@ -23,7 +23,7 @@ export const ESTADOS_IDEA = Object.freeze({ borrador: "Borrador", consejo: "Con 
 const ID = /^[a-z0-9][a-z0-9-]{1,63}$/;
 
 export function contieneSecretoIdea(s) {
-  return /192\.168\.|\b10\.\d+\.\d+\.\d+|ssh-(ed25519|rsa)|BEGIN [A-Z ]*PRIVATE|ghp_[A-Za-z0-9]|github_pat_|xox[bap]-|sk-[A-Za-z0-9]{16,}|Bearer [A-Za-z0-9._-]{8,}|\b(password|contraseña|passwd)\s*[:=]/i.test(String(s || ""));
+  return /\b(?:[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|(?:[0-9a-f]{2}:){5}[0-9a-f]{2}|(?:\d{1,3}\.){3}\d{1,3})\b|192\.168\.|\b10\.\d+\.\d+\.\d+|ssh-(ed25519|rsa)|BEGIN [A-Z ]*PRIVATE|ghp_[A-Za-z0-9]|github_pat_|xox[bap]-|sk-[A-Za-z0-9]{16,}|Bearer [A-Za-z0-9._-]{8,}|\b(password|contraseña|passwd)\s*[:=]/i.test(String(s || ""));
 }
 
 const limpiar = (s, max) => String(s == null ? "" : s).replace(/\r\n/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);

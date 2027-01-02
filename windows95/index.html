@@ -461,7 +461,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #ctmenu .mi.dis:hover{background:transparent;color:#808080}
 #sub .mi,#sub2 .mi,#sub3 .mi,#sub4 .mi,#sub5 .mi,#smenu .mi{touch-action:manipulation}
 </style>
-<link rel="stylesheet" href="/windows95/apps/winamp.css?v=8052-7986"><!-- #8052: estilos del WinAmp en su módulo -->
+<link rel="stylesheet" href="/windows95/apps/winamp.css?v=20270102-colores"><!-- #8052: estilos del WinAmp en su módulo -->
 <style>
 
 /* ---------- Admister (homenaje P2P) ---------- */
@@ -4728,7 +4728,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 
 <script src="admira_api_content.js"></script>
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
-<script src="/windows95/apps/winamp.js?v=8052-7986"></script>
+<script src="/windows95/apps/winamp.js?v=20270102-colores"></script>
 <script type="module" src="/win95-musicologo-indice-winamp.mjs?v=20261224-indice"></script>
 <script type="module" src="/win95-admiramp-segmentos.mjs?v=20270101-amp-en"></script>
 <!-- El Musicólogo · Cuñao (24-12-2026): botón «🤓 Cuñao» a la derecha de «Música» y ventana de vídeo aparte de 30 s en bucle -->
@@ -26137,12 +26137,12 @@ window.IcqgramInternosPuente={
 <script type="module">
   import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261219-admiradirector';
   import * as Win95ProtectorHashtag from '/win95-protector-hashtag-lib.mjs?v=20261219-escala';
-  import * as Win95MediaCacheLib from '/win95-media-cache-lib.mjs?v=20261220-rtve';
+  import * as Win95MediaCacheLib from '/win95-media-cache-lib.mjs?v=20270102-colores';
   window.Win95ProtectorHashtag = Win95ProtectorHashtag;
   window.Win95MediaCacheLib = Win95MediaCacheLib;
   window.Win95MediaCache = Win95MediaCacheLib.crearMediaCache();
   // Winamp sin conexión (2-ene-2027): audio guardado una vez en disco + trabajador sin conexión de /windows95/.
-  import('/win95-winamp-offline.mjs?v=20270102-offline').then(function(m){ window.Win95WinampOffline = m; try{ m.arrancarSinConexion(); }catch(e){} }).catch(function(){});
+  import('/win95-winamp-offline.mjs?v=20270102-colores').then(function(m){ window.Win95WinampOffline = m; try{ if(typeof renderPlaylist==='function') renderPlaylist(); }catch(e){} try{ m.arrancarSinConexion(); }catch(e){} }).catch(function(){});
   window.Win95Pantalla = Win95Pantalla;
   /* /windows95/?pc=macstudio guarda en este navegador de qué ordenador es este Win95 (pantalla del player de admira.tv). */
   try { Win95Pantalla.pcDesdeUrl(location.search, window.localStorage); } catch (e) {}

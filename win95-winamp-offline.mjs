@@ -7,7 +7,7 @@
  * suena siempre desde el disco local (blob:), también sin conexión. La lista se recuerda para que
  * sin conexión el Winamp siga teniendo sus canciones.
  */
-import { urlCanonica } from './win95-media-cache-lib.mjs';
+import { urlCanonica } from './win95-media-cache-lib.mjs?v=20270102-colores';
 
 export const CLAVE_LISTA = 'admiramp.offline.playlist.v1';
 export const CLAVE_SESION = 'admira.win95.sesionVista';
@@ -78,6 +78,99 @@ export function listaConRespaldo(actual, guardada) {
   return { lista: a, desdeGuardada: false };
 }
 
+/* Estado de descarga de cada canción (Carlos, 2-ene-2027): blanco = sin descargar, rojo = descargando, verde = guardada. */
+export const COLORES_DESCARGA = Object.freeze({
+  pendiente: '#ffffff',
+  descargando: '#ff4d4d',
+  descargada: '#00ff00',
+});
+
+export function crearEstadosDescarga() {
+  const estados = new Map();
+  const activos = new Map();
+  const versiones = new Map();
+  const oyentes = new Set();
+
+  function poner(url, estado) {
+    versiones.set(url, (versiones.get(url) || 0) + 1);
+    const antes = estados.get(url) || 'pendiente';
+    if (estado === 'pendiente') estados.delete(url); else estados.set(url, estado);
+    if (antes !== estado) for (const fn of oyentes) { try { fn(url, estado); } catch (_) {} }
+  }
+
+  function estadoDe(track, origen) {
+    if (track && typeof track.src === 'string' && /^(blob:|file:|data:)/i.test(track.src)) return 'descargada';
+    const url = urlDescargaPista(track && track.src, origen);
+    return (url && estados.get(url)) || 'pendiente';
+  }
+
+  async function comprobar(cache, tracks, origen) {
+    if (!cache) return;
+    const urls = [];
+    for (const t of Array.isArray(tracks) ? tracks : []) {
+      const u = urlDescargaPista(t && t.src, origen);
+      if (u && !urls.includes(u)) urls.push(u);
+    }
+    if (!urls.length) return;
+    const antes = new Map(urls.map((u) => [u, versiones.get(u) || 0]));
+    let guardadas = null;
+    if (typeof cache.listarGuardadas === 'function') {
+      try {
+        const l = await cache.listarGuardadas();
+        if (Array.isArray(l)) guardadas = new Set(l.map((u) => urlCanonica(u)));
+      } catch (_) {}
+    }
+    if (!guardadas) {
+      guardadas = new Set();
+      await Promise.all(urls.map(async (u) => {
+        try { if (await cache.estaEnDisco(u)) guardadas.add(u); } catch (_) {}
+      }));
+    }
+    for (const u of urls) {
+      if (activos.get(u)) continue;
+      if ((versiones.get(u) || 0) !== antes.get(u)) continue; // una descarga cambió el estado mientras se consultaba
+      const nuevo = guardadas.has(u) ? 'descargada' : 'pendiente';
+      if ((estados.get(u) || 'pendiente') !== nuevo) poner(u, nuevo);
+    }
+  }
+
+  async function descargar(cache, url, opts = {}) {
+    activos.set(url, (activos.get(url) || 0) + 1);
+    poner(url, 'descargando');
+    let r;
+    let error = null;
+    try {
+      r = await cache.obtenerMedia(url, { ...opts, tipo: 'audio' });
+    } catch (e) {
+      error = e;
+    }
+    let guardada = false;
+    if (!error && r && r.esBlob && r.url && r.guardado !== false) guardada = true;
+    if (error || !guardada) {
+      try { guardada = !!(await cache.estaEnDisco(url)); } catch (_) { guardada = false; }
+    }
+    const quedan = (activos.get(url) || 1) - 1;
+    if (quedan > 0) {
+      activos.set(url, quedan);
+      if (guardada) poner(url, 'descargada');
+    } else {
+      activos.delete(url);
+      poner(url, guardada ? 'descargada' : 'pendiente');
+    }
+    if (error) throw error;
+    return r;
+  }
+
+  function alCambiar(fn) {
+    oyentes.add(fn);
+    return () => oyentes.delete(fn);
+  }
+
+  return { estadoDe, comprobar, descargar, alCambiar, colorDe: (t, origen) => COLORES_DESCARGA[estadoDe(t, origen)] };
+}
+
+export const estadosDescarga = crearEstadosDescarga();
+
 /**
  * Resuelve de dónde suena una canción.
  * → { accion: 'disco'|'descargado'|'directo'|'saltar', url, pct }
@@ -86,7 +179,7 @@ export function listaConRespaldo(actual, guardada) {
  *  - directo: no se pudo guardar (fallo de red puntual, formato…), se reproduce como antes.
  *  - saltar: sin conexión y no está guardada.
  */
-export async function resolverPista(cache, track, { tracks = [], origen, nav, onProgress } = {}) {
+export async function resolverPista(cache, track, { tracks = [], origen, nav, onProgress, estados = estadosDescarga } = {}) {
   const src = track && track.src;
   const url = urlDescargaPista(src, origen);
   if (!cache || !url) return { accion: 'directo', url: src };
@@ -97,7 +190,7 @@ export async function resolverPista(cache, track, { tracks = [], origen, nav, on
   if (sinConexion(nav)) return { accion: 'saltar', url: '' };
   const activas = (Array.isArray(tracks) ? tracks : []).map((t) => urlDescargaPista(t && t.src, origen)).filter(Boolean);
   try {
-    const r = await cache.obtenerMedia(url, { tipo: 'audio', urlsActivas: activas, onProgress });
+    const r = await estados.descargar(cache, url, { urlsActivas: activas, onProgress });
     if (r && r.esBlob && r.url) return { accion: r.origen === 'disco' ? 'disco' : 'descargado', url: r.url, guardado: r.guardado !== false };
     // No se pudo descargar: si el navegador se quedó sin conexión, se salta; si no, como antes.
     if (sinConexion(nav)) return { accion: 'saltar', url: '' };
@@ -129,7 +222,7 @@ export async function siguienteGuardada(cache, tracks, desde, dir = 1, origen) {
  * «Descargar para sin conexión»: baja una sola vez cada canción de la lista que falte.
  * La lista actual queda fijada: el límite de tamaño nunca la borra.
  */
-export async function descargarLista(cache, tracks, { origen, onEstado } = {}) {
+export async function descargarLista(cache, tracks, { origen, onEstado, estados = estadosDescarga } = {}) {
   const lista = (Array.isArray(tracks) ? tracks : []).filter((t) => t && t.src);
   const urls = [];
   for (const t of lista) { const u = urlDescargaPista(t.src, origen); if (u && !urls.includes(u)) urls.push(u); }
@@ -141,10 +234,10 @@ export async function descargarLista(cache, tracks, { origen, onEstado } = {}) {
   for (const t of lista) t.offlineMissing = false;
   for (const u of urls) {
     try {
-      if (await cache.estaEnDisco(u)) { estado.enDisco++; avisar(); continue; }
+      if (await cache.estaEnDisco(u)) { await estados.comprobar(cache, [{ src: u }], origen); estado.enDisco++; avisar(); continue; }
       estado.pctActual = 0;
-      const r = await cache.obtenerMedia(u, {
-        tipo: 'audio', urlsActivas: urls,
+      const r = await estados.descargar(cache, u, {
+      urlsActivas: urls,
         onProgress: (p) => { estado.pctActual = Number(p && p.pct) || 0; avisar(); },
       });
       if (r && r.esBlob && r.guardado !== false) estado.enDisco++;

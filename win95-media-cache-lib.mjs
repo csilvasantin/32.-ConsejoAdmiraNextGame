@@ -100,6 +100,10 @@ function crearAlmacenCacheStorage(cachesApi, cacheName = CACHE_NAME) {
       const res = new Response(blob, { status: 200, headers });
       await cache.put(url, res);
     },
+    async listar() {
+      const cache = await abrir();
+      return (await cache.keys()).map((req) => typeof req === 'string' ? req : req.url);
+    },
     async keysWithMeta() {
       const cache = await abrir();
       const reqs = await cache.keys();
@@ -167,6 +171,10 @@ function crearAlmacenIndexedDB(idbApi, dbName = IDB_NAME, storeName = IDB_STORE)
     },
     async put(url, blob, contentType) {
       await txRun('readwrite', (s) => s.put({ url, blob, contentType: contentType || blob.type || '', at: Date.now() }));
+    },
+    async listar() {
+      const ks = await txRun('readonly', (s) => s.getAllKeys());
+      return Array.isArray(ks) ? ks : [];
     },
     async keysWithMeta() {
       const all = await txRun('readonly', (s) => s.getAll());
@@ -469,6 +477,12 @@ export function crearMediaCache(deps = {}) {
     try { return await almacen.has(url); } catch (_) { return false; }
   }
 
+  /** URLs guardadas, sin leer el contenido ni usar la red. null si este almacén no sabe listarlas. */
+  async function listarGuardadas() {
+    if (!almacen || typeof almacen.listar !== 'function') return null;
+    try { return await almacen.listar(); } catch (_) { return null; }
+  }
+
   /** Lee de disco sin descargar nunca. Devuelve blob URL o ''. */
   async function leerDeDisco(rawUrl) {
     const url = urlCanonica(rawUrl);
@@ -538,6 +552,7 @@ export function crearMediaCache(deps = {}) {
     obtenerMedia,
     estaEnDisco,
     leerDeDisco,
+    listarGuardadas,
     fijarUrls,
     contarEnDisco,
     predescargarPlaylist,

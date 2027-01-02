@@ -236,7 +236,7 @@ async function ampDescargarListaOffline(){
   if(!CONFIG.tracks.length){ overrideMarq('NO HAY CANCIONES PARA DESCARGAR'); return null; }
   try{ lib.guardarListaLocal(CONFIG.tracks); }catch(e){}
   overrideMarq('DESCARGANDO LISTA…');
-  var r=await lib.descargarLista(cache,CONFIG.tracks,{onEstado:function(e){ overrideMarq(lib.textoEstadoDescarga(e)); renderPlaylist(); }});
+  var r=await lib.descargarLista(cache,CONFIG.tracks,{onEstado:function(e){ overrideMarq(lib.textoEstadoDescarga(e)); ampPaintPlaylistRows(); }});
   overrideMarq(lib.textoEstadoDescarga(r)); renderPlaylist();
   return r;
 }
@@ -686,12 +686,33 @@ function drawEqGraph(){
 }
 function ampPaintPlaylistRows(){
   var box=qs('#plist'); if(!box) return;
+  var lib=typeof ampOfflineLib==='function'?ampOfflineLib():null, est=lib&&lib.estadosDescarga;
   qsa('.prow',box).forEach(function(r,i){
     r.classList.toggle('cur',i===PL.cur);
     r.classList.toggle('sel',i===PL.sel);
     r.classList.toggle('bad',!!(CONFIG.tracks[i]&&CONFIG.tracks[i].broken));
     r.classList.toggle('nodl',!!(CONFIG.tracks[i]&&CONFIG.tracks[i].offlineMissing));
+    var e=est?est.estadoDe(CONFIG.tracks[i]):'pendiente';
+    if(r.getAttribute('data-dl')!==e){
+      r.setAttribute('data-dl',e);
+      r.setAttribute('data-dl-texto',e==='descargada'?'Descargada':e==='descargando'?'Descargando':'Sin descargar');
+    }
   });
+}
+/* Solo consulta el disco (nunca la red) y cambia únicamente el color de las filas existentes. */
+var AMP_DL_TIMER=0, AMP_DL_SUB=null;
+function ampComprobarDescargas(){
+  var lib=ampOfflineLib(), cache=ampOfflineCache();
+  if(!lib||!cache||!lib.estadosDescarga||!PL.open) return;
+  if(AMP_DL_SUB!==lib.estadosDescarga){
+    AMP_DL_SUB=lib.estadosDescarga;
+    lib.estadosDescarga.alCambiar(function(){ ampPaintPlaylistRows(); });
+  }
+  if(AMP_DL_TIMER) return;
+  AMP_DL_TIMER=setTimeout(function(){
+    AMP_DL_TIMER=0;
+    lib.estadosDescarga.comprobar(cache,CONFIG.tracks).catch(function(){});
+  },0);
 }
 // El clic solo marca la fila: un renderPlaylist() aquí destruiría el nodo y el doble clic no llegaría a disparar play().
 function ampSelectPlaylistRow(i){
@@ -717,6 +738,7 @@ function renderPlaylist(){
     box.appendChild(r);
   });
   ampPaintPlaylistRows();
+  ampComprobarDescargas();
   box.scrollTop=keepTop;
   // Sigue a la canción que suena cuando cambia (como Winamp): la fila actual entra en vista moviendo lo mínimo (#7923).
   if(PL_SCROLL.cur!==PL.cur){ PL_SCROLL.cur=PL.cur; box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.cur,12); }
@@ -1488,7 +1510,7 @@ async function refreshWinamp() {
 function openAmp(autoplay){
   var wins=[qs('#amp'),qs('#eqw'),qs('#plw')];
   wins.forEach(function(w){ if(w.getAttribute('data-hidden')!=='1') w.style.display='block'; });
-  PL.open=true; dockAmpOnOpen(); void refreshWinamp(); addTask('amp',CONFIG.names.player,'amp',wins); focusWin(qs('#amp'));
+  PL.open=true; renderPlaylist(); dockAmpOnOpen(); void refreshWinamp(); addTask('amp',CONFIG.names.player,'amp',wins); focusWin(qs('#amp'));
   audioInit(); if(autoplay&&PL.state!=='play'&&CONFIG.tracks.length) play();
 }
 function closeAmp(){

@@ -87,3 +87,11 @@
 
 /* Sin conexión: canción no descargada (2-ene-2027) */
 .prow.nodl,.prow.nodl .d{color:#8a8a8a;font-style:italic}
+
+/* Estado de descarga (2-ene-2027): blanco sin descargar, rojo descargando, verde guardada en el dispositivo. */
+#plist .prow[data-dl="pendiente"],#plist .prow[data-dl="pendiente"] .n,#plist .prow[data-dl="pendiente"] .d{color:#ffffff}
+#plist .prow[data-dl="descargando"],#plist .prow[data-dl="descargando"] .n,#plist .prow[data-dl="descargando"] .d{color:#ff4d4d}
+#plist .prow[data-dl="descargada"],#plist .prow[data-dl="descargada"] .n,#plist .prow[data-dl="descargada"] .d{color:#00ff00}
+#plist .prow.sel[data-dl]{background:#00007a;box-shadow:inset 2px 0 0 #ffffff}
+#plist .prow.sel[data-dl="descargando"],#plist .prow.sel[data-dl="descargando"] .n,#plist .prow.sel[data-dl="descargando"] .d{color:#ffaaaa}
+#plist .prow.cur[data-dl] .n{font-weight:700}

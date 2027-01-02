@@ -20,6 +20,13 @@ function estilos() {
     "#xpw .xo-el.xo-mix-movil{border:3px solid #222;border-radius:10px;box-shadow:0 4px 0 #0005}",
     "#xpw .xo-el.xo-mix-mbp14{border:4px solid #4b4b4b;border-bottom:10px solid #6b6b6b;border-radius:6px 6px 2px 2px;box-shadow:0 5px 0 #0005}",
     "#xpw .xo-el.xo-mix .xo-nom{font-weight:bold}",
+    "#xpw .xo-el.xo-mix>.xo-num{position:static;flex:none;display:block;text-align:center;margin:0;padding:0;line-height:13px}",
+    "#xpw .xo-el.xo-mix>.xo-nom{position:static;flex:none;display:block;text-align:center;margin:0;padding:0;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}",
+    "#xpw .xo-el.xo-mix>[hidden]{display:none!important}",
+    "#xpw .xo-el.xo-mix-movil .xo-mix-tipo{display:none}",
+    "#xpw .xo-el.xo-mix-movil .xo-mix-info{gap:3px;padding:1px 2px;font-size:10px;line-height:12px}",
+    "#xpw .xo-el.xo-mix-movil .xo-mix-estado{gap:3px;line-height:12px}",
+    "#xpw .xo-el.xo-mix.xo-mini .xo-mix-info{display:none}",
     "#xpw .xo-el.xo-mix .xo-tv{display:none}",
     "#xpw .xo-el.xo-mix .xo-mix-info{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:3px 6px;text-align:center;box-sizing:border-box;pointer-events:none;font:11px/13px Tahoma,Arial,sans-serif;color:#fff;position:relative;z-index:3}",
     "#xpw .xo-el.xo-mix.xo-con-previo .xo-mix-info{justify-content:flex-end;text-shadow:0 0 3px #000,0 1px 2px #000}",
@@ -110,14 +117,11 @@ export function pintarMix(cuerpo, d, v) {
         (x?.titulo || agentes ? '<span class="xo-mix-titulo">' + esc(x?.titulo || agentes) + '</span>' : "");
       if (info._html !== html) { info.innerHTML = html; info._html = html; }
       const nom = caja.querySelector(".xo-nom");
-      if (nom && nom.hidden) {
-        const corto = m.id === "mix-fold5" ? "Fold 5" : m.id === "mix-fold8" ? "Fold 8" : m.nombre;
-        if (e.nombre === m.nombre) {
-          nom.hidden = false;
-          nom.textContent = corto;
-          nom.hidden = nom.scrollWidth > caja.clientWidth - 6 || caja.clientHeight < 34;
-        }
+      if (nom && m.tipo === "movil" && e.nombre === m.nombre) {
+        const corto = m.id === "mix-fold5" ? "Fold 5" : "Fold 8";
+        if (nom.textContent !== corto) nom.textContent = corto;
       }
+      if (nom) nom.hidden = caja.clientHeight < 34;
       caja.dataset.estado = st.codigo === "en-linea" ? "conectado" : st.codigo === "fuera" ? "desconectado" : "desconocido";
       caja.title = [e.nombre, "Mix", st.texto, x?.titulo, agentes].filter(Boolean).join(" · ");
     }

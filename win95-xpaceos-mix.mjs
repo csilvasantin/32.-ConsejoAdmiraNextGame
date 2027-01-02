@@ -7,10 +7,10 @@ export const MIX_DISPOSITIVOS = Object.freeze([
   { id: "mix-mbp14", nombre: "MBP14", tipo: "pantalla", gemelo: null, canal: "macbookpronegro14",
     resolucion: null, dibujo: [1800, 0, 3200, 2000] },
   { id: "mix-fold5", nombre: "Samsung Galaxy Z Fold5", tipo: "movil", gemelo: "galaxy-z-fold5", canal: "galaxy-z-fold5",
-    resolucion: { ancho: 1812, alto: 2176 }, dibujo: [0, 220, 1300, 1560] },
+    resolucion: { ancho: 1812, alto: 2176 }, dibujo: [0, 100, 1500, 1800] },
   { id: "mix-fold8", nombre: "Samsung Galaxy Z Fold8 Ultra", tipo: "movil", gemelo: "samsung-fold", canal: "samsung-galaxy-fold-8-mupi",
     alias: ["fold-carlos-pruebas", "samsung-fold"],
-    resolucion: { ancho: 2256, alto: 2504 }, dibujo: [5500, 260, 1340, 1488] },
+    resolucion: { ancho: 2256, alto: 2504 }, dibujo: [5300, 100, 1600, 1780] },
 ]);
 export const CANALES_MIX = Object.freeze(Object.fromEntries(MIX_DISPOSITIVOS.map((d) => [d.id, d.canal])));
 export const dispositivoMix = (x) => MIX_DISPOSITIVOS.find((d) =>

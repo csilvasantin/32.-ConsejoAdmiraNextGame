@@ -217,6 +217,11 @@ jq -n --arg v "$SELLO" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
 jq --argjson check "$BILINGUAL_CHECK" '. + {bilingualCheck:$check}' "$TMP/version.json" > "$TMP/version.bilingue.json"
 mv "$TMP/version.bilingue.json" "$TMP/version.json"
 echo "  ✓ $SELLO · $ADMIRA_RELEASE_AGENT · $ADMIRA_RELEASE_MACHINE"
+
+# Win95: manifiesto de la interfaz con huellas por fichero (2-ene-2027, caché local: solo se descarga lo que cambia).
+if [ -f tools/win95-manifest.mjs ]; then
+  node tools/win95-manifest.mjs --root "$TMP" --version "$TMP/version.json" --out "$TMP/windows95/win95-manifest.json" || { echo "✗ no se pudo generar windows95/win95-manifest.json" >&2; exit 1; }
+fi
 if [ "$NOVEDADES_JSON" != "[]" ]; then echo "  ✓ novedades: $NOVEDADES_JSON"; fi
 
 # Historial de releases para Inicio → Ayuda (y admiranext.com/webmaster).

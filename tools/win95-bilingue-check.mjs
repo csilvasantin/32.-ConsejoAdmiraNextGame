@@ -163,16 +163,32 @@ function instalarSeguimientoIcq(){
   const channel=new MessageChannel(),queue=[];
   channel.port1.onmessage=()=>{const fn=queue.shift();if(fn)fn();};
   const turno=()=>new Promise(resolve=>{queue.push(resolve);channel.port2.postMessage(0);});
+  const jobs=new Map();
+  const forget=id=>{timers.delete(id);translationTimers.delete(id);jobs.delete(id);};
   const makeTimer=translation=>function(cb,delay,...args){
     if(typeof cb!=='function'||Number(delay)>1000)return nativeTimeout(cb,delay,...args);
     let id;
     id=nativeTimeout(function(...a){
-      try{return cb.apply(this,a);}finally{timers.delete(id);translationTimers.delete(id);}
+      try{return cb.apply(this,a);}finally{forget(id);}
     },delay,...args);
-    timers.add(id);if(translation)translationTimers.add(id);return id;
+    timers.add(id);
+    if(translation){
+      translationTimers.add(id);
+      jobs.set(id,()=>{
+        nativeClear(id);
+        try{cb.apply(window,args);}finally{forget(id);}
+      });
+    }
+    return id;
   };
   const timer=makeTimer(true),decorationTimer=makeTimer(false);
-  window.clearTimeout=function(id){timers.delete(id);translationTimers.delete(id);return nativeClear(id);};
+  window.clearTimeout=function(id){forget(id);return nativeClear(id);};
+  const flushTranslations=()=>{
+    for(const id of [...translationTimers]){
+      const job=jobs.get(id);
+      if(job&&translationTimers.has(id))job();
+    }
+  };
   const watchResponse=r=>{
     const token={};requests.add(token);
     const done=()=>turno().then(()=>requests.delete(token));
@@ -200,78 +216,9 @@ function instalarSeguimientoIcq(){
     },()=>{requests.delete(token);});
     return result;
   };
-  window.__gateAsync={timer,turno,pending:()=>timers.size+requests.size,pendingTimers:()=>timers.size,decorationTimer,pendingTranslations:()=>translationTimers.size};
+  window.__gateAsync={timer,turno,pending:()=>timers.size+requests.size,pendingTimers:()=>timers.size,decorationTimer,pendingTranslations:()=>translationTimers.size,flushTranslations};
 }
-function instalarHistorialBilingue(){
-  if(window!==window.top)return;
-  const norm=v=>String(v||'').trim().split(/\s+/).join(' ');
-  const esperados=new Map();
-  const anotar=e=>{
-    const c=norm(e.read());
-    if(!c||c===e.t)return;
-    const lang=document.documentElement.lang.slice(0,2);
-    const key=lang+'|'+e.t;
-    if(!esperados.has(key)){
-      let t=null;
-      try{t=window.__win95IdiomaAmpliado?.traducir?.(e.t)||null;}catch(_){}
-      esperados.set(key,t);
-    }
-    const t=esperados.get(key);
-    if(t&&t!==e.t&&c===norm(t)){e.traduccionVista=c;e.idiomaVisto=lang;}
-  };
-  const procesar=(state,ms)=>{
-    for(const m of ms){
-      const list=state.porNodo.get(m.target);
-      if(list)for(const e of list)anotar(e);
-      // El traductor también puede sustituir el nodo de texto conservando su elemento.
-      if(m.type==='childList'){
-        const contenedores=state.porContenedor.get(m.target);
-        if(contenedores){
-          const c=norm([...m.target.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue||'').join(' '));
-          for(const e of contenedores){
-            if(!c||c===e.t)continue;
-            const lang=document.documentElement.lang.slice(0,2),key=lang+'|'+e.t;
-            if(!esperados.has(key)){
-              let t=null;try{t=window.__win95IdiomaAmpliado?.traducir?.(e.t)||null;}catch(_){}
-              esperados.set(key,t);
-            }
-            const t=esperados.get(key);
-            if(t&&t!==e.t&&c===norm(t)){e.traduccionVista=c;e.idiomaVisto=lang;}
-          }
-        }
-        for(const n of m.removedNodes){
-          const check=x=>{const l=state.porNodo.get(x);if(l)for(const e of l)anotar(e);};
-          check(n);
-          const tw=document.createTreeWalker(n,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
-          let x;while((x=tw.nextNode()))check(x);
-        }
-      }
-    }
-  };
-  window.__gateHistorial={
-    registrar(state,e,node){
-      if(!state.historial){
-        state.porNodo=new WeakMap();state.porContenedor=new WeakMap();
-        state.historial=new MutationObserver(ms=>procesar(state,ms));
-        state.historial.observe(document,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder','alt']});
-      }
-      let l=state.porNodo.get(node);
-      if(!l){l=[];state.porNodo.set(node,l);}
-      l.push(e);
-      if(e.contenedor){
-        let c=state.porContenedor.get(e.contenedor);
-        if(!c){c=[];state.porContenedor.set(e.contenedor,c);}
-        c.push(e);
-      }
-    },
-    cerrar(state){
-      if(!state.historial)return;
-      procesar(state,state.historial.takeRecords());
-      state.historial.disconnect();
-    }
-  };
-}
-const PRELOAD='window.__gatePairs=[];window.open=function(){return null;};('+instalarSeguimientoIcq.toString()+')();('+instalarHistorialBilingue.toString()+')();';
+const PRELOAD='window.__gatePairs=[];window.open=function(){return null;};('+instalarSeguimientoIcq.toString()+')();';
 
 async function newPage() {
   const {browserContextId}=await send('Target.createBrowserContext');
@@ -349,11 +296,10 @@ function sweep(origin) {
     if(previous){
       (previous.refs||(previous.refs=[])).push(read);
       const old=String(previous.read()||'').replace(/\s+/g,' ').trim();
-      if(old!==t||(!previous.node.isConnected&&(node||e).isConnected)){previous.read=read;previous.node=node||e;window.__gateHistorial?.registrar(state,previous,previous.node);}
+      if(old!==t||(!previous.node.isConnected&&(node||e).isConnected)){previous.read=read;previous.node=node||e;}
       return;
     }
     state.seen.set(key,entry);state.entries.push(entry);
-    window.__gateHistorial?.registrar(state,entry,entry.node);
   }
   function visit(root) {
     const doc=root.ownerDocument||root;
@@ -410,7 +356,6 @@ function sweep(origin) {
 function finishSweep() {
   const state=window.__gateSweep;
   if(!state)return [];
-  window.__gateHistorial?.cerrar(state);
   const lang=document.documentElement.lang.toLowerCase().startsWith('en')?'en':'es';
   const currentByLocation=new Map();
   for(const e of state.entries){
@@ -435,10 +380,6 @@ function finishSweep() {
         const values=e.refs.map(r=>String(r()||'').replace(/\s+/g,' ').trim());
         if(values.length&&values.every(v=>v===translated))current=translated;
       }
-    }
-    // La traducción se observó realmente en este mismo elemento antes de que desapareciera.
-    if((!e.node.isConnected||current!==e.t)&&e.traduccionVista&&e.idiomaVisto===lang){
-      if(current===e.t)current=e.traduccionVista;
     }
     if(e.bubble&&a?.globoMostrado&&e.t!==a.globoMostrado&&a.globoMostrado.startsWith(e.t)){
       transient=true;
@@ -694,7 +635,17 @@ async function runRoute(route,initial) {
   const records=[], windows=new Set(), pairs=[], errors=[];
   let current=route+' ('+initial+')';
   async function collect(){
-    const r=await page.evaluate(sweep,current);
+    // Adelantar únicamente las traducciones ya programadas, antes de que desaparezcan
+    // elementos temporales. Los textos sin traducción se siguen registrando.
+    const r=await page.evaluate(async origin=>{
+      const t=window.__gateAsync;
+      await t.turno();
+      for(let i=0;i<3&&t.pendingTranslations()>0;i++){
+        t.flushTranslations();
+        await t.turno();
+      }
+      return window.__gateSweepFn(origin);
+    },current);
     for(const w of r.windows)windows.add(w.replace(/[0-9]{10,}/g,''));
     for(const p of r.pairs)pairs.push(p);
   }

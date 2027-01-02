@@ -619,25 +619,17 @@ async function runRoute(route,initial) {
   const records=[], windows=new Set(), pairs=[], errors=[];
   let current=route+' ('+initial+')';
   async function collect(){
-    // Las ventanas pueden desaparecer antes de la captura final: recoger sus textos
-    // después de que terminen los traductores, conservando cualquier texto sin traducir.
-    const limite=Date.now()+8000;
-    let r=null;
-    while(!r){
-      r=await page.evaluate(async(origin,ultimo)=>{
-        const t=window.__gateAsync;
-        await t.turno();
-        if(t.pendingTranslations()>0){
-          if(!ultimo)return null;
-          window.__gateEscritorio?.();
-          window.__win95IdiomaAmpliado?.barrer?.();
-          window.IcqgramIdioma?.actualizar?.();
-        }
-        return window.__gateSweepFn(origin);
-      },current,Date.now()>=limite);
-      if(!r)await sleep(20);
-    }
-    for(const w of r.windows)windows.add(w.replace(/\d{10,}/g,''));
+    // Ejecutar inmediatamente los traductores pendientes evita registrar textos
+    // transitorios y conserva las ventanas que pueden cerrarse mientras se espera.
+    const r=await page.evaluate(origin=>{
+      if(window.__gateAsync.pendingTranslations()>0){
+        window.__gateEscritorio?.();
+        window.__win95IdiomaAmpliado?.barrer?.();
+        window.IcqgramIdioma?.actualizar?.();
+      }
+      return window.__gateSweepFn(origin);
+    },current);
+    for(const w of r.windows)windows.add(w.replace(/[0-9]{10,}/g,''));
     for(const p of r.pairs)pairs.push(p);
   }
   async function finish(){
@@ -846,17 +838,15 @@ async function runIcq(route,initial) {
   let current=route+' ('+initial+') · ICQGram';
   const snap=async()=>{
     await sleep(450);
-    const limite=Date.now()+8000;
-    while(Date.now()<limite){
-      const r=await page.evaluate(async(origin)=>{
-        await window.__gateAsync.turno();
-        if(window.__gateAsync.pendingTranslations()>0)return null;
-        return window.__gateIcqSnapshot(origin);
-      },current);
-      if(r){records.push(...r);return;}
-      await sleep(20);
-    }
-    throw new Error(current+': las tareas de traducción no han terminado.');
+    const r=await page.evaluate(origin=>{
+      if(window.__gateAsync.pendingTranslations()>0){
+        window.__gateEscritorio?.();
+        window.__win95IdiomaAmpliado?.barrer?.();
+        window.IcqgramIdioma?.actualizar?.();
+      }
+      return window.__gateIcqSnapshot(origin);
+    },current);
+    records.push(...r);
   };
   const wait=async(fn,label,...a)=>{
     for(let i=0;i<60;i++){try{if(await page.evaluate(fn,...a))return;}catch(_){}await sleep(100);}

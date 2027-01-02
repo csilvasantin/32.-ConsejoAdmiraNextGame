@@ -1251,7 +1251,7 @@
 };
   if (window.__win95IdiomaAmpliado) return;
   window.__win95IdiomaAmpliado = true;
-  var XSPACE_EN = {"Plantilla": "Template", "Clonado": "Cloned", "Extendido": "Extended", "Usar en Adaptador": "Use in Adapter", "Mando": "Remote control", "Hacer principal": "Make primary", "Girar 90°": "Rotate 90°", "Gemelos:": "Twins:", "cartel de la pieza": "content poster", "Sin previo en vivo": "No live preview", "Previo solo con sesión": "Sign in to see preview", "En pausa": "Paused", "Equipo": "Device"};
+  var XSPACE_EN = {"No hay un player de admira.tv emitiendo en esta pantalla.":"No admira.tv player is playing on this screen.","Elige una pantalla para moverte por su playlist.":"Choose a screen to navigate its playlist.","Esta pantalla no tiene un player de admira.tv propio.":"This screen does not have its own admira.tv player.","Este monitor no tiene player de admira.tv propio.":"This monitor does not have its own admira.tv player.","El mando requiere una sesión con permiso.":"Remote control requires a session with permission.","Consultando los players…":"Checking players…","Plantilla": "Template", "Clonado": "Cloned", "Extendido": "Extended", "Usar en Adaptador": "Use in Adapter", "Mando": "Remote control", "Hacer principal": "Make primary", "Girar 90°": "Rotate 90°", "Gemelos:": "Twins:", "cartel de la pieza": "content poster", "Sin previo en vivo": "No live preview", "Previo solo con sesión": "Sign in to see preview", "En pausa": "Paused", "Equipo": "Device"};
   var comprobar = { D: D, R: R, E: E };
   window.__win95IdiomaAmpliado = comprobar;
   var cache = new Map();

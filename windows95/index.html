@@ -12144,8 +12144,12 @@ function brIframeHtml(p,ext){
   return '<div class="p26-web"><iframe id="brWeb" title="'+host+'" src="'+esc(p.url)+'" referrerpolicy="no-referrer" allow="autoplay; fullscreen; clipboard-write"></iframe></div>';
 }
 function brCheckHtml(p){
-  return '<div class="p95-msg"><div class="p95-card"><h1>Comprobando '+esc(brHost(p.url))+'…</h1>'+
-    '<p>Netscape mira si esta web se deja abrir dentro de su ventana. Si no, la abre en una pestaña nueva de Chrome.</p></div></div>';
+  var en=(window.AdmiraIdioma&&typeof window.AdmiraIdioma.lang==='function'?window.AdmiraIdioma.lang():document.documentElement.lang)||'es';
+  en=String(en).toLowerCase().indexOf('en')===0;
+  var titulo=en?'Checking ':'Comprobando ';
+  var texto=en?'Netscape checks whether this website can be opened inside its window. If not, it opens it in a new Chrome tab.':'Netscape mira si esta web se deja abrir dentro de su ventana. Si no, la abre en una pestaña nueva de Chrome.';
+  return '<div class="p95-msg"><div class="p95-card"><h1>'+titulo+esc(brHost(p.url))+'…</h1>'+
+    '<p>'+texto+'</p></div></div>';
 }
 function brWebHtml(p){
   var t=brResolveTarget(p.url), ext=brExtVersion();

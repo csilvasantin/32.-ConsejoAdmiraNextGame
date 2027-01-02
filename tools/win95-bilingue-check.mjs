@@ -619,16 +619,7 @@ async function runRoute(route,initial) {
   const records=[], windows=new Set(), pairs=[], errors=[];
   let current=route+' ('+initial+')';
   async function collect(){
-    // Ejecutar inmediatamente los traductores pendientes evita registrar textos
-    // transitorios y conserva las ventanas que pueden cerrarse mientras se espera.
-    const r=await page.evaluate(origin=>{
-      if(window.__gateAsync.pendingTranslations()>0){
-        window.__gateEscritorio?.();
-        window.__win95IdiomaAmpliado?.barrer?.();
-        window.IcqgramIdioma?.actualizar?.();
-      }
-      return window.__gateSweepFn(origin);
-    },current);
+    const r=await page.evaluate(sweep,current);
     for(const w of r.windows)windows.add(w.replace(/[0-9]{10,}/g,''));
     for(const p of r.pairs)pairs.push(p);
   }
@@ -836,18 +827,7 @@ async function runIcq(route,initial) {
   const page=await newPage();
   const records=[],pairs=[],covered=[];
   let current=route+' ('+initial+') · ICQGram';
-  const snap=async()=>{
-    await sleep(450);
-    const r=await page.evaluate(origin=>{
-      if(window.__gateAsync.pendingTranslations()>0){
-        window.__gateEscritorio?.();
-        window.__win95IdiomaAmpliado?.barrer?.();
-        window.IcqgramIdioma?.actualizar?.();
-      }
-      return window.__gateIcqSnapshot(origin);
-    },current);
-    records.push(...r);
-  };
+  const snap=async()=>{await sleep(450);records.push(...await page.evaluate(icqSnapshot,current));};
   const wait=async(fn,label,...a)=>{
     for(let i=0;i<60;i++){try{if(await page.evaluate(fn,...a))return;}catch(_){}await sleep(100);}
     throw new Error(current+': no se pudo abrir o comprobar '+label+'.');

@@ -1065,8 +1065,17 @@
       return (m[1]==='SETUP OK'?'SETUP OK':'SETUP INCOMPLETE')+' · '+partes.join(' · ');
     }],
     [/^Siguiente bloque en ([0-9]+) s: (.+)$/,function(m){
-      var partes=m[2].split(' · ').map(function(p,i){return i===0?p:(ingles(p,1)||p);});
-      return 'Next block in '+m[1]+' s: '+partes.join(' · ');
+      var i=m[2].indexOf(' · ');
+      var resto=m[2];
+      if(i>=0){
+        var titulo=m[2].slice(i+3);
+        resto=m[2].slice(0,i+3)+(ingles(titulo,1)||titulo);
+      }
+      return 'Next block in '+m[1]+' s: '+resto;
+    }],
+    [/^Next block in ([0-9]+) s: ((?:(?! · ).)+) · (.+)$/,function(m){
+      var t=ingles(m[3],1);
+      return t?'Next block in '+m[1]+' s: '+m[2]+' · '+t:null;
     }],
     [/^No se pudo enviar · (.+)$/, 'Could not send · $1'],
     [/^\(?cargando…\)?$/,function(m){return m[0].replace('cargando','loading');}],

@@ -16,7 +16,7 @@ import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,c
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261229-mando1";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
-import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContextual, callar } from "./win95-xpaceos-mando.mjs?v=20270102-fp-remoto1";
+import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContextual, callar } from "./win95-xpaceos-mando.mjs?v=20270102-custom1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261229-mando1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
 import * as D from "./win95-xpaceos-lib.mjs?v=20270102-foldphones";
@@ -32,8 +32,9 @@ import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=2
 import { montarArrastre, desactivarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20270101-amp-en";
 import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261231-previo-limpio";
 
-import { datosNavegadorFoldPhones, asociarFoldPhones, montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones, abrirRemotarFoldPhones, enviarOrdenFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-remoto1";
+import { datosNavegadorFoldPhones, asociarFoldPhones, montarFoldPhones, pararFoldPhones, estadoTextoFoldPhones, abrirFichaFoldPhones, abrirInstruccionFoldPhones, abrirRemotarFoldPhones, enviarOrdenFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-custom1";
 import { esFoldPhones, pintarPrevioFoldPhones } from "./win95-foldphones-previo.mjs?v=20270102-fp-previo";
+import { montarCustom, soltarCustom } from "./win95-xpaceos-custom-ui.mjs?v=20270102-custom1";
 const esEmision = (ctx) => esIdEmision(ctx?.activo?.id);
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -81,6 +82,7 @@ function sincronizarVentanasTelefonos(v, d) {
 }
 
 export function cerrarMonitores() {
+  soltarCustom(true);
   dejarMedidas?.();dejarMedidas=null;
   if (!vista) return;
   pararFoldPhones(vista);
@@ -863,6 +865,12 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
 }
 
 export function pintar(cuerpo, ctx) {
+  if (ctx?.activo?.id === "custom") {
+    if (vista || cuerpo.querySelector(":scope > :not(.xc-editor)")) cerrarMonitores();
+    montarCustom(cuerpo, ctx);
+    return;
+  }
+  soltarCustom(false);
   ctx = contextoMix(ctx);
   dejarMedidas?.();dejarMedidas=null;
   cuerpo.classList?.remove("xo-midiendo");

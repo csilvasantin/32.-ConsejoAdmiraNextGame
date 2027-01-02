@@ -170,6 +170,12 @@ async function todosDispositivos(store, f) {
   return devs;
 }
 
+/** Lectura del estado real de los móviles para el editor Custom; no entrega órdenes. */
+export async function estadoCustomFoldPhones(env, f = fetch) {
+  const store = almacen(env);
+  return store ? await todosDispositivos(store, f) : null;
+}
+
 /** Capacidades reales según el player registrado. El player web del Fold admite más órdenes que su app Android. */
 export function resolver(equipo, accion, valor, pantalla) {
   let a = accion, v = String(valor ?? "");

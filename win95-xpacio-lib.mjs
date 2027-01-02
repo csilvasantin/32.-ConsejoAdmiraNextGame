@@ -186,6 +186,7 @@ export function esSeleccionable(x) { return !!x && x.origen !== "ejemplo"; }
 /** Lista elegible: Planeta (inicial), «Este navegador» (con la medida viva) y luego los externos válidos. */
 export function listaXpacios(medida, externos) {
   const lista = [xpacioPlaneta(), xpacioFoldPhones(), xpacioMix(), xpacioNavegador(medida)];
+  lista.push({ id: "custom", nombre: "Custom", origen: "personal", elementos: [] });
   for (const x of externos || []) { const n = normalizarXpacio(x); if (n && n.id !== XPACIO_ID_NAVEGADOR && n.id !== XPACIO_ID_PLANETA && n.id !== FP_ID && n.id !== MIX_ID && esSeleccionable(n) && !lista.some((y) => y.id === n.id)) lista.push(n); }
   return lista;
 }

@@ -18158,8 +18158,14 @@ function openDemoStreamdeckNube(){
 window.Win95FoldPhonesPuente={openApp:openApp,openStartDemo:openStartDemo,openXpacio:openXpacio,xpElegir:xpElegir,openEnergia:openEnergia,openVerAg:openVerAg};
 function openStartDemo(d){
   if(!d) return;
+  if(d.action==='demo-xpacio-custom-iot'||d.id==='xpacio-custom-iot'){
+    import('/win95-xpaceos-custom-ui.mjs?v=20270102-custom1').then(function(m){
+      m.abrirDemoCustom(function(){ openXpacio(); xpElegir('custom'); });
+    }).catch(function(){ msgBox('Xpacio Custom IoT',xpLangT('No se pudo abrir la demo. Revisa tu sesión.','Could not open the demo. Check your session.')); });
+    return;
+  }
   if(d.action==='demo-xpacio-foldphones'||d.id==='xpacio-foldphones'){
-    import('/win95-foldphones-ui.mjs?v=20270102-fp-remoto1').then(function(m){
+    import('/win95-foldphones-ui.mjs?v=20270102-custom1').then(function(m){
       m.abrirDemoFoldPhones(function(id){ if(id){ openXpacio(); xpElegir(id); } });
     }).catch(function(){ msgBox('Xpacio FoldPhones',xpLangT('No se pudo abrir la demo. Revisa tu sesión.','Could not open the demo. Check your session.')); });
     return;
@@ -26252,7 +26258,7 @@ window.IcqgramInternosPuente={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20270102-foldphones';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20270102-custom1';
   import * as Win95DemoCunao from '/win95-demo-cunao-lib.mjs?v=20261227-2';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
@@ -26389,9 +26395,9 @@ window.IcqgramInternosPuente={
 </script>
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
-  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20270102-mix2';
+  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20270102-custom1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-despertar1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20270102-custom1';
   import('/win95-foldphones-navegador.mjs?v=20270102-lista-offline1').then(function(m){
     return m.iniciarNavegadorFoldPhones();
   }).catch(function(){});

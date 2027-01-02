@@ -912,6 +912,16 @@
     [/^Transfiriendo datos(?: de (.+?))?… (\d+)% de (\d+(?:[,.]\d+)?) (KB|MB) \((.+)\)$/,function(m){return 'Transferring data'+(m[1]?' from '+m[1]:'')+'… '+m[2]+'% of '+m[3].replace(',','.')+' '+m[4]+' ('+m[5].replace(/(\d),(\d)/g,'$1.$2').replace('fibra','fibre')+')';}],
     [/^Conectando con (.+)…$/, 'Connecting to $1…'],
     [/^Montando las (\d+) pantallas \(Pong\) · (.+)$/, 'Setting up the $1 screens (Pong) · $2'],
+    [/^(SETUP INCOMPLETO|SETUP OK) · (.+)$/,function(m){
+      var partes=m[2].split(' · ').map(function(p){
+        return p.replace(/: NO ARRANCÓ$/, ': DID NOT START').replace(/: EN JUEGO$/, ': LIVE');
+      });
+      return (m[1]==='SETUP OK'?'SETUP OK':'SETUP INCOMPLETE')+' · '+partes.join(' · ');
+    }],
+    [/^Siguiente bloque en ([0-9]+) s: (.+)$/,function(m){
+      var partes=m[2].split(' · ').map(function(p,i){return i===0?p:(ingles(p,1)||p);});
+      return 'Next block in '+m[1]+' s: '+partes.join(' · ');
+    }],
     [/^No se pudo enviar · (.+)$/, 'Could not send · $1'],
     [/^\(?cargando…\)?$/,function(m){return m[0].replace('cargando','loading');}],
     [/^(\d+) equipos · no data$/, '$1 computers · no data'],

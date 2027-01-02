@@ -41,3 +41,11 @@ volver a publicar sin el indicador en cuanto sea posible.
 
 Ayuda:
   ./deploy.sh --help
+
+ICQGram:
+  En /win95 y /windows95 abre Sala común, DeepAgents, un chat 1:1 (también uno vacío)
+  y Live con datos simulados. Revisa la lista de contactos, los paneles de emoji, GIF
+  y stickers, adjuntos antes y después de un envío simulado, estados y avisos dinámicos,
+  tooltips y diálogos de confirmación. Repite las comprobaciones tras cambiar de idioma
+  con Ejecutar en ambos sentidos. El contenido escrito por las personas se conserva.
+  Las traducciones propias de ICQGram están en windows95/icqgram-idioma.js.

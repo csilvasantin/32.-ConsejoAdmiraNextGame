@@ -5,7 +5,16 @@
   var T = window.IcqgramTG; if (!T) return;
   var q = function (s) { return document.querySelector(s); };
   var pendiente = null, previa = null, enviando = false;
-  var feedback = function (t) { var f = q('#feedback'); if (f) f.textContent = t; };
+  var idioma = null;
+  window.addEventListener('message', function (e) {
+    if (e.origin === location.origin && e.source === window.parent && e.data && e.data.type === 'icqgram-live:language' && (e.data.lang === 'en' || e.data.lang === 'es')) idioma = e.data.lang;
+  });
+  function ingles() { return (idioma || document.documentElement.lang) === 'en'; }
+  function tr(t) {
+    if (!ingles() || !window.IcqgramIdioma) return t;
+    var v = window.IcqgramIdioma.en(t); return v == null ? t : v;
+  }
+  var feedback = function (t) { var f = q('#feedback'); if (f) f.textContent = tr(t); };
 
   function montar() {
     var barra = q('#liveTgBarra'); if (!barra) return;
@@ -32,7 +41,7 @@
     if (!chatId) { feedback('Abre una conversación'); return; }
     var titulo = (q('#heading') && q('#heading').textContent) || 'Telegram';
     var p = pendiente;
-    if (!window.confirm('¿Enviar «' + (p.clase === 'sticker' ? 'sticker' : p.file.name) + '» a ' + titulo + '?')) return;
+    if (!window.confirm(ingles() ? 'Send “' + (p.clase === 'sticker' ? 'sticker' : p.file.name) + '” to ' + titulo + '?' : '¿Enviar «' + (p.clase === 'sticker' ? 'sticker' : p.file.name) + '» a ' + titulo + '?')) return;
     var reply = document.body.dataset.replyTo || '';
     var texto = (q('#draft').value || '').slice(0, 1024);
     var url = '/api/win95/icqgram-live/upload?chatId=' + encodeURIComponent(chatId) + '&idempotencyKey=' + encodeURIComponent(p.key) + (reply ? '&replyTo=' + encodeURIComponent(reply) : '');

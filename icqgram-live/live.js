@@ -2,8 +2,9 @@
 // Telegram credentials and sessions never enter browser storage. Only the personal web session authorizes these requests.
 (() => {
   const q = s => document.querySelector(s), api = '/api/win95/icqgram-live/';
-  const en = new URLSearchParams(location.search).get('lang') === 'en';
-  const text = (es, english) => en ? english : es;
+  let en = new URLSearchParams(location.search).get('lang') === 'en';
+  try { if (window.parent !== window && window.parent.AdmiraIdioma) en = window.parent.AdmiraIdioma.lang() === 'en'; } catch (_) {}
+  const text = (es, english) => { if (window.IcqgramIdioma) window.IcqgramIdioma.registrar(es, english); return en ? english : es; };
   document.documentElement.lang = en ? 'en' : 'es';
   const ui = {
     back: text('‹ Chats', '‹ Chats'), refresh: text('Actualizar', 'Refresh'), logout: text('Desconectar', 'Disconnect'),
@@ -11,6 +12,8 @@
     loginSubmit: text('Continuar', 'Continue'), loginReset: text('Empezar de nuevo', 'Start again'), legacy: text('Usar Legacy', 'Use Legacy'),
     retry: text('Reintentar', 'Retry'), submit: text('Enviar', 'Send'), cancel: text('Cancelar', 'Cancel'), confirm: text('Confirmar envío', 'Confirm send'), draftLabel: text('Respuesta', 'Reply'),
   };
+  const uiOriginal = {"back": ["‹ Chats", "‹ Chats"], "refresh": ["Actualizar", "Refresh"], "logout": ["Desconectar", "Disconnect"], "loginIntro": ["Conecta tu Telegram personal. La sesión se conserva en la nube.", "Connect your personal Telegram. Your session is kept in the cloud."], "loginSubmit": ["Continuar", "Continue"], "loginReset": ["Empezar de nuevo", "Start again"], "legacy": ["Usar Legacy", "Use Legacy"], "retry": ["Reintentar", "Retry"], "submit": ["Enviar", "Send"], "cancel": ["Cancelar", "Cancel"], "confirm": ["Confirmar envío", "Confirm send"], "draftLabel": ["Respuesta", "Reply"]};
+  [["Actualizar", "Refresh"], ["Buscando…", "Searching…"], ["Buscar por nombre o usuario", "Search by name or username"], ["Cancelar", "Cancel"], ["Cargando…", "Loading…"], ["Comprueba el teléfono con prefijo internacional.", "Check the phone number and country code."], ["Conecta tu Telegram personal. La sesión se conserva en la nube.", "Connect your personal Telegram. Your session is kept in the cloud."], ["Conecta tu cuenta de Telegram para continuar.", "Connect your Telegram account to continue."], ["Conectando…", "Connecting…"], ["Confirmar envío", "Confirm send"], ["Continuar", "Continue"], ["Contraseña de verificación en dos pasos", "Two-step verification password"], ["Contraseña incorrecta.", "Incorrect password."], ["Código recibido en Telegram", "Code received in Telegram"], ["Desconectar", "Disconnect"], ["El código ha caducado. Empieza de nuevo.", "That code expired. Start again."], ["El código no es válido. Compruébalo.", "That code is invalid. Check it and try again."], ["Empezar de nuevo", "Start again"], ["Enviado", "Sent"], ["Enviando…", "Sending…"], ["Enviar", "Send"], ["Enviar a ", "Send to "], ["Escribe una respuesta…", "Write a reply…"], ["Esta conversación no está disponible.", "This conversation is unavailable."], ["Inicia sesión con tu cuenta personal de admira.live.", "Sign in with your personal admira.live account."], ["Introduce tu contraseña de verificación en dos pasos.", "Enter your two-step verification password."], ["La conexión ha caducado. Empieza de nuevo.", "The connection expired. Start again."], ["La operación ya está en curso. Revisa el hilo.", "The operation is already in progress. Check the conversation."], ["La sesión de Telegram ha caducado. Conecta de nuevo.", "Your Telegram session expired. Connect again."], ["Limpiar búsqueda", "Clear search"], ["Live aún no está configurado. Puedes usar Legacy.", "Live is not configured yet. You can use Legacy."], ["Live necesita tu sesión personal autorizada.", "Live requires your authorized personal session."], ["Live no está disponible ahora. Reintenta o usa Legacy.", "Live is unavailable right now. Retry or use Legacy."], ["No se ha confirmado la desconexión.", "Disconnect was not confirmed."], ["No se han encontrado usuarios ni chats", "No users or chats found"], ["Otros usuarios y chats", "Other users and chats"], ["Quitar cita", "Remove reply"], ["Reintentar", "Retry"], ["Responder", "Reply"], ["Respuesta", "Reply"], ["Se cerrará la sesión de Telegram en la nube para todos tus dispositivos.", "This will close your cloud Telegram session on all your devices."], ["Sin confirmar. Revisa el hilo antes de repetir.", "Not confirmed. Check the conversation before retrying."], ["Sin conversaciones", "No conversations"], ["Sin mensajes", "No messages"], ["Sin nombre", "Unnamed"], ["Solo se ha buscado en los chats cargados", "Only loaded chats were searched"], ["Telegram desconectado.", "Telegram disconnected."], ["Telegram pide esperar antes de reintentar.", "Telegram requires a wait before trying again."], ["Teléfono con prefijo internacional", "Phone number with country code"], ["Tú", "You"], ["Usar Legacy", "Use Legacy"], ["¿Desconectar Telegram de Live?", "Disconnect Telegram from Live?"], ["Último mensaje: ", "Last message: "], ["‹ Chats", "‹ Chats"]].forEach(([es, english]) => { if (window.IcqgramIdioma) window.IcqgramIdioma.registrar(es, english); });
   Object.entries(ui).forEach(([id, value]) => { if (id === 'refresh') q('#' + id).title = value; else q('#' + id).textContent = value; });
   q('#draft').placeholder = text('Escribe una respuesta…', 'Write a reply…');
   q('#quote').title = text('Quitar cita', 'Remove reply');
@@ -71,7 +74,7 @@
   }
   const searchBox = q('#chatSearch'), searchInput = q('#chatSearchInput'), searchClear = q('#chatSearchClear');
   let searchEnglish = en;
-  const searchText = (es, english) => searchEnglish ? english : es;
+  const searchText = (es, english) => { if (window.IcqgramIdioma) window.IcqgramIdioma.registrar(es, english); return searchEnglish ? english : es; };
   let chats = [], inList = false, remoteSearch = false, remoteTerm = '', remoteRows = [], remoteState = '';
   let searchTimer = null, searchRequest = null, searchGeneration = 0;
   const knownDates = new Map();
@@ -113,7 +116,11 @@
   }
   function setSearchLanguage(lang) {
     const next = lang === 'en';
-    if (next === searchEnglish) return;
+    if (next === searchEnglish && next === en) return;
+    en = next; document.documentElement.lang = next ? 'en' : 'es';
+    Object.keys(ui).forEach(id => { ui[id] = text(uiOriginal[id][0], uiOriginal[id][1]); if (id === 'refresh') q('#' + id).title = ui[id]; else q('#' + id).textContent = ui[id]; });
+    q('#draft').placeholder = text('Escribe una respuesta…', 'Write a reply…');
+    q('#quote').title = text('Quitar cita', 'Remove reply');
     searchEnglish = next; translateSearch();
     if (inList && S.authorized) renderChats();
   }
@@ -275,7 +282,7 @@
   });
   window.addEventListener('message', event => {
     if (parent === window || event.origin !== location.origin || event.source !== parent) return;
-    if (event.data?.type === 'icqgram-live:language' && ['es', 'en'].includes(event.data.lang)) setSearchLanguage(event.data.lang);
+    if (event.data?.type === 'icqgram-live:language' && ['es', 'en'].includes(event.data.lang)) { setSearchLanguage(event.data.lang); if (window.IcqgramIdioma) window.IcqgramIdioma.actualizar(); }
   });
 
   function showLogin() {

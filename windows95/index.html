@@ -4735,6 +4735,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <link rel="stylesheet" href="/windows95/icqgram-telegram-ui.css?v=20261231-1">
 <script src="/windows95/icqgram-telegram-ui.js?v=20261231-1"></script>
 <script src="/windows95/icqgram-adjuntos-internos.js?v=20261231-1"></script>
+<link rel="stylesheet" href="/windows95/icqgram-telegram-v2.css?v=20270102-1">
+<script src="/windows95/icqgram-telegram-v2.js?v=20270102-1"></script>
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
@@ -10561,7 +10563,7 @@ function stockSeguir(id,linea,k,desde){
 function sendReal(text){
   if(ICQ.who===STOCK_ID){ sendStock(text); return; }
   var cg=consejero(ICQ.who), C=chc(), cfg=CONFIG.icqgram; if(!cg||!C) return;
-  text=String(text||'').replace(/\s+/g,' ').trim();
+  text=String(text||'').replace(/[^\S\n]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
   var blob=ICQIMG.blob, local=ICQIMG.url;
   if(!text&&!blob) return;
   if(ICQIMG.busy) return;
@@ -11114,7 +11116,7 @@ function salaPestanasPintar(){
 }
 function sendSalaPrivada(p,text){
   var C=chc(), cfg=CONFIG.icqgram; if(!C) return;
-  text=String(text||'').replace(/\s+/g,' ').trim(); if(!text) return;
+  text=String(text||'').replace(/[^\S\n]+/g,' ').replace(/\n{3,}/g,'\n\n').trim(); if(!text) return;
   if(text.length>cfg.maxLen) text=text.slice(0,cfg.maxLen);
   if(!C.credencial()){ loginPrompt(salaContacto()); return; }
   if(!SALA_CON_HILO[p]||!C.enviarTurno){ sendSala(text,p); return; }
@@ -11132,7 +11134,7 @@ function sendSalaPrivada(p,text){
 }
 function sendSala(text,soloA){
   var C=chc(), cfg=CONFIG.icqgram; if(!C) return;
-  text=String(text||'').replace(/\s+/g,' ').trim(); if(!text) return;
+  text=String(text||'').replace(/[^\S\n]+/g,' ').replace(/\n{3,}/g,'\n\n').trim(); if(!text) return;
   if(text.length>cfg.maxLen) text=text.slice(0,cfg.maxLen);
   var wait=cfg.minGapSeconds*1000-(now()-SALA.sent);
   if(wait>0){ setStatus('Espera '+Math.ceil(wait/1000)+' s antes de enviar otro mensaje'); return; }

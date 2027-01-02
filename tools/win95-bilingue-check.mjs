@@ -77,7 +77,12 @@ const server = http.createServer((req, res) => {
       return res.end(js.replace(marker,()=>hook+marker));
     }
     if (['/win95-idioma-ampliado.js','/win95-idioma-escritorio.js','/windows95/icqgram-idioma.js','/windows95/icqgram-telegram-v2.js'].includes(p)) {
-      const js=fs.readFileSync(path.join(ROOT,p.slice(1)),'utf8');
+      let js=fs.readFileSync(path.join(ROOT,p.slice(1)),'utf8');
+      if(p==='/win95-idioma-escritorio.js'){
+        const marker='  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrancar);';
+        if(!js.includes(marker))throw new Error('No se encuentra el traductor del escritorio.');
+        js=js.replace(marker,()=> '  window.__gateEscritorio=function(){pintarMenus();pintarEtiquetaRun();barrer();};'+marker);
+      }
       res.writeHead(200,{'content-type':MIME['.js'],'cache-control':'no-store'});
       const nl=String.fromCharCode(10);
       return res.end(['(function(setTimeout){',js,'}).call(window,(window.__gateAsync&&window.__gateAsync.timer)||window.setTimeout);','//# sourceURL='+p].join(nl));
@@ -193,7 +198,7 @@ function instalarSeguimientoIcq(){
     },()=>{requests.delete(token);});
     return result;
   };
-  window.__gateAsync={timer,turno,pending:()=>timers.size+requests.size};
+  window.__gateAsync={timer,turno,pending:()=>timers.size+requests.size,pendingTimers:()=>timers.size};
 }
 const PRELOAD='window.__gatePairs=[];window.open=function(){return null;};('+instalarSeguimientoIcq.toString()+')();';
 
@@ -207,7 +212,7 @@ async function newPage() {
   });
   await call('Page.enable'); await call('Runtime.enable'); await call('Network.enable');
   await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
-  await call('Page.addScriptToEvaluateOnNewDocument',{source:PRELOAD+';window.__gateIcqSnapshot='+icqSnapshot.toString()+';'});
+  await call('Page.addScriptToEvaluateOnNewDocument',{source:PRELOAD+';window.__gateIcqSnapshot='+icqSnapshot.toString()+';window.__gateSweepFn='+sweep.toString()+';window.__gateFinishFn='+finishSweep.toString()+';'});
   async function evaluate(fn,...a) {
     const expression=typeof fn==='function' ? '('+fn.toString()+')(...'+JSON.stringify(a)+')' : fn;
     const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,timeout:15000});
@@ -617,11 +622,37 @@ async function runRoute(route,initial) {
     for(const p of r.pairs)pairs.push(p);
   }
   async function finish(){
-    // Esperar a las traducciones programadas; no concede aprobación a textos pendientes.
-    await sleep(350);
-    await collect();
-    const entries=await page.evaluate(finishSweep);
-    records.push(...entries);
+    // Terminar las traducciones programadas con los propios traductores y capturar
+    // en la misma operación. Los textos que sigan sin traducción continúan fallando.
+    const limite=Date.now()+8000;
+    while(Date.now()<limite){
+      const r=await page.evaluate(async(origin)=>{
+        const t=window.__gateAsync;
+        await t.turno();
+        window.__gateEscritorio?.();
+        window.__win95IdiomaAmpliado?.barrer?.();
+        window.IcqgramIdioma?.actualizar?.();
+        await t.turno();
+        if(t.pendingTimers()>0){
+          // Ejecutar el barrido inmediato de los cambios producidos por el primer pase.
+          window.__gateEscritorio?.();
+          window.__win95IdiomaAmpliado?.barrer?.();
+          window.IcqgramIdioma?.actualizar?.();
+          await t.turno();
+          if(t.pendingTimers()>0)return null;
+        }
+        const r=window.__gateSweepFn(origin);
+        return {windows:r.windows,pairs:r.pairs,entries:window.__gateFinishFn()};
+      },current);
+      if(r){
+        for(const w of r.windows)windows.add(w.replace(/[0-9]{10,}/g,''));
+        for(const p of r.pairs)pairs.push(p);
+        records.push(...r.entries);
+        return;
+      }
+      await sleep(50);
+    }
+    throw new Error(current+': las tareas de traducción no han terminado.');
   }
   async function verify(lang){
     const s=await page.evaluate(()=>document.documentElement.lang);

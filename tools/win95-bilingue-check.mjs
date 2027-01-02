@@ -85,7 +85,8 @@ const server = http.createServer((req, res) => {
       }
       res.writeHead(200,{'content-type':MIME['.js'],'cache-control':'no-store'});
       const nl=String.fromCharCode(10);
-      return res.end(['(function(setTimeout){',js,'}).call(window,(window.__gateAsync&&window.__gateAsync.timer)||window.setTimeout);','//# sourceURL='+p].join(nl));
+      const tracked=p==='/windows95/icqgram-telegram-v2.js'?'decorationTimer':'timer';
+      return res.end(['(function(setTimeout){',js,'}).call(window,(window.__gateAsync&&window.__gateAsync.'+tracked+')||window.setTimeout);','//# sourceURL='+p].join(nl));
     }
     const f = path.resolve(ROOT, '.' + p);
     if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end('nf'); }
@@ -158,19 +159,20 @@ async function launch() {
 function instalarSeguimientoIcq(){
   if(window!==window.top)return;
   const nativeTimeout=window.setTimeout.bind(window),nativeClear=window.clearTimeout.bind(window);
-  const timers=new Set(),requests=new Set();
+  const timers=new Set(),requests=new Set(),translationTimers=new Set();
   const channel=new MessageChannel(),queue=[];
   channel.port1.onmessage=()=>{const fn=queue.shift();if(fn)fn();};
   const turno=()=>new Promise(resolve=>{queue.push(resolve);channel.port2.postMessage(0);});
-  const timer=function(cb,delay,...args){
+  const makeTimer=translation=>function(cb,delay,...args){
     if(typeof cb!=='function'||Number(delay)>1000)return nativeTimeout(cb,delay,...args);
     let id;
     id=nativeTimeout(function(...a){
-      try{return cb.apply(this,a);}finally{timers.delete(id);}
+      try{return cb.apply(this,a);}finally{timers.delete(id);translationTimers.delete(id);}
     },delay,...args);
-    timers.add(id);return id;
+    timers.add(id);if(translation)translationTimers.add(id);return id;
   };
-  window.clearTimeout=function(id){timers.delete(id);return nativeClear(id);};
+  const timer=makeTimer(true),decorationTimer=makeTimer(false);
+  window.clearTimeout=function(id){timers.delete(id);translationTimers.delete(id);return nativeClear(id);};
   const watchResponse=r=>{
     const token={};requests.add(token);
     const done=()=>turno().then(()=>requests.delete(token));
@@ -198,7 +200,7 @@ function instalarSeguimientoIcq(){
     },()=>{requests.delete(token);});
     return result;
   };
-  window.__gateAsync={timer,turno,pending:()=>timers.size+requests.size,pendingTimers:()=>timers.size};
+  window.__gateAsync={timer,turno,pending:()=>timers.size+requests.size,pendingTimers:()=>timers.size,decorationTimer,pendingTranslations:()=>translationTimers.size};
 }
 const PRELOAD='window.__gatePairs=[];window.open=function(){return null;};('+instalarSeguimientoIcq.toString()+')();';
 
@@ -617,7 +619,24 @@ async function runRoute(route,initial) {
   const records=[], windows=new Set(), pairs=[], errors=[];
   let current=route+' ('+initial+')';
   async function collect(){
-    const r=await page.evaluate(sweep,current);
+    // Las ventanas pueden desaparecer antes de la captura final: recoger sus textos
+    // después de que terminen los traductores, conservando cualquier texto sin traducir.
+    const limite=Date.now()+8000;
+    let r=null;
+    while(!r){
+      r=await page.evaluate(async(origin,ultimo)=>{
+        const t=window.__gateAsync;
+        await t.turno();
+        if(t.pendingTranslations()>0){
+          if(!ultimo)return null;
+          window.__gateEscritorio?.();
+          window.__win95IdiomaAmpliado?.barrer?.();
+          window.IcqgramIdioma?.actualizar?.();
+        }
+        return window.__gateSweepFn(origin);
+      },current,Date.now()>=limite);
+      if(!r)await sleep(20);
+    }
     for(const w of r.windows)windows.add(w.replace(/\d{10,}/g,''));
     for(const p of r.pairs)pairs.push(p);
   }
@@ -825,7 +844,20 @@ async function runIcq(route,initial) {
   const page=await newPage();
   const records=[],pairs=[],covered=[];
   let current=route+' ('+initial+') · ICQGram';
-  const snap=async()=>{await sleep(450);records.push(...await page.evaluate(icqSnapshot,current));};
+  const snap=async()=>{
+    await sleep(450);
+    const limite=Date.now()+8000;
+    while(Date.now()<limite){
+      const r=await page.evaluate(async(origin)=>{
+        await window.__gateAsync.turno();
+        if(window.__gateAsync.pendingTranslations()>0)return null;
+        return window.__gateIcqSnapshot(origin);
+      },current);
+      if(r){records.push(...r);return;}
+      await sleep(20);
+    }
+    throw new Error(current+': las tareas de traducción no han terminado.');
+  };
   const wait=async(fn,label,...a)=>{
     for(let i=0;i<60;i++){try{if(await page.evaluate(fn,...a))return;}catch(_){}await sleep(100);}
     throw new Error(current+': no se pudo abrir o comprobar '+label+'.');

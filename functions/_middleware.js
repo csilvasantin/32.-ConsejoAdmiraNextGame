@@ -109,12 +109,19 @@ function json(datos, status = 200, extra = {}) {
 export const verjaHtml = (version) => `<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="referrer" id="admira-google-referrer" content="strict-origin">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Win95">
+<link rel="apple-touch-icon" sizes="180x180" href="/windows95/icons/apple-touch-icon-180.png">
+<link rel="manifest" href="/windows95/manifest.webmanifest">
 <title>admira.live · acceso</title>
 <style>html,body{margin:0;height:100%;background:#070401;color:#d9b77a;font:14px/1.5 ui-monospace,Menlo,monospace}main{display:flex;height:100%;align-items:center;justify-content:center;text-align:center}</style>
 <script>window.ADMIRA_PUERTA=1;</script>
 <script src="/auth-gate.js?v=puerta-${version}"></script>
+<script src="/windows95/pwa-sesion.js?v=20270102-pwa1"></script>
 </head><body><main><p>admira.live · acceso restringido</p></main></body></html>`;
 
 // Navegador que envía un formulario o navega: Chrome manda Sec-Fetch-* y Accept text/html. Los procesos de máquina no.
@@ -145,6 +152,64 @@ function quierePagina(request, pathname) {
 
 function mismoOrigen(request, url) {
   return (request.headers.get('Origin') || '') === url.origin;
+}
+
+
+// Código de un solo uso para pasar la sesión del navegador a la app de la pantalla de inicio (iPhone PWA).
+const PWA_ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const PWA_TTL = 300;
+function pwaAlmacen(env) {
+  const kv = env && (env.RECORTE_KV || env.CONSUMOS_KV);
+  if (kv) return {
+    get: (k) => kv.get(k),
+    put: (k, v) => kv.put(k, v, { expirationTtl: PWA_TTL + 60 }),
+    del: (k) => kv.delete(k),
+  };
+  const r2 = env && env.OJOS_R2;
+  if (r2) return {
+    get: async (k) => { const o = await r2.get('pwa-sesion/' + k); return o ? await o.text() : null; },
+    put: (k, v) => r2.put('pwa-sesion/' + k, v),
+    del: (k) => r2.delete('pwa-sesion/' + k),
+  };
+  return null;
+}
+function pwaNormalizar(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function pwaNuevoCodigo() {
+  const b = new Uint8Array(8);
+  crypto.getRandomValues(b);
+  let s = '';
+  for (const x of b) s += PWA_ALFABETO[x % PWA_ALFABETO.length];
+  return s;
+}
+async function pwaCodigo(request, env, secreto) {
+  if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405, { Allow: 'POST' });
+  if (!mismoOrigen(request, new URL(request.url))) return json({ ok: false, error: 'origin' }, 403);
+  const d = await verificar(secreto, leerCookie(request));
+  if (!d || (d.t !== 'persona' && d.t !== 'kiosco')) return json({ ok: false, error: 'Inicia sesión primero.' }, 401);
+  const store = pwaAlmacen(env);
+  if (!store) return json({ ok: false, error: 'No hay almacenamiento para el código.' }, 503);
+  const codigo = pwaNuevoCodigo();
+  const clave = 'pwa:' + await sha256hex(codigo);
+  await store.put(clave, JSON.stringify({ t: d.t, s: d.s, exp: Date.now() + PWA_TTL * 1000 }));
+  return json({ ok: true, codigo: codigo.slice(0, 4) + '-' + codigo.slice(4), caducaEn: PWA_TTL }, 200, SIN_CACHE);
+}
+async function pwaCanje(request, env, secreto) {
+  if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405, { Allow: 'POST' });
+  if (!mismoOrigen(request, new URL(request.url))) return json({ ok: false, error: 'origin' }, 403);
+  let codigo = '';
+  try { codigo = pwaNormalizar(((await request.json()) || {}).codigo); } catch (_) {}
+  if (codigo.length !== 8) return json({ ok: false, error: 'Código no válido.' }, 400);
+  const store = pwaAlmacen(env);
+  if (!store) return json({ ok: false, error: 'No hay almacenamiento para el código.' }, 503);
+  const clave = 'pwa:' + await sha256hex(codigo);
+  const raw = await store.get(clave);
+  if (!raw) return json({ ok: false, error: 'Código no válido o ya usado.' }, 401);
+  await store.del(clave);
+  let d = null;
+  try { d = JSON.parse(raw); } catch (_) {}
+  if (!d || !(d.exp > Date.now()) || (d.t !== 'persona' && d.t !== 'kiosco')) return json({ ok: false, error: 'Código caducado.' }, 401);
+  const c = await emitir(secreto, d.t, d.s);
+  return json({ ok: true, tipo: d.t }, 200, { 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE });
 }
 
 const CANJE_COOKIE = '__Host-admira_canje';
@@ -286,6 +351,8 @@ async function puerta(context, url, secreto) {
     const c = await emitir(secreto, 'dispositivo', sujetoDe(pc, reg.gen));
     return new Response(null, { status: 303, headers: { Location: destino, 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
   }
+  if (ruta === '/puerta/pwa-codigo') return pwaCodigo(request, env, secreto);
+  if (ruta === '/puerta/pwa-canje') return pwaCanje(request, env, secreto);
   if (ruta === '/puerta/salir') {
     const h = { Location: '/', 'Set-Cookie': cookieFuera(), ...SIN_CACHE };
     const res = new Response(null, { status: 303, headers: h });

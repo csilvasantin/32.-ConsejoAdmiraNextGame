@@ -1,13 +1,39 @@
 {
+  "id": "/windows95/",
   "name": "Win95 · AdmiraNeXT",
   "short_name": "Win95",
   "start_url": "/windows95/",
-  "scope": "/windows95/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#008080",
   "theme_color": "#008080",
   "icons": [
-    { "src": "/council-icon.png", "sizes": "any", "type": "image/png" }
+    {
+      "src": "/windows95/icons/apple-touch-icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/windows95/icons/win95-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/windows95/icons/win95-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/council-icon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    }
   ]
 }

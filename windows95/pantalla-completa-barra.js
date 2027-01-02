@@ -10,6 +10,12 @@
       iphone: "En el iPhone, el navegador (Chrome o Safari) no deja quitar sus barras desde la página. Para ver Win95 a pantalla completa: pulsa Compartir y luego «Añadir a pantalla de inicio», y abre Win95 desde ese icono.",
       instalado: "Win95 ya está abierto desde la pantalla de inicio, sin las barras del navegador.",
       noDisponible: "Este navegador no permite activar la pantalla completa aquí. Win95 sigue funcionando como hasta ahora.",
+      como: "Cómo hacerlo",
+      nunca: "No volver a mostrar",
+      codigo: "Código para la app",
+      codigoAyuda: "Si la app de la pantalla de inicio pide iniciar sesión, escribe allí este código. Vale 5 minutos y solo se usa una vez.",
+      pasosSafari: "Safari: pulsa Compartir (cuadrado con flecha) › «Añadir a pantalla de inicio» › Añadir. Abre Win95 desde el icono nuevo.",
+      pasosChrome: "Chrome en iPhone: pulsa Compartir › «Añadir a pantalla de inicio» › Añadir. Abre Win95 desde el icono nuevo.",
       cerrar: "Cerrar aviso",
       salirError: "No se ha podido salir de la pantalla completa. Pulsa Esc o inténtalo de nuevo."
     },
@@ -21,6 +27,12 @@
       iphone: "On iPhone, the browser (Chrome or Safari) does not let the page hide its bars. To see Win95 fullscreen: tap Share, then «Add to Home Screen», and open Win95 from that icon.",
       instalado: "Win95 is already open from the Home Screen, without the browser bars.",
       noDisponible: "This browser does not allow fullscreen here. Win95 continues to work as before.",
+      como: "How to do it",
+      nunca: "Don't show again",
+      codigo: "Code for the app",
+      codigoAyuda: "If the Home Screen app asks you to sign in, type this code there. It lasts 5 minutes and works once.",
+      pasosSafari: "Safari: tap Share (square with arrow) › «Add to Home Screen» › Add. Open Win95 from the new icon.",
+      pasosChrome: "Chrome on iPhone: tap Share › «Add to Home Screen» › Add. Open Win95 from the new icon.",
       cerrar: "Close notice",
       salirError: "Could not exit fullscreen. Press Esc or try again."
     }
@@ -129,6 +141,18 @@
     function isIphone() {
       return /iPhone|iPod/i.test((win.navigator && win.navigator.userAgent) || "");
     }
+    var CLAVE_OCULTO = "win95-iphone-fs-aviso-oculto";
+    function ocultoPorUsuario() {
+      try { return win.localStorage.getItem(CLAVE_OCULTO) === "1"; } catch (_) { return false; }
+    }
+    function marcarOculto() {
+      try { win.localStorage.setItem(CLAVE_OCULTO, "1"); } catch (_) {}
+    }
+    function marcarModoIphone() {
+      if (isIphone() && !autonomo()) html.classList.add("win95-iphone-navegador");
+      else html.classList.remove("win95-iphone-navegador");
+      if (autonomo()) html.classList.add("win95-pwa");
+    }
     function autonomo() {
       try {
         return !!(win.navigator && win.navigator.standalone) ||
@@ -159,6 +183,46 @@
           return;
         }
         aviso.textContent = textos()[avisoClave];
+        if (avisoClave === "iphone") {
+          var acciones = doc.createElement("div");
+          acciones.className = "win95-barra-fs-acciones";
+          function botonAviso(txt, fn) {
+            var b = doc.createElement("button");
+            b.type = "button";
+            b.textContent = txt;
+            b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); fn(); });
+            return b;
+          }
+          var pasos = doc.createElement("div");
+          pasos.className = "win95-barra-fs-pasos";
+          pasos.hidden = true;
+          var como = botonAviso(textos().como, function () {
+            pasos.hidden = !pasos.hidden;
+            win.clearTimeout(avisoT);
+          });
+          como.setAttribute("data-fs-como", "1");
+          var nunca = botonAviso(textos().nunca, function () { marcarOculto(); ocultarAviso(); });
+          nunca.setAttribute("data-fs-nunca", "1");
+          var codigoBtn = botonAviso(textos().codigo, function () {
+            win.clearTimeout(avisoT);
+            pasos.hidden = false;
+            var api = win.Win95PwaSesion;
+            if (!api) { codigoOut.textContent = textos().codigoAyuda; return; }
+            codigoOut.textContent = "…";
+            api.generarCodigo().then(function (d) {
+              codigoOut.textContent = d.codigo + " · " + textos().codigoAyuda;
+            }).catch(function (err) { codigoOut.textContent = err.message; });
+          });
+          codigoBtn.setAttribute("data-fs-codigo", "1");
+          var codigoOut = doc.createElement("div");
+          codigoOut.className = "win95-barra-fs-codigo";
+          codigoOut.setAttribute("data-fs-codigo-valor", "1");
+          pasos.appendChild(doc.createElement("p")).textContent = textos().pasosSafari;
+          pasos.appendChild(doc.createElement("p")).textContent = textos().pasosChrome;
+          pasos.appendChild(codigoOut);
+          acciones.appendChild(como); acciones.appendChild(codigoBtn); acciones.appendChild(nunca);
+          aviso.appendChild(acciones); aviso.appendChild(pasos);
+        }
         var cerrar = doc.createElement("button");
         cerrar.type = "button";
         cerrar.className = "win95-barra-fs-cerrar";
@@ -185,7 +249,7 @@
       avisoClave = clave;
       pintarAviso();
       win.clearTimeout(avisoT);
-      avisoT = win.setTimeout(ocultarAviso, 4500);
+      if (clave !== "iphone") avisoT = win.setTimeout(ocultarAviso, 4500);
     }
     function ocultarAyuda() {
       win.clearTimeout(ayudaT);
@@ -251,8 +315,13 @@
         else {
           html.classList.add("win95-barra-fullscreen-no-disponible");
           // Abierto desde la pantalla de inicio ya ocupa la pantalla: no hace falta avisar.
-          if (isIphone() && autonomo()) ocultarAviso();
-          else mostrarAviso(isIphone() ? "iphone" : "noDisponible");
+          if (autonomo()) {
+            // Dentro de la app de la pantalla de inicio ya ocupa toda la pantalla: sin error.
+            ocultarAviso();
+            html.classList.add("win95-pwa");
+          } else if (isIphone()) {
+            if (!ocultoPorUsuario()) mostrarAviso("iphone");
+          } else mostrarAviso("noDisponible");
         }
         pintar();
         return "alternativa";
@@ -404,9 +473,15 @@
       "#mi-fullscreen svg{width:32px;height:32px;margin-right:8px;flex:none}" +
       "html.win95-area-segura,html.win95-area-segura body{background:#008080}" +
       "#win95-barra-fs-aviso .win95-barra-fs-cerrar{margin-left:8px;border:1px solid #000;background:#c0c0c0;font:bold 12px/1 Arial,sans-serif;padding:1px 5px;cursor:pointer}" +
+      "#win95-barra-fs-aviso .win95-barra-fs-acciones{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}" +
+      "#win95-barra-fs-aviso .win95-barra-fs-acciones button{border:2px outset #fff;background:#c0c0c0;font:12px Arial,sans-serif;padding:3px 8px;cursor:pointer}" +
+      "#win95-barra-fs-aviso .win95-barra-fs-pasos{margin-top:6px;text-align:left}" +
+      "#win95-barra-fs-aviso .win95-barra-fs-pasos p{margin:3px 0}" +
+      "#win95-barra-fs-aviso .win95-barra-fs-codigo{margin-top:4px;font:700 14px Menlo,monospace;text-align:center}" +
       "#win95-barra-fs-aviso{bottom:calc(40px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}";
     doc.head.appendChild(css);
 
+    marcarModoIphone();
     encajarAreaSegura();
     win.addEventListener("resize", encajarAreaSegura);
     win.addEventListener("orientationchange", function () { win.setTimeout(encajarAreaSegura, 250); });

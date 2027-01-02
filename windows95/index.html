@@ -51,7 +51,10 @@ html.booting #crt-ui{display:none!important}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Win95">
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="64x64">
+<link rel="apple-touch-icon" sizes="180x180" href="/windows95/icons/apple-touch-icon-180.png">
+<link rel="apple-touch-icon" href="/windows95/icons/apple-touch-icon-180.png">
 <link rel="manifest" href="/windows95/manifest.webmanifest">
+<script defer src="/windows95/pwa-sesion.js?v=20270102-pwa1"></script>
 <meta name="admiranext-version" content="AdmiraNeXT v.30.11.2026.r390.12:32">
 <title>Vuelta al 95 · AdmiraNeXT</title>
 <!--
@@ -69,7 +72,11 @@ html.booting #crt-ui{display:none!important}
 -->
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
+html,body{margin:0;width:100%;height:100%;height:100dvh;min-height:100dvh;min-height:-webkit-fill-available;background:#000;overflow:hidden}
+/* iPhone en el navegador (Carlos, 2-ene-2027): un poco más alto que la vista para que Safari pueda compactar sus barras al desplazar. */
+html.win95-iphone-navegador,html.win95-iphone-navegador body{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+html.win95-iphone-navegador body{min-height:calc(100dvh + 48px)}
+
 body{-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}   /* Netscape «Chrome disfrazado» (t1532u): copiar/pegar/seleccionar en cualquier campo; Safari/WebKit no pega con user-select:none heredado */
 #brImpBtn{min-width:0;height:20px;padding:0 6px;font-size:10px;white-space:nowrap}
@@ -26042,7 +26049,7 @@ window.IcqgramInternosPuente={
 })();
 </script>
 <script src="/assets/win95-crt.js?v=20261128-r357"></script>
-<script src="/windows95/pantalla-completa-barra.js?v=20270102-duo-fs"></script>
+<script src="/windows95/pantalla-completa-barra.js?v=20270102-pwa1"></script>
 <script src="/assets/win95-fs.js?v=20270102-barra-fs"></script>
 <script defer src="/assets/consejero-context-menu.js?v=20261223-ctx"></script>
 <script>

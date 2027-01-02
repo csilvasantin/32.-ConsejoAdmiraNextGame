@@ -13,6 +13,17 @@ import { normalizarPersona, normalizarTurno, anadirTurno, tokenMaquina, emailGoo
 import { cabeceras, json, kv, cargarHilo } from "../../../chat-hilo-http.mjs";
 import { ID_ADJUNTO, claveAdjunto } from "./adjunto.js";
 import { ID_ARCHIVO_RE, metaPublica } from "../../../icqgram-adjuntos-lib.mjs";
+import { maquinaDeepAgent } from "../../../icqgram-sala-lib.mjs";
+// Hilo 1:1 de los DeepAgents (Carlos, 02-01-2027): a su máquina, como en la sala DeepAgents.
+const DEEP_HILO = ["neo", "trinity", "morfeo", "oraculo"];
+async function maquinaDeep(f, persona) {
+  let presencia = [];
+  try {
+    const r = await f("https://bot.yokup.com/api/presence", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+    if (r.ok) { const d = await r.json(); if (Array.isArray(d && d.presence)) presencia = d.presence; }
+  } catch (e) { /* sin presencia: su máquina de casa */ }
+  return maquinaDeepAgent(persona, presencia);
+}
 import { leerMeta } from "./icqgram-archivo.js";
 
 const ORIGENES_IMAGEN = new Set(["https://www.admira.live", "https://admira.live", "https://admira-live.pages.dev"]);
@@ -157,7 +168,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     const r = await doFetch(BOT_INBOX, {
       method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000),
       headers: { "content-type": "application/json", accept: "application/json", authorization: "Bearer " + llave },
-      body: JSON.stringify({ text: textoEncargo(persona, doc.turnos, turno, "https://www.admira.live", identidad), target_persona: PERSONA_INBOX[persona], target_machine: "grokbot", from: canal === "win95" ? "Admira.live · ICQGram/" + persona : "Admira.live · chat/" + persona, materialize_mission: false, mensaje: mensajeLimpio(persona, turno, quien) }),
+      body: JSON.stringify({ text: textoEncargo(persona, doc.turnos, turno, "https://www.admira.live", identidad), target_persona: PERSONA_INBOX[persona], ...(DEEP_HILO.includes(persona) ? { target_machine: await maquinaDeep(doFetch, persona) } : { target_machine: "grokbot", grokbot: true }), from: canal === "win95" ? "Admira.live · ICQGram/" + persona : "Admira.live · chat/" + persona, materialize_mission: false, mensaje: mensajeLimpio(persona, turno, quien) }),
     });
     const d = await r.json().catch(() => null);
     if (r.ok && d && d.ok && Number(d.id) > 0) { encargo = Number(d.id); entrega = "entregado"; }

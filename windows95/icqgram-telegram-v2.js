@@ -27,10 +27,10 @@
 
   var PERSONAS = {
     jobs: 'Steve Jobs', wozniak: 'Steve Wozniak', disney: 'Walt Disney', lucas: 'George Lucas', musk: 'Elon Musk', huang: 'Jensen Huang',
-    murati: 'Mira Murati', lasseter: 'John Lasseter', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo'
+    murati: 'Mira Murati', lasseter: 'John Lasseter', ive: 'Jony Ive', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo'
   };
   var REACCIONES = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '👏'];
-  var CON_HILO = /^(jobs|wozniak|disney|lucas|musk|huang|murati|lasseter)$/;
+  var CON_HILO = /^(jobs|wozniak|disney|lucas|musk|huang|murati|lasseter|ive|neo|trinity|morfeo|oraculo)$/;
 
   /* ---------- Chat activo ---------- */
   function salaDeep() { var p = P(); try { return !!(p && p.salaDeep && p.salaDeep()); } catch (e) { return false; } }
@@ -690,6 +690,41 @@
         b.textContent = '●'; b.title = L('Mensajes nuevos sin leer', 'New unread messages');
       } else if (b) b.remove();
     });
+    pintarEscribiendoLista();
+  }
+  /* «escribiendo…» en la lista de contactos (Carlos, 02-01-2027): junto a cada consejero (su hilo 1:1)
+     y en las filas de la Sala común y del grupo DeepAgents. Sustituye al texto de misión mientras dura. */
+  var CORTOS = { jobs: 'Jobs', wozniak: 'Woz', disney: 'Walt', lucas: 'Lucas', musk: 'Elon', huang: 'Jensen', murati: 'Mira', lasseter: 'Lasseter', ive: 'Jony', neo: 'Neo', trinity: 'Trinity', morfeo: 'Morfeo', oraculo: 'Oráculo' };
+  function textoEscribiendoLista(lista, grupo) {
+    var n = lista.map(function (e) { return CORTOS[e.persona] || e.nombre || e.persona; });
+    if (!grupo && n.length === 1) return L('escribiendo', 'typing');
+    var ult = n[n.length - 1], ini = n.slice(0, -1).join(', ');
+    var quien = n.length === 1 ? n[0] : ini + L(' y ', ' and ') + ult;
+    return quien + (n.length === 1 ? L(' está escribiendo', ' is typing') : L(' están escribiendo', ' are typing'));
+  }
+  function pintarEscribiendoLista() {
+    qsa('#icq .crow[data-id]').forEach(function (row) {
+      var id = row.getAttribute('data-id') || '';
+      var clave = null, persona = null;
+      if (id === 'c-sala') clave = 'sala';
+      else if (id === 'c-sala-deep') clave = 'sala-deep';
+      else { var pp = id.replace(/^c-/, '').replace(/^d-/, ''); if (PERSONAS[pp]) { clave = 'hilo:' + pp; persona = pp; } }
+      var r = clave && S.resumen && S.resumen[clave];
+      var lista = (r && Array.isArray(r.escribiendo)) ? r.escribiendo.filter(function (e) { return e && (!persona || e.persona === persona); }) : [];
+      var tag = qs('.iq2-lista-esc', row), span = qs('span', row);
+      if (!lista.length) { if (tag) tag.remove(); if (span) span.classList.remove('iq2-con-esc'); return; }
+      if (!tag) { tag = el('span', 'iq2-lista-esc'); if (span && span.nextSibling) row.insertBefore(tag, span.nextSibling); else row.appendChild(tag); }
+      var txt = textoEscribiendoLista(lista, !persona);
+      if (tag.getAttribute('data-txt') !== txt) {
+        tag.setAttribute('data-txt', txt);
+        tag.textContent = '';
+        tag.appendChild(el('span', 'iq2-lista-esc-txt', txt));
+        var pts = el('span', 'iq2-esc-pts'); pts.setAttribute('aria-hidden', 'true');
+        for (var i = 0; i < 3; i++) pts.appendChild(el('i', '', '.'));
+        tag.appendChild(pts);
+      }
+      if (span) span.classList.add('iq2-con-esc');
+    });
   }
 
   /* ---------- Borradores por chat ---------- */
@@ -943,6 +978,7 @@
     }, 2500);
     setInterval(pintarEscribiendo, 1000);
     setInterval(cargarResumen, 30000);
+    setInterval(function () { var l = qs('#icq'); if (!document.hidden && l && l.style.display !== 'none' && l.offsetParent !== null) cargarResumen(); }, 3000);
     setTimeout(cargarResumen, 2500);
     vigilar();
   }

@@ -402,7 +402,16 @@ function mpLoadTags(cb){
     document.head.appendChild(s); return;
   }
   if(typeof fetch!=='function'){ done(); return; }
-  fetch('/api/win95/emision',{credentials:'same-origin'}).then(function(r){ return r.ok?r.json():null; }).then(function(d){
+  fetch('/api/win95/emision',{credentials:'same-origin'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(d){
+    var clave='win95.admiratv.emision.v1';
+    if(d&&d.ok&&Array.isArray(d.tags)){
+      try{
+        var copia=JSON.stringify({ok:true,tags:d.tags,playlist:d.playlist});
+        if(localStorage.getItem(clave)!==copia)localStorage.setItem(clave,copia);
+      }catch(_){}
+    }else if(!MP.known){
+      try{ d=JSON.parse(localStorage.getItem(clave)||'null'); }catch(_){ d=null; }
+    }else d=null;
     if(d&&d.ok&&Array.isArray(d.tags)){
       /* El Media Player es de vídeo e imagen; el audio (p. ej. mp3 con #AdmiraMediaPlayer y #winamp) es de AdmirAmp.
          El servidor ya lo quita; aquí se repite por si llega una respuesta antigua en caché. */
@@ -580,7 +589,7 @@ function mpCleanBlobs(){
 function mpPrefetchLocal(){
   var m=mpMando(); if(!m||!MP.open||!window.Win95MediaCache)return;
   var list=mpPlaylist();
-  m.prefetch(list,MP.localPlaying&&MP.local&&MP.local.stock?mpStockIdx(list):MP.piece);
+  m.prefetch(list,MP.localPlaying&&MP.local&&MP.local.stock?mpStockIdx(list):MP.piece,'media');
 }
 function mpLoadVideo(url, opts){
   mpLocalTok++;
@@ -738,7 +747,7 @@ function mpPause(){
 function mpTogglePlay(){ if(MP.playing&&!MP.paused) mpPause(); else mpPlay(); }
 function mpStop(msg){
   mpCancelLocalPending();
-  if(mpMando())mpMando().stopPrefetch();
+  if(mpMando())mpMando().stopPrefetch('media');
   MP.segmento=null;
   MP.playing=false; MP.paused=false; clearTimeout(MP.timer); clearTimeout(MP.timer2); clearInterval(MP.rot);
   mpCancelSwap();

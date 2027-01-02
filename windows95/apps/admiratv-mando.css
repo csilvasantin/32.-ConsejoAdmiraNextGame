@@ -90,3 +90,5 @@ html body #admiraTvMando .atv-foot{flex:none;display:flex;justify-content:flex-e
  html body #admiraTvMando .atv-controls .atv-btn{min-height:44px;flex-direction:row}
 }
 html body #admiraTvMando .atv-current-download{align-self:flex-start;justify-content:flex-start}
+html body #admiraTvMando .atv-list-saved{padding:5px 8px;background:#fff;color:#000;border:1px solid #808080;border-bottom:0;font-size:12px;font-weight:bold;line-height:1.3}
+html body #admiraTvMando .atv-info-saved{font-size:12px;line-height:1.3;color:#000}

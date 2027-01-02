@@ -374,6 +374,7 @@ function pararTv() {
   const m = tvEstado.capa?.querySelector("img,video");
   if (m?.tagName === "VIDEO") { try { m.pause(); } catch {} }
   globalThis.Win95TvMando?.closeFor(fpMando);
+  globalThis.Win95TvMando?.stopPrefetch("fold");
   tvEstado.capa?.remove();
   if (tvEstado.blobLocal) globalThis.Win95TvMando?.release(tvEstado.blobLocal);
   tvEstado = null;
@@ -412,7 +413,7 @@ function pintarMedioTv(item, recorte, local) {
       estado.blobLocal = r.local ? r.url : "";
       pintarMedioTv(item, recorte, { src: r.url });
       if (viejo && viejo !== estado.blobLocal) globalThis.Win95TvMando.release(viejo);
-      if (!estado.pausado || tipo === "img") globalThis.Win95TvMando.prefetch(estado.items, estado.i);
+      globalThis.Win95TvMando.prefetch(estado.items, fpActual().index, "fold");
     });
     return;
   }
@@ -503,7 +504,7 @@ const fpMando = {
     return !(ley && getComputedStyle(ley).display !== "none");
   },
   host() { return tvEstado?.capa || null; },
-  opened() { if (tvEstado && !tvEstado.cargando) globalThis.Win95TvMando?.prefetch(tvEstado.items, tvEstado.i); },
+  opened() { if (tvEstado && !tvEstado.cargando) globalThis.Win95TvMando?.prefetch(tvEstado.items, tvEstado.i, "fold"); },
   state() {
     const { item, index } = fpActual();
     const m = tvEstado.capa?.querySelector("img,video");
@@ -569,7 +570,14 @@ async function arrancarTv(modo) {
   pararTv();
   const equipo = fpEsteNavegador();
   if (!equipo) return { estado: "fallida" };
-  const lista = await leerJson(API + "?lista=" + encodeURIComponent(equipo));
+  const claveLista = "win95.admiratv.fold.lista.v1." + equipo;
+  let lista = await leerJson(API + "?lista=" + encodeURIComponent(equipo)).catch(() => null);
+  try {
+    if (lista && Array.isArray(lista.items)) {
+      const copia = JSON.stringify({ items: lista.items });
+      if (localStorage.getItem(claveLista) !== copia) localStorage.setItem(claveLista, copia);
+    } else if (!lista) lista = JSON.parse(localStorage.getItem(claveLista) || "null");
+  } catch {}
   const items = Array.isArray(lista?.items) ? lista.items.filter(x => fpUrl(x.url)) : [];
   if (modo === "random") {
     for (let i = items.length - 1; i > 0; i--) {
@@ -588,7 +596,16 @@ async function arrancarTv(modo) {
       if (tvEstado.items.length && !tvEstado.capa?.querySelector("img,video")) pintarMedioTv(tvEstado.items[0]);
       return;
     }
-    const muro = await leerJson(API + "?muro=" + encodeURIComponent(equipo));
+    let muro = null, sinMuro = false;
+    try { muro = await leerJson(API + "?muro=" + encodeURIComponent(equipo)); }
+    catch { sinMuro = true; }
+    if (!sinMuro && !muro && globalThis.navigator?.onLine === false) sinMuro = true;
+    if (sinMuro) {
+      if (tvEstado !== propio || tvEstado.manual) return;
+      if (!tvEstado.capa?.querySelector("img,video") && tvEstado.items.length)
+        pintarMedioTv(tvEstado.items[tvEstado.i % tvEstado.items.length]);
+      return;
+    }
     if (tvEstado !== propio || tvEstado.manual) return;
     const activo = muro?.active && ((tvEstado.modo === "sincro" && muro.mode === "sync") || (tvEstado.modo === "extendido" && muro.mode === "extended") || muro.mode === "sync" || muro.mode === "extended");
     if (activo && muro.media) {

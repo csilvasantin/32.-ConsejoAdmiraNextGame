@@ -209,7 +209,7 @@ function sweep(origin) {
     const screensaver=!!e.closest('[id*="saver" i],[id*="salvapantallas" i],[id*="screensaver" i],[class*="screensaver" i],[class*="salvapantallas" i]');
     const key=t+'\u0000'+where;
     const previous=state.seen.get(key);
-    const entry={t,where,origin,read,node:node||e,...(screensaver?{screensaver:true}:{})};
+    const entry={t,where,origin,read,node:node||e,contenedor:field==='texto'?e:null,...(screensaver?{screensaver:true}:{})};
     if(burbuja(e)){entry.bubble=true;}
     if(previous){
       (previous.refs||(previous.refs=[])).push(read);
@@ -301,6 +301,19 @@ function finishSweep() {
     }
     if(e.bubble&&a?.globoMostrado&&e.t!==a.globoMostrado&&a.globoMostrado.startsWith(e.t)){
       transient=true;
+    }
+    // Los textos iniciales se sustituyen a menudo cambiando todo el nodo de texto.
+    if(current===e.t&&!e.node.isConnected){
+      const contenedor=e.contenedor;
+      let ahora="";
+      if(contenedor&&contenedor.isConnected){
+        ahora=[...contenedor.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue||"").join(" ").replace(/\s+/g," ").trim();
+      }else{
+        const valores=[...(currentByLocation.get(e.where)||[])];
+        if(valores.length===1)ahora=valores[0];
+      }
+      if(ahora&&ahora!==e.t)current=ahora;
+      else if(!ahora&&contenedor&&contenedor.isConnected)current="";
     }
     return {t:e.t,where:e.where,origin:e.origin,...(e.screensaver?{screensaver:true}:{}),...(current!==e.t?{replacedBy:current}:{}),...(transient?{typingPrefix:a.globoMostrado}:{})};
   });
@@ -509,7 +522,7 @@ function classify(rec,dicts){
     if(p.where&&!new RegExp(p.where,'u').test(rec.where))continue;
     if(p.re.test(t))return {allowed:true};
   }
-  let s=t.replace(/https?:\/\/\S+/g,' ').replace(/(?<!\S)#[\p{L}\p{N}_-]+/gu,' ');
+  let s=t.replace(/https?:\/\/\S+/g,' ').replace(/(?<!\S)#[\p{L}\p{N}_-]+/gu,' ').replace(/(^|\s)\/api\/[^\s]+/g," ");
   const dictHit=lang==='en'
     ? dicts.esToEn.has(t)&&!dicts.enToEs.has(t)
     : dicts.enToEs.has(t)&&!dicts.esToEn.has(t);

@@ -2,19 +2,6 @@
    El protector de pantalla pertenece a Mira y queda fuera de este módulo. */
 (function () {
   var D = {
-  "Plantilla": "Template",
-  "Clonado": "Cloned",
-  "Extendido": "Extended",
-  "Usar en Adaptador": "Use in Adapter",
-  "Mando": "Remote control",
-  "Hacer principal": "Make primary",
-  "Girar 90°": "Rotate 90°",
-  "Gemelos:": "Twins:",
-  "cartel de la pieza": "content poster",
-  "Sin previo en vivo": "No live preview",
-  "Previo solo con sesión": "Sign in to see preview",
-  "En pausa": "Paused",
-  "Clonado · todas las pantallas": "Cloned · all screens",
   "Mix": "Mix",
   "XpaceOS · Mix": "XpaceOS · Mix",
   "Escritorio Mix": "Mix desk",
@@ -1264,6 +1251,7 @@
 };
   if (window.__win95IdiomaAmpliado) return;
   window.__win95IdiomaAmpliado = true;
+  var XSPACE_EN = {"Plantilla": "Template", "Clonado": "Cloned", "Extendido": "Extended", "Usar en Adaptador": "Use in Adapter", "Mando": "Remote control", "Hacer principal": "Make primary", "Girar 90°": "Rotate 90°", "Gemelos:": "Twins:", "cartel de la pieza": "content poster", "Sin previo en vivo": "No live preview", "Previo solo con sesión": "Sign in to see preview", "En pausa": "Paused", "Equipo": "Device"};
   var comprobar = { D: D, R: R, E: E };
   window.__win95IdiomaAmpliado = comprobar;
   var cache = new Map();
@@ -1442,9 +1430,11 @@
         if(tiene(H,core))return {record:{from:originalAyuda,to:m[1]+H[core]+m[3],lang:lang},value:m[1]+H[core]+m[3]};
         return {record:null,value:originalAyuda};
       }
-      if(core==='Equipo'&&e&&e.closest&&e.closest('#xpw'))t='Device';
       // Un texto original en inglés generado por otro módulo debe restaurarse después.
       t=ingles(core);
+      if(e&&e.closest&&e.closest('#xpw,.xo-cmenu-planeta,.xo-arrastre-aviso,.xo-arrastre-fantasma')){
+        if(tiene(XSPACE_EN,core)&&(core!=='Equipo'||e.closest('th,[role=columnheader]')))t=XSPACE_EN[core];
+      }
       if(t==null&&r&&v===r.to)t=core;
       // Revertir una frase que este módulo pasó al castellano.
       if(t==null&&tiene(E,original.trim()))t=original.trim();

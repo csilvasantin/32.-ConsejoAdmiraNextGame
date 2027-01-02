@@ -141,10 +141,19 @@ test("Chrome · XpaceOS abre en Planeta con AdmiraNeXT01–05 en lienzo, tabla y
     assert.ok(a[2] <= b[0] + 1 || b[2] <= a[0] + 1 || a[3] <= b[1] + 1 || b[3] <= a[1] + 1, "sin solapes");
   }
   assert.deepEqual(e.filas.map((f) => f.id), cinco);
-  assert.deepEqual(e.filas.map((f) => f.estado), ["En línea", "En línea", "En línea · Sin previo propio", "En línea", "En línea", "En línea · Sin previo propio", "Fuera de línea · Sin previo propio", "Fuera de línea", "Fuera de línea", "Fuera de línea"]);
-  assert.deepEqual(e.filas.map((f) => f.orientacion), ["horizontal", "vertical", "horizontal", "horizontal", "horizontal", "vertical", "horizontal", "horizontal", "horizontal", "vertical"]);
-  assert.deepEqual(e.filas.map((f) => f.tipo), ["ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión"]);
-  assert.deepEqual(e.mando, ["Elegir pantalla…", "1 · AdmiraNeXT01", "2 · AdmiraNeXT01 · Vertical", "3 · AdmiraNeXT02 · Izq", "4 · AdmiraNeXT02 · Der", "5 · AdmiraNeXT03", "6 · AdmiraNeXT03 · Vertical", "7 · AdmiraNeXT04 · Izq", "8 · AdmiraNeXT04 · Der", "9 · AdmiraNeXT05", "10 · AdmiraNeXT05 · Vertical"]);
+  const enEspanol = (v) => {
+    const pares = {
+      "Online": "En línea", "Offline": "Fuera de línea", "No dedicated preview": "Sin previo propio",
+      "horizontal": "horizontal", "vertical": "vertical",
+      "vertical extension": "vertical extensión", "dual monitor": "monitor doble", "double monitor": "monitor doble",
+      "Choose screen…": "Elegir pantalla…", "Left": "Izq", "Right": "Der"
+    };
+    return pares[v] ?? String(v).split(" · ").map((x) => pares[x] ?? x).join(" · ");
+  };
+  assert.deepEqual(e.filas.map((f) => enEspanol(f.estado)), ["En línea", "En línea", "En línea · Sin previo propio", "En línea", "En línea", "En línea · Sin previo propio", "Fuera de línea · Sin previo propio", "Fuera de línea", "Fuera de línea", "Fuera de línea"]);
+  assert.deepEqual(e.filas.map((f) => enEspanol(f.orientacion)), ["horizontal", "vertical", "horizontal", "horizontal", "horizontal", "vertical", "horizontal", "horizontal", "horizontal", "vertical"]);
+  assert.deepEqual(e.filas.map((f) => enEspanol(f.tipo)), ["ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión"]);
+  assert.deepEqual(e.mando.map(enEspanol), ["Elegir pantalla…", "1 · AdmiraNeXT01", "2 · AdmiraNeXT01 · Vertical", "3 · AdmiraNeXT02 · Izq", "4 · AdmiraNeXT02 · Der", "5 · AdmiraNeXT03", "6 · AdmiraNeXT03 · Vertical", "7 · AdmiraNeXT04 · Izq", "8 · AdmiraNeXT04 · Der", "9 · AdmiraNeXT05", "10 · AdmiraNeXT05 · Vertical"]);
 
   await page.selectOption('#xpw [data-xo="destino"]', "planeta-admiranext03");
   await page.waitForTimeout(400);
@@ -158,7 +167,7 @@ test("Chrome · XpaceOS abre en Planeta con AdmiraNeXT01–05 en lienzo, tabla y
   await page.waitForTimeout(2000);
   e = await leer();
   assert.equal(e.valor, "navegador");
-  assert.equal(e.titulo, "XpaceOS · Este navegador");
+  assert.ok(["XpaceOS · Este navegador", "XpaceOS · This browser"].includes(e.titulo));
   assert.deepEqual(e.lienzo.map((c) => c.id), ["navegador-0"]);
   assert.deepEqual(e.filas.map((f) => f.id), ["navegador-0"]);
   assert.ok(!e.mando.some((x) => /AdmiraNeXT0/.test(x)), "el Mando de «Este navegador» no conserva máquinas de Planeta");

@@ -3,7 +3,7 @@ import {pantalla,destino,externo,fijo} from "./win95-xpaceos-canales.mjs?v=20261
 import {posicion} from "./win95-xpaceos-live.mjs?v=20261215-iot12";
 import {opcionesMenuContextual,textoIdioma} from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu1";
 
-import { opcionesFoldPhones, datosNavegadorFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-latido";
+import { opcionesFoldPhones, datosNavegadorFoldPhones } from "./win95-foldphones-ui.mjs?v=20270102-fp-v2";
 
 const API="/api/win95/mando-iot";
 const INK="eink-sy11-ab", DUO="iphone-duo-fisico";
@@ -463,7 +463,23 @@ export function montarMando(v,d,num,seleccionar,acciones){
       const actualEl=v.disp?.elementos?.find(x=>x.id===id)||e;
       abrirMenuContextual(v,actualEl,el,ev,acciones);
     };
-    el.addEventListener("contextmenu",abrir);
+    let lpTimer=0, lpX=0, lpY=0, lpSuprimir=0;
+    const limpiarLp=()=>{ if(lpTimer){ clearTimeout(lpTimer); lpTimer=0; } };
+    el.addEventListener("pointerdown",ev=>{
+      if(ev.pointerType!=="touch"&&ev.pointerType!=="pen")return;
+      limpiarLp(); lpX=ev.clientX; lpY=ev.clientY;
+      lpTimer=setTimeout(()=>{
+        lpTimer=0; lpSuprimir=Date.now()+600;
+        abrir({ preventDefault(){}, stopPropagation(){}, clientX:lpX, clientY:lpY });
+      },450);
+    });
+    el.addEventListener("pointermove",ev=>{
+      if(lpTimer&&(Math.abs(ev.clientX-lpX)>10||Math.abs(ev.clientY-lpY)>10))limpiarLp();
+    });
+    el.addEventListener("pointerup",limpiarLp);
+    el.addEventListener("pointercancel",limpiarLp);
+    el.addEventListener("click",ev=>{ if(Date.now()<lpSuprimir){ ev.preventDefault(); ev.stopPropagation(); } },true);
+    el.addEventListener("contextmenu",ev=>{ if(Date.now()<lpSuprimir){ ev.preventDefault(); ev.stopPropagation(); return; } abrir(ev); });
     el.addEventListener("keydown",ev=>{if(ev.key==="ContextMenu"||(ev.key==="F10"&&ev.shiftKey))abrir(ev);});
   }
 }

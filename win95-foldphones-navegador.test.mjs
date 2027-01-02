@@ -1,3 +1,4 @@
+import { validarPlanIA, interpretarConIA } from "./win95-foldphones-ia-lib.mjs";
 import { fpDetectarNavegador } from "./win95-foldphones-navegador-lib.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -87,9 +88,74 @@ test("el navegador autenticado aparece conectado, recoge instrucciones y caduca"
 
   const ahora = Date.now;
   try {
-    Date.now = () => ahora() + 80000;
+    Date.now = () => ahora() + 95000;
     d = await get();
     assert.equal(d.dispositivos["samsung-fold"].conectado, false);
     assert.ok(d.dispositivos["samsung-fold"].ultimaSenal);
   } finally { Date.now = ahora; }
+});
+test("la IA interpreta instrucciones de texto libre con Grok y valida contra lista blanca", async () => {
+  assert.deepEqual(validarPlanIA({ accion: "abrir_app", valor: "amp", resumen: "Abrir Winamp" }), {
+    accion: "abrir_app", valor: "amp", resumen: "Abrir Winamp"
+  });
+  assert.equal(validarPlanIA({ accion: "abrir_app", valor: "eval_malicioso" }), null);
+  assert.equal(validarPlanIA({ accion: "url", valor: "javascript:alert(1)" }), null);
+
+  let llamadas = 0;
+  const fakeGrok = async (url, op) => {
+    llamadas++;
+    const body = JSON.parse(op.body);
+    if (llamadas === 1) return new Response("busy", { status: 503 });
+    assert.equal(body.model, "grok-4.20-0309-non-reasoning");
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify({ accion: "abrir_app", valor: "amp", resumen: "Abrir Winamp" }) } }]
+    });
+  };
+  const plan = await interpretarConIA("ponme el winamp", { env: { XAI_API_KEY: "test-key" }, fetchImpl: fakeGrok });
+  assert.equal(plan.modelo, "grok-4.20-0309-non-reasoning");
+  assert.equal(plan.accion, "abrir_app");
+  assert.equal(plan.valor, "amp");
+
+  // Flujo completo en /api/win95/foldphones con XAI_API_KEY
+  const m = new Map();
+  const e = {
+    PUERTA_FIRMA: secret,
+    XAI_API_KEY: "test-key",
+    RECORTE_KV: {
+      async list({ prefix }) { return { keys: [...m.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true }; },
+      async get(k) { return m.get(k) ?? null; },
+      async put(k, v) { m.set(k, v); }
+    }
+  };
+  const base = "https://www.admira.live", cliente = crypto.randomUUID();
+  const fIA = async (url, op) => {
+    if (String(url).startsWith("https://api.x.ai/")) {
+      return Response.json({
+        choices: [{ message: { content: JSON.stringify({ accion: "abrir_app", valor: "amp", resumen: "Abrir Winamp" }) } }]
+      });
+    }
+    return fake(url, op);
+  };
+  const post = async (b) => {
+    const r = await api.onRequestPost({
+      request: new Request(base + "/api/win95/foldphones", {
+        method: "POST", headers: { cookie, Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(b)
+      }),
+      env: e, fetchImpl: fIA
+    });
+    return { status: r.status, d: await r.json() };
+  };
+  await post({ navegador: "latido", equipo: "samsung-fold", cliente, pantalla: "752x835" });
+  const rOrd = await post({ equipo: "samsung-fold", accion: "instruccion", valor: "Ábreme Winamp por favor" });
+  assert.equal(rOrd.status, 202);
+  assert.equal(rOrd.d.orden.ia.modelo, "grok-4.6");
+  assert.equal(rOrd.d.orden.ia.accion, "abrir_app");
+  assert.equal(rOrd.d.orden.ia.valor, "amp");
+  const rec = await post({ navegador: "recoger", equipo: "samsung-fold", cliente });
+  assert.equal(rec.d.ordenes[0].accion, "abrir_app");
+  assert.equal(rec.d.ordenes[0].valor, "amp");
+  await post({ navegador: "acuse", equipo: "samsung-fold", cliente, id: rOrd.d.orden.id, estado: "ejecutada" });
+  const g = await (await api.onRequestGet({ request: new Request(base + "/api/win95/foldphones", { headers: { cookie } }), env: e, fetchImpl: fIA })).json();
+  assert.match(g.ordenes[0].motivo, /IA \(grok-4\.6\): Abrir Winamp/);
+  assert.equal(g.ordenes[0].estado, "ejecutada");
 });
